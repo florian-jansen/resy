@@ -206,9 +206,9 @@ for (name in setdiff(names(other_backbones), "EuroSL"))
 example_files <- Sys.getenv(c("RESY_EXAMPLE_SPECIES", "RESY_EXAMPLE_SITES"))
 if (any(nzchar(example_files))) {
   stopifnot(all(file.exists(example_files)))
-  examples <- file.path(lib, "RESY", "extdata", "examples")
-  dir.create(examples)
-  stopifnot(file.copy(example_files, file.path(examples, paste0(c("1-", "2-"), basename(example_files)))))
+  examples <- file.path(lib, "RESY", "extdata", "examples", c("species", "sites"))
+  for (d in examples) dir.create(d, recursive = TRUE)
+  stopifnot(file.copy(example_files, examples))
 }
 source(file.path(site, "resy_page.R"))
 si <- read.csv(resy_page_examples()[["sites"]], check.names = FALSE)
