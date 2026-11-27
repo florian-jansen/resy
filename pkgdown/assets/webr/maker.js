@@ -2152,7 +2152,7 @@ async function setData(speciesFile, sitesFile, label, example, columns = null) {
 }
 const examples = { files: null };
 async function useExamples() {
-  await setData(examples.files[0], examples.files[1], 'the example plots shipped with RESY (Tuscany)', true);
+  await setData(examples.files[0], examples.files[1], info?.example_label ?? 'the example plots shipped with RESY (Tuscany)', true);
 }
 async function useOwnData() {
   const sp = $('f-species').files[0], si = $('f-sites').files[0];
@@ -2812,8 +2812,10 @@ async function start() {
   const draft = handed ? null : await store.get('maker-draft');
   loader.text('Opening the system and testing it on the example plots…');
   loader.stage('test');
-  await openSystem(handed ?? (draft ? { draft } : { scheme: 'Apennine-test', example: true }));
-  $('welcome').hidden = Boolean(handed || draft);
+  // The welcome note introduces the Apennine example.
+  const scheme = info?.default_system ?? 'Apennine-test';
+  await openSystem(handed ?? (draft ? { draft } : { scheme, example: true }));
+  $('welcome').hidden = Boolean(handed || draft) || scheme !== 'Apennine-test';
   showTab('groups');
   render();
   // The lists have no size until the tool is shown.

@@ -18,6 +18,11 @@
 # `resy.backbone` or the environment variable RESY_BACKBONE (an SQLite or CSV
 # file), else from the list installed for vegdata.
 #
+# A site may start with another system and other example plots than RESY's:
+# RESY_DEFAULT_SYSTEM (a shipped scheme, chosen first in the App and opened
+# first in the Maker), RESY_EXAMPLE_SPECIES and RESY_EXAMPLE_SITES (CSV files
+# in place of RESY's example data) and RESY_EXAMPLE_LABEL (what they are).
+#
 # Usage: Rscript pkgdown/build_webr_bundle.R [resy_repo] [git_ref|WORKTREE] [webr_r_version]
 # Run it from an R whose libraries hold RESY's dependencies (add --vanilla when
 # they are in the user library rather than the renv project library). The R
@@ -198,9 +203,16 @@ saveRDS(RESY:::.resy_backbone_prepare(eurosl), file.path(backbone, "EuroSL.rds")
 for (name in setdiff(names(other_backbones), "EuroSL"))
   saveRDS(RESY:::.resy_backbone_prepare(other_backbones[[name]]), file.path(backbone, paste0(name, ".rds")),
           compress = "xz")
+example_files <- Sys.getenv(c("RESY_EXAMPLE_SPECIES", "RESY_EXAMPLE_SITES"))
+if (any(nzchar(example_files))) {
+  stopifnot(all(file.exists(example_files)))
+  examples <- file.path(lib, "RESY", "extdata", "examples")
+  dir.create(examples)
+  stopifnot(file.copy(example_files, file.path(examples, paste0(c("1-", "2-"), basename(example_files)))))
+}
 source(file.path(site, "resy_page.R"))
-si <- read.csv(file.path(lib, "RESY", "extdata", "data_example_sites.csv"), check.names = FALSE)
-stopifnot(nrow(si) == 200L, !anyDuplicated(si$PlotObservationID))
+si <- read.csv(resy_page_examples()[["sites"]], check.names = FALSE)
+stopifnot(!anyDuplicated(si$PlotObservationID))
 write.table(si, file.path(work, "sites.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 invisible(resy_page_set_expert("EUNIS"))
 input <- .page_read(file.path(work, "sites.tsv"))
@@ -229,12 +241,15 @@ images <- list(resy = library_image(lib, "resy", function(x)
 # The EUNIS-ESy releases in the bundle, newest first, for the release menu.
 eunis_versions <- sort(list.dirs(file.path(lib, "RESY", "extdata", "classifications", "EUNIS"),
                                  full.names = FALSE, recursive = FALSE), decreasing = TRUE)
-writeLines(jsonlite::toJSON(list(resy = resy_version, commit = commit, r = webr_r,
-                                 fastmatch = fm_version, eunis_versions = I(eunis_versions),
-                                 backbone = list(name = "EuroSL",
-                                                 url = "https://eurosl.infinitenature.org",
-                                                 version = eurosl$version),
-                                 images = images),
+site_options <- stats::setNames(Sys.getenv(c("RESY_DEFAULT_SYSTEM", "RESY_EXAMPLE_LABEL")),
+                                c("default_system", "example_label"))
+writeLines(jsonlite::toJSON(c(list(resy = resy_version, commit = commit, r = webr_r,
+                                   fastmatch = fm_version, eunis_versions = I(eunis_versions),
+                                   backbone = list(name = "EuroSL",
+                                                   url = "https://eurosl.infinitenature.org",
+                                                   version = eurosl$version),
+                                   images = images),
+                              as.list(site_options[nzchar(site_options)])),
                             auto_unbox = TRUE),
            file.path(site, "bundle.json"))
 cat(sprintf("RESY %s (%s), fastmatch %s, for webR R %s -> %s (%.1f MB)\n", resy_version, commit,

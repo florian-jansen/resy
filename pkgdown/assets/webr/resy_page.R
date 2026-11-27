@@ -568,8 +568,11 @@ resy_page_land <- function(scale, ox, oy, w, h) {
   .page_json(list(paths = I(unname(vapply(split(rings, land$feature[keep]), paste, character(1), collapse = '')))))
 }
 
-# The example files shipped with RESY.
+# The example files: those the site was built with (extdata/examples, species
+# file first), else the ones shipped with RESY.
 resy_page_examples <- function() {
+  own <- sort(list.files(system.file("extdata", "examples", package = "RESY"), full.names = TRUE))
+  if (length(own) == 2L) return(c(species = own[1], sites = own[2]))
   c(species = system.file("extdata", "data_example_species.csv", package = "RESY"),
     sites = system.file("extdata", "data_example_sites.csv", package = "RESY"))
 }
