@@ -208,7 +208,7 @@ if (any(nzchar(example_files))) {
   stopifnot(all(file.exists(example_files)))
   examples <- file.path(lib, "RESY", "extdata", "examples", c("species", "sites"))
   for (d in examples) dir.create(d, recursive = TRUE)
-  stopifnot(file.copy(example_files, examples))
+  stopifnot(file.copy(example_files, file.path(examples, basename(example_files))))
 }
 source(file.path(site, "resy_page.R"))
 si <- read.csv(resy_page_examples()[["sites"]], check.names = FALSE)
