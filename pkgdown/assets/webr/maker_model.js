@@ -32,16 +32,18 @@ export const MEASURES = {
   '#TC': { words: 'total cover of', unit: '%' },
   '###': { words: 'number of species of', unit: '' },
   '#SC': { words: 'highest cover of one species of', unit: '%' },
-  '##D': { words: 'number of species of', unit: '' },
   '##Q': { words: 'sum of square-root covers of', unit: '' },
   '##C': { words: 'summed cover of', unit: '%' },
 };
 // Codes that make a condition by themselves: "##Q A" holds when A scores higher
 // than every other group of its set, "#03 A" when at least 3 species of A occur.
-const BARE = /^(##Q|##C|##D|#\d\d)$/;
+const BARE = /^(##Q|##C|#\d\d)$/;
 export const isAtLeast = (code) => /^#\d\d$/.test(code);
 
-const CODED = /^(###|##D|##Q|##C|#TC|#SC|#\d\d) (.+)$/;
+const CODED = /^(###|##Q|##C|#TC|#SC|#\d\d) (.+)$/;
+// "##D" marks a discriminating group in the list of groups and is no measure;
+// RESY reads it in a condition as "##Q", the comparison within the group's set.
+const D_CONDITION = /(?<=[<|])##D(?= )/g;
 
 export function parseOperand(s) {
   let m;
@@ -440,6 +442,12 @@ export function modelFromJson(x) {
       };
     }),
   };
+  for (const r of model.rules) {
+    const read = (s) => (s === null ? s : s.replace(D_CONDITION, '##Q'));
+    if (read(r.expression) === r.expression && read(r.file) === r.file) continue;
+    Object.assign(r, { expression: read(r.expression), file: read(r.file) });
+    r.note = 'The file uses "##D" as a condition. It is read as "##Q" (sum of square-root covers, compared within the group\'s set), as RESY reads it.';
+  }
   // Resolve parents first so a subtype can inherit their standalone formula.
   for (const r of [...model.rules].sort((a, b) => a.code.length - b.code.length)) {
     if (!r.inherit) continue;

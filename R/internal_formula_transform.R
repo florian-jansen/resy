@@ -32,8 +32,9 @@
 #' @description
 #' Takes raw aggregations, groups, membership formulas and formula names (as
 #' produced by either the text or JSON section parsers) and applies all
-#' transformations needed by the solver: #T$ completion, GR NON insertion for
-#' bare ##D/##C/##Q expressions, and EXCEPT completion for #SC conditions.
+#' transformations needed by the solver: ##D conditions read as ##Q, #T$
+#' completion, GR NON insertion for bare ##C/##Q expressions, and EXCEPT
+#' completion for #SC conditions.
 #' Groups combined with "|" (for example "#TC Trees|#TC Shrubs") are left as one
 #' condition; the solver evaluates them on the union of the groups.
 #'
@@ -57,6 +58,22 @@
   gr <- c(.resy_group_name(names(groups)), "GE 30")
   if (any(duplicated(gr)))
     stop(paste("Duplicated group name found:", gr[duplicated(gr)]))
+
+  # ---- Step 1B: "##D" in a condition is read as "##Q". ##D marks a
+  # discriminating species group in Section 2 and is no measure of its own;
+  # the one measure defined only for discriminating groups is ##Q, the sum of
+  # square-rooted covers compared within the group's set (Chytry et al. 2020,
+  # Applied Vegetation Science 23: 648-675, section 2.3.2).
+  d_cond <- "(?<=[<|])##D(?= )"
+  has_d <- grepl(d_cond, membership.formulas, perl = TRUE)
+  if (any(has_d)) {
+    warning("Rules use \"##D\" as a condition, which is read as \"##Q\" ",
+            "(sum of square-rooted covers, compared within the group's set): ",
+            paste(gsub("\\s+", " ", sub("^\\s*\\S+\\s+", "", membership.formula.names[has_d])),
+                  collapse = "; "), ".",
+            call. = FALSE)
+    membership.formulas <- gsub(d_cond, "##Q", membership.formulas, perl = TRUE)
+  }
 
   # Extract initial membership expressions from the formula strings
   membership.expressions <- unlist(
@@ -92,7 +109,7 @@
     )
   }
 
-  # ---- Step 2C: Insert "GR NON" for bare ##D/##C/##Q expressions
+  # ---- Step 2C: Insert "GR NON" for bare ##C/##Q expressions
   is.not.right.hand.side <-
     regexpr("GR", membership.expressions, fixed = TRUE) == -1 &
     regexpr("GE", membership.expressions, fixed = TRUE) == -1 &

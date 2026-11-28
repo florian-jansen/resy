@@ -13,21 +13,22 @@
 #'
 #' - If no classifications match: returns `"?"`
 #' - If exactly one classification matches: returns that classification
-#' - If multiple match: selects the one with the highest priority (lowest
-#'   priority level in the hierarchy)
-#' - If multiple classifications share the highest priority: returns `"+"` to
-#'   indicate ambiguity
+#' - If multiple match: returns the one with the highest priority
+#' - If several share the highest priority: returns `"+"`, the plot belongs to
+#'   all of them
 #'
-#' The priority hierarchy is examined from highest to lowest level, selecting
-#' the first (highest-priority) classification that appears uniquely at its
-#' level. This ensures deterministic, consistent classification outcomes.
+#' This follows the procedure of the EUNIS-ESy expert system (Chytrý et al.
+#' 2020, Applied Vegetation Science 23: 648-675, section 2.3.3): the rules of
+#' the highest priority are applied first, and only plots that none of them
+#' assigns go on to lower priorities. A plot matched by several rules of the
+#' highest priority is therefore assigned to several types and never reaches
+#' a lower priority.
 #'
 #' @param type_short_names character vector of matched classification short names
 #'   (e.g., vegetation type abbreviations) from triggered expert system rules.
 #'
-#' @param vegtype.priority factor with ordered priority levels defining the
-#'   hierarchy for resolving classification conflicts. Lower priority levels
-#'   (earlier in the factor levels) take precedence.
+#' @param vegtype.priority factor with ordered priority levels; later levels
+#'   are higher priorities and take precedence.
 #'
 #' @param vegtype.formula.names.short character vector of all known vegetation
 #'   type short names in the expert system, in the same order as the priority
@@ -45,19 +46,12 @@
   
   if (length(type_short_names) == 0) return("?")
   if (length(type_short_names) == 1) return(type_short_names)
-  
-  p <- vegtype.priority[fastmatch::fmatch(
+
+  p <- as.integer(vegtype.priority[fastmatch::fmatch(
     type_short_names, vegtype.formula.names.short
-  )]
-  # If multiple, pick the unique highest-priority one; else '+'
-  for (lev in rev(levels(p))) {
-    
-    if (sum(p == lev, na.rm = TRUE) == 1) return(type_short_names[p == lev][1])
-    
-  }
-  
-  return("+")
-  
+  )])
+  top <- which(p == max(p, na.rm = TRUE))
+  if (length(top) == 1L) type_short_names[top] else "+"
 }
 
 # Keep the strongest matching rule for each code, in code encounter order.

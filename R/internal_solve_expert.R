@@ -292,7 +292,7 @@
 
   ############################################### #
   # 5.1. Number of species (###) of a group    ####
-  w <- which(startsWith(conditions, "###") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "###"))
   message('Step 5.1  Number of conditions with number of species of a group: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "n")
 
@@ -306,13 +306,13 @@
 
   ##################################################### #
   # 5.3. '##Q sum of square root Cover_Perc'         ####
-  w <- which(startsWith(conditions, "##Q") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "##Q"))
   message('Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "sqrt")
 
   ###################################################### #
   # 5.4. Total Cover_Perc of the group (##C)          ####
-  w <- which(startsWith(conditions, "##C") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "##C"))
   message('Step 5.4  Number of conditions with total Cover_Perc of the group: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "sum")
 
@@ -387,14 +387,14 @@
   # "NON ##Q +01 A": the highest value, among the other differential groups
   # (##D) of the same set (+01), of the statistic the left-hand side of the
   # condition takes for A: the sum of square-rooted cover for ##Q (step 5.3),
-  # the total cover for ##C and ##D (step 5.4, which a ##D condition reaches
-  # last).
+  # the total cover for ##C (step 5.4). A ##D condition was read as ##Q when
+  # the formulas were transformed.
   wn <- which(startsWith(conditions, "NON "))
   message('Step 5.9  Number of T$ NON conditions: ', length(wn))
-  non_stat <- c("##Q" = "sqrt_q", "##C" = "sum", "##D" = "sum")
+  non_stat <- c("##Q" = "sqrt_q", "##C" = "sum")
   kind <- substr(conditions[wn], 5, 7)
   if (any(!kind %in% names(non_stat)))
-    stop("NON conditions are implemented for ##Q, ##C and ##D groups; found ",
+    stop("NON conditions are implemented for ##Q and ##C; found ",
          paste(unique(kind[!kind %in% names(non_stat)]), collapse = ", "), ".",
          call. = FALSE)
 
