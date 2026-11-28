@@ -1068,9 +1068,9 @@ const KINDS = [
   ['#SC', 'Highest cover of one species of'], ['atleast', 'At least'], ['total', 'Total cover of the plot'],
   ['hnum', 'Site value'], ['hcat', 'Site category'], ['outscore', 'In its set, the group'], ['raw', 'As text'],
 ];
-const OTHER_KINDS = { '##C': 'Summed cover of', '##Q': 'Sum of square-root covers of', '##D': 'Number of species of (set)', plotmax: 'Highest cover of any species' };
+const OTHER_KINDS = { '##C': 'Summed cover of', '##Q': 'Sum of square-root covers of', plotmax: 'Highest cover of any species' };
 const PALETTE = [['#TC', 'Cover of a group'], ['###', 'Number of species'], ['species', 'Cover of a species'], ['#SC', 'Dominant species of a group'], ['hnum', 'Site value'], ['hcat', 'Site category']];
-const kindClass = (kind) => ({ '#TC': 'cover', '###': 'count', '##D': 'count', atleast: 'count', species: 'species', '#SC': 'max', hnum: 'site', hcat: 'site', raw: 'raw' }[kind] ?? 'other');
+const kindClass = (kind) => ({ '#TC': 'cover', '###': 'count', atleast: 'count', species: 'species', '#SC': 'max', hnum: 'site', hcat: 'site', raw: 'raw' }[kind] ?? 'other');
 function kindOf(c) {
   if (c.raw !== undefined) return 'raw';
   const l = c.lhs;
@@ -1098,7 +1098,7 @@ function conditionOf(kind, prev = null) {
   const value = old?.rhs?.k === 'num' ? old.rhs.text : null;
   switch (kind) {
     case '#TC': case '#SC': case '##C': return { lhs: measure(kind, groups), op: 'GR', rhs: num(value ?? 25) };
-    case '###': case '##D': return { lhs: measure(kind, groups), op: 'GE', rhs: num(value ?? 2) };
+    case '###': return { lhs: measure(kind, groups), op: 'GE', rhs: num(value ?? 2) };
     case '##Q': return { lhs: measure(kind, groups), op: 'GR', rhs: num(value ?? 5) };
     case 'species': return { lhs: { k: 'name', text: '' }, op: 'GR', rhs: num(value ?? 25) };
     case 'total': return { lhs: { k: 'total', except: [] }, op: 'GE', rhs: num(value ?? 30) };
@@ -1122,14 +1122,14 @@ function rhsKinds(c) {
   let out;
   if (l.k === 'hcat') out = ['name'];
   else if (l.k === 'hnum' || l.k === 'total' || code === '##Q') out = ['num'];
-  else if (code === '###' || code === '##D') out = ['num', '###'];
+  else if (code === '###') out = ['num', '###'];
   else out = ['num', 'share', '#TC', '#SC', ...(code === '#TC' ? ['total'] : []), ...(l.k === 'name' || code === '#SC' ? ['plotmax'] : [])];
   return out.includes(rhsKind(c.rhs)) ? out : [...out, rhsKind(c.rhs)];
 }
 function rhsOf(kind, c) {
   const groups = [speciesGroups()[0]?.name ?? ''];
   switch (kind) {
-    case 'num': return num(c.lhs.k === 'measure' && ['###', '##D'].includes(c.lhs.code) ? 2 : 25);
+    case 'num': return num(c.lhs.k === 'measure' && c.lhs.code === '###' ? 2 : 25);
     case 'share': return { k: 'share', pct: '50' };
     case 'total': return { k: 'total', except: [] };
     case 'plotmax': return { k: 'plotmax' };
@@ -1146,7 +1146,7 @@ function numRange(c) {
     const step = 10 ** Math.floor(Math.log10((col.max - col.min) / 100));
     return [Math.floor(col.min / step) * step, Math.ceil(col.max / step) * step, step];
   }
-  if (l.k === 'measure' && ['###', '##D'].includes(l.code)) {
+  if (l.k === 'measure' && l.code === '###') {
     return [0, Math.max(5, ...l.groups.map((g) => model.groups.find((x) => x.name === g)?.members.length ?? 0)), 1];
   }
   if (l.k === 'measure' && l.code === '##Q') return null;
@@ -1207,6 +1207,8 @@ function lhsHtml(c, kind) {
 }
 // The unit of the number a condition compares with: per cent of cover, or none.
 const unitOf = (c) => (c.lhs.k === 'hnum' || (c.lhs.k === 'measure' && !M.MEASURES[c.lhs.code]?.unit) ? '' : '%');
+// A number as written in the file ("00", "05") shown as its value (0, 5).
+const shownNum = (text) => (/^-?\d+(\.\d+)?$/.test(text) ? String(Number(text)) : text);
 function rhsHtml(c) {
   const r = c.rhs, kinds = rhsKinds(c);
   const pickKind = kinds.length > 1
@@ -1215,7 +1217,7 @@ function rhsHtml(c) {
     case 'num': {
       const range = numRange(c), unit = unitOf(c);
       const waits = !range && c.lhs.k === 'hnum' && !columnsKnown();
-      return `${pickKind}<input class="form-control form-control-sm n" type="number" step="any" data-act="op-num" value="${h(r.text)}" aria-label="Value">${unit ? '<span class="w">%</span>' : ''}`
+      return `${pickKind}<input class="form-control form-control-sm n" type="number" step="any" data-act="op-num" value="${h(shownNum(r.text))}" aria-label="Value">${unit ? '<span class="w">%</span>' : ''}`
         + (range ? `<span class="dial"><span class="hist" data-hist></span><input type="range" class="form-range" data-act="op-slider" min="${range[0]}" max="${range[1]}" step="${range[2]}" value="${h(r.text)}" aria-label="Value"></span>` : '')
         + (waits ? '<span class="dial"><span class="hist" data-hist></span><input type="range" class="form-range" disabled aria-label="Value"></span>' : '');
     }
@@ -1253,7 +1255,7 @@ function condSummary(c, kind) {
   const r = c.rhs;
   let right;
   switch (r.k) {
-    case 'num': right = `<b>${h(r.text)}</b>${unitOf(c) ? ' %' : ''}`; break;
+    case 'num': right = `<b>${h(shownNum(r.text))}</b>${unitOf(c) ? ' %' : ''}`; break;
     case 'share': right = `${Number(r.pct)} % of the plot’s total cover`; break;
     case 'measure': right = `${RHS_LABEL[r.code] ?? ''} ${groups(r)}`; break;
     case 'total': right = RHS_LABEL.total + except(r); break;

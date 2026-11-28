@@ -71,6 +71,7 @@ lists the changed keys.
 ``` r
 # \donttest{
 d <- resy_diff_expert("2020-06-08", "2021-06-01")
+#> Warning: Rules use "##D" as a condition, which is read as "##Q" (sum of square-rooted covers, compared within the group's set): N Coastal sand and cliff habitats.
 d
 #> Changes from EUNIS 2020-06-08 (expert.txt.xz) to EUNIS 2021-06-01 (expert.txt.xz):
 #>    section added removed changed

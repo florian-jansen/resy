@@ -54,7 +54,9 @@ its own species names:
 
 - A synonym that Euro+Med accepts as a species is kept only when it is
   the same Euro+Med concept as its target (an orthographic or gender
-  variant).
+  variant). The same holds for a synonym that differs from an accepted
+  Euro+Med species only in the ending of its epithet
+  (`Cistus ladanifera` and `Cistus ladanifer`).
 
 The anchored table is kept for the rest of the session.
 

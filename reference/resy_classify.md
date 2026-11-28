@@ -160,8 +160,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test",
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-11-24 17:29:11.47037
-#> classification from here on 2026-11-24 17:29:11.470964
+#> adapt conditions 2026-11-28 13:01:48.034078
+#> classification from here on 2026-11-28 13:01:48.034831
 head(res$result.classification)
 #> HU32 KW76 YB18 NX70 OL48 YL40 
 #>  "F"  "F"  "F"  "F"  "F"  "F" 

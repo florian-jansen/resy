@@ -195,7 +195,7 @@ releases. It pools the synonyms of six taxonomic backbones, the
 reference lists of accepted names and their synonyms that taxonomic
 databases publish (Euro+Med (europlusmed.org), <a href="https://www.worldfloraonline.org/" class="external-link">WFO</a>, <a href="https://www.gbif.org/" class="external-link">GBIF</a>, <a href="https://www.catalogueoflife.org/" class="external-link">Catalogue of Life</a>, <a href="https://www.itis.gov/" class="external-link">ITIS</a>, <a href="https://www.ncbi.nlm.nih.gov/datasets/taxonomy/" class="external-link">NCBI</a>), so a
 name coming from any of them can resolve without you having to say which
-backbone it came from. These 194,420 synonym pairs point to Euro+Med
+backbone it came from. These 194,611 synonym pairs point to Euro+Med
 names and to the canonical names of the expert systems that ship with
 RESY.</p>
 <p>When synonyms are needed, RESY turns this set into a synonym table
@@ -216,7 +216,7 @@ as a spelling variant.</li>
 <p>With an expert system whose species names follow another taxonomy,
 the table resolves only names that point to a name the expert system
 uses; for the other names, use your own synonym table (see <a href="#bring-your-own-crosswalk">Bring your own crosswalk</a>).</p>
-<p>The synonym pairs were collected on 2026-11-23 from the backbone
+<p>The synonym pairs were collected on 2026-11-28 from the backbone
 releases below. <code>data-raw/build_synonyms.R</code> in the source
 repository collects them again with taxify 0.7.1 (Colling <a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">2026</a>).</p>
 <table class="table">
@@ -260,7 +260,7 @@ synonym table of the newest EUNIS release; its argument
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">syn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_read_synonyms.html">resy_read_synonyms</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 67005</span></span>
+<span><span class="co">#&gt; [1] 66974</span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                    synonym          esy_canonical       source accepted_in</span></span>
 <span><span class="co">#&gt; 1       Abelmoschus bammia Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
@@ -318,27 +318,27 @@ than the number of rows.</p>
 <tbody>
 <tr class="odd">
 <td align="left">gbif</td>
-<td align="right">55,738</td>
+<td align="right">55,716</td>
 <td align="right">83.2</td>
 </tr>
 <tr class="even">
 <td align="left">wfo</td>
-<td align="right">48,450</td>
+<td align="right">48,438</td>
 <td align="right">72.3</td>
 </tr>
 <tr class="odd">
 <td align="left">col</td>
-<td align="right">48,025</td>
+<td align="right">48,015</td>
 <td align="right">71.7</td>
 </tr>
 <tr class="even">
 <td align="left">itis</td>
-<td align="right">4,125</td>
+<td align="right">4,121</td>
 <td align="right">6.2</td>
 </tr>
 <tr class="odd">
 <td align="left">ncbi</td>
-<td align="right">947</td>
+<td align="right">946</td>
 <td align="right">1.4</td>
 </tr>
 <tr class="even">

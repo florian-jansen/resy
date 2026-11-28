@@ -139,7 +139,7 @@ databases publish (Euro+Med (europlusmed.org),
 [ITIS](https://www.itis.gov/),
 [NCBI](https://www.ncbi.nlm.nih.gov/datasets/taxonomy/)), so a name
 coming from any of them can resolve without you having to say which
-backbone it came from. These 194,420 synonym pairs point to Euro+Med
+backbone it came from. These 194,611 synonym pairs point to Euro+Med
 names and to the canonical names of the expert systems that ship with
 RESY.
 
@@ -163,7 +163,7 @@ table resolves only names that point to a name the expert system uses;
 for the other names, use your own synonym table (see [Bring your own
 crosswalk](#bring-your-own-crosswalk)).
 
-The synonym pairs were collected on 2026-11-23 from the backbone
+The synonym pairs were collected on 2026-11-28 from the backbone
 releases below. `data-raw/build_synonyms.R` in the source repository
 collects them again with taxify 0.7.1 (Colling
 [2026](https://doi.org/10.32614/CRAN.package.taxify)).
@@ -189,7 +189,7 @@ its argument `expert` takes any other expert system:
 
 syn <- resy_read_synonyms()
 nrow(syn)
-#> [1] 67005
+#> [1] 66974
 head(syn)
 #>                    synonym          esy_canonical       source accepted_in
 #> 1       Abelmoschus bammia Abelmoschus esculentus col;gbif;wfo        <NA>
@@ -249,11 +249,11 @@ knitr::kable(
 
 | Backbone | Synonym pairs | % of table |
 |:---------|--------------:|-----------:|
-| gbif     |        55,738 |       83.2 |
-| wfo      |        48,450 |       72.3 |
-| col      |        48,025 |       71.7 |
-| itis     |         4,125 |        6.2 |
-| ncbi     |           947 |        1.4 |
+| gbif     |        55,716 |       83.2 |
+| wfo      |        48,438 |       72.3 |
+| col      |        48,015 |       71.7 |
+| itis     |         4,121 |        6.2 |
+| ncbi     |           946 |        1.4 |
 | euromed  |           386 |        0.6 |
 
 The backbones also differ in size: in the releases above, the GBIF

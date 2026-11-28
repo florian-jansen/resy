@@ -188,8 +188,10 @@ resy_page_set_expert <- function(scheme = "EUNIS", version = NULL, path = NULL) 
 
 # Sites as the header table for the classifier. For a system that reads the
 # EUNIS-ESy site columns this adds ecoregion, country, and optionally coast and
-# dune flags from the plot position. Plots without a position get these columns
-# as missing values, whichever other plots share their batch.
+# dune flags from the plot position. A column the sites file already has is
+# kept as it is, as resy_harmonize_eunis() keeps Ecoreg and Country. Plots
+# without a position get the derived columns as missing values, whichever other
+# plots share their batch.
 .page_site_input <- function(si) {
   for (col in setdiff(names(si), c("PlotObservationID", "Country"))) {
     si[[col]] <- utils::type.convert(si[[col]], as.is = TRUE)
@@ -243,15 +245,18 @@ resy_page_sites_cached <- function(path, coast_dunes = TRUE, coast_buffer = 5000
   si$Longitude <- .page_number(si$Longitude)
   si$Latitude <- .page_number(si$Latitude)
   placed <- !is.na(si$Longitude) & !is.na(si$Latitude)
+  derived <- .page_eunis_site_cols
+  if (!isTRUE(coast_dunes)) derived <- setdiff(derived, c("Coast_EEA", "Dunes_Bohn"))
+  coast <- isTRUE(coast_dunes) && !all(c("Coast_EEA", "Dunes_Bohn") %in% names(si))
   out <- if (!any(placed)) si else {
     h <- resy_harmonize_eunis(
       data = si[placed, ], source_crs = 4326,
-      run_coast_dunes = isTRUE(coast_dunes), coast_buffer = coast_buffer, verbose = FALSE
+      run_coast_dunes = coast, coast_buffer = coast_buffer, verbose = FALSE
     )
     as.data.frame(data.table::rbindlist(list(as.data.frame(h$sites), si[!placed, ]), fill = TRUE))
   }
-  derived <- .page_eunis_site_cols
-  if (!isTRUE(coast_dunes)) derived <- setdiff(derived, c("Coast_EEA", "Dunes_Bohn"))
+  at <- match(out$PlotObservationID, si$PlotObservationID)
+  for (col in intersect(derived, names(si))) out[[col]] <- si[[col]][at]
   for (col in setdiff(derived, names(out))) out[[col]] <- NA
   out
 }
