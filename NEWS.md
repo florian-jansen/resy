@@ -25,7 +25,10 @@
   `backbone` object in place of `synonyms`). Plot taxa are then resolved to the
   backbone's taxon concepts with vegdata (concept-aware: s. l./agg./s. str.
   kept apart, `auct.` never matched, cf./aff./? ignored) and count for an
-  expert taxon if the backbone places them at or below it.
+  expert taxon if the backbone places them at or below it. A fuzzy match
+  counts only when the names differ in the ending or spelling of an epithet
+  (`Cistus ladanifera`, `Cistus ladanifer`); other near names are reported as
+  `fuzzy_unconfirmed` with the name they came near, and count for no taxon.
 * New `resy_backbone()` loads the backbone (option `resy.backbone` points to a
   local SQLite file or data frame). vegdata (>= 2.0.0), DBI and RSQLite are
   suggested.

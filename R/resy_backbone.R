@@ -198,7 +198,9 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
 # distinct name with the matched usage, its accepted concept (`concept`, NA
 # when not matched), the accepted name, the match type and the reason a name is
 # not matched (`issue`: "uncertain_determination", "level_unclear",
-# "misapplied_name", "not_found"). Each name is matched once per backbone and
+# "misapplied_name", "fuzzy_unconfirmed", "not_found"); for a fuzzy match that
+# is not counted, `possible` holds the accepted name it came near. Each name is
+# matched once per backbone and
 # session; classifying data in parts reuses the matches.
 .resy_backbone_match <- function(names, bb) {
   u <- unique(as.character(names[!is.na(names) & nzchar(trimws(names))]))
@@ -209,19 +211,31 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(new, bb) else .resy_match_light(new, bb)
     concept <- unname(bb$concept_of[m$usage])
     rank <- unname(bb$rank_of[concept])
+    # A fuzzy match keeps the concept only when the name differs from the
+    # backbone name in the endings of its epithets (Cistus ladanifera, Cistus
+    # ladanifer); any other near name may be a different species (Knautia
+    # ceretanica, Knautia purpurea).
+    fuzzy <- m$match %in% "fuzzy"
+    if (any(fuzzy)) {
+      matched_name <- bb$list$TaxonName[fastmatch::fmatch(m$usage[fuzzy], bb$list$TaxonUsageID)]
+      fuzzy[fuzzy] <- .resy_ending_key(m$name[fuzzy]) != .resy_ending_key(matched_name)
+    }
     issue <- data.table::fcase(
       grepl(.resy_uncertain_re, m$name, ignore.case = TRUE), "uncertain_determination",
       m$match %in% "misapplied name", "misapplied_name",
+      fuzzy, "fuzzy_unconfirmed",
       m$match %in% "aggregate as species", "level_unclear",
       !is.na(concept) & grepl(.resy_broad_re, m$name) & !rank %in% .resy_broad_ranks,
       "level_unclear",
       grepl(.resy_strict_re, m$name), "level_unclear",
       is.na(concept), "not_found",
       default = NA_character_)
+    possible <- ifelse(issue %in% "fuzzy_unconfirmed", unname(bb$name_of[concept]), NA_character_)
     concept[!is.na(issue)] <- NA_character_
     done <- data.table::rbindlist(list(done, data.table::data.table(
       name = m$name, usage = m$usage, concept = concept,
-      accepted = unname(bb$name_of[concept]), match = m$match, issue = issue)))
+      accepted = unname(bb$name_of[concept]), match = m$match, issue = issue,
+      possible = possible)), fill = TRUE)
     memo$match <- done
   }
   done[fastmatch::fmatch(u, done$name)]
@@ -269,6 +283,21 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     match = data.table::fcase(auct, "misapplied name", !is.na(usage) & broad, "aggregate",
                               !is.na(usage), "exact", as_species, "aggregate as species",
                               default = "none"))
+}
+
+# A name with author citation removed, hyphens dropped, -ii read as -i and the
+# ending of each epithet cut off (-us/-a/-um, -is/-e, -er/-era/-erum, -os/-on):
+# names with the same key differ only in the gender or spelling of their
+# epithets (Juncus gerardii, Juncus gerardi; Atropa belladonna, Atropa
+# bella-donna).
+.resy_ending_key <- function(x) {
+  x <- .resy_name_key(.resy_strip_authors(.resy_name_key(x)))
+  vapply(strsplit(x, " ", fixed = TRUE), function(tok) {
+    ep <- seq_along(tok) > 1L & grepl("^[a-zà-ÿ-]+$", tok)
+    tok[ep] <- sub("ii$", "i", gsub("-", "", tok[ep], fixed = TRUE))
+    tok[ep] <- sub("(erum|era|rum|ra|er|us|um|a|is|e|os|on)$", "", tok[ep])
+    paste(tok, collapse = " ")
+  }, character(1))
 }
 
 # Lookup key of a name: single spaces, hybrids as "x ", "aggr." as "agg.",
@@ -480,6 +509,8 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     paste0("expert taxon ", same_stem, " has no backbone concept: not counted"),
     status == "level_unclear", "extent (s. l./agg./s. str.) not determinable in the backbone",
     status == "misapplied_name", "misapplied name (auct.): no concept",
+    status == "fuzzy_unconfirmed",
+    paste0("not in the backbone; similar to ", m$possible, ", which may be another taxon: not counted"),
     status == "not_found" & relevant_genus, "not in the backbone; genus used by the expert system",
     status == "not_found", "not in the backbone; genus not used by the expert system",
     default = NA_character_)

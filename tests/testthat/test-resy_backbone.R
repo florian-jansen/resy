@@ -115,6 +115,30 @@ test_that("names that cannot be used are split by importance", {
   expect_output(print(s), "Potentially important \\(3\\)")
 })
 
+test_that("a fuzzy match counts only for a variant in the epithet ending", {
+  skip_if_not_installed("vegdata")
+  bb <- RESY:::.resy_backbone_get("mini", mini_backbone())
+  m <- RESY:::.resy_backbone_match(c("Fagus sylvaticus", "Fagus orientale", "Festuca rupicolla"), bb)
+  expect_equal(m$accepted, c("Fagus sylvatica", "Fagus orientalis", NA))
+  expect_equal(m$issue, c(NA, NA, "fuzzy_unconfirmed"))
+  expect_equal(m$possible[3], "Festuca rupicola")
+  key <- RESY:::.resy_ending_key
+  expect_equal(key(c("Cistus ladanifera L.", "Cistus ladanifer")), rep("Cistus ladanif", 2L))
+  expect_equal(key("Juncus gerardii"), key("Juncus gerardi"))
+  expect_equal(key("Atropa belladonna"), key("Atropa bella-donna"))
+  expect_false(key("Knautia ceretanica") == key("Knautia purpurea"))
+
+  path <- backbone_expert_file(
+    list(`### Grasses` = list("Festuca rupicola")),
+    data.frame(code = "G", priority = "1", expression = "<#TC Grasses GR 10>"))
+  withr::local_options(resy.backbone = mini_backbone())
+  tr <- resy_check_taxonomy(data.frame(TaxonName = "Festuca rupicolla"),
+                            resy_load_expert(expertfile = path))
+  expect_equal(tr$status, "fuzzy_unconfirmed")
+  expect_equal(tr$importance, "important")
+  expect_match(tr$reason, "similar to Festuca rupicola")
+})
+
 test_that("the synonym layer refuses expert systems with a backbone", {
   local_legacy()
   path <- backbone_expert_file(list(`### G` = list("Fagus sylvatica")),
