@@ -26,9 +26,11 @@
   backbone's taxon concepts with vegdata (concept-aware: s. l./agg./s. str.
   kept apart, `auct.` never matched, cf./aff./? ignored) and count for an
   expert taxon if the backbone places them at or below it. A fuzzy match
-  counts only when the names differ in the ending or spelling of an epithet
-  (`Cistus ladanifera`, `Cistus ladanifer`); other near names are reported as
-  `fuzzy_unconfirmed` with the name they came near, and count for no taxon.
+  counts when a spelling variant or a single edit (including a swap of
+  adjacent letters) identifies one closest concept in the same genus.
+  For example, `Festuca rupicolla` matches the usage `Festuca rupicola`.
+  More distant or ambiguous proposals are reported as `fuzzy_unconfirmed`
+  with the suggested accepted name and count for no taxon.
 * New `resy_backbone()` loads the backbone (option `resy.backbone` points to a
   local SQLite file or data frame). vegdata (>= 2.0.0), DBI and RSQLite are
   suggested.

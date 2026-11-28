@@ -15,6 +15,16 @@
 #' the expert system, or they are broader than an expert taxon) or probably
 #' unimportant; `summary()` lists both.
 #'
+#' For a fuzzy proposal from vegdata, RESY compares the submitted spelling
+#' with backbone names of the same genus and rank structure, including
+#' synonyms. It ignores letter case in epithets, hyphens and final -ii/-i,
+#' and gives equivalent gender endings (-us/-a/-um, -is/-e, -er/-era/-erum
+#' and -os/-on) a distance of zero. It also allows one insertion, deletion,
+#' substitution or swap of adjacent letters. The proposed spelling must be
+#' among the closest and all equally close names must denote one concept.
+#' Otherwise `status` is `"fuzzy_unconfirmed"` and `reason` gives the
+#' suggested accepted name. The plot record counts for no expert taxon.
+#'
 #' This is a purely offline check; no external name-resolution service is
 #' called.
 #'

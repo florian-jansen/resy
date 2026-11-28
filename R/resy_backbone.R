@@ -211,14 +211,9 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(new, bb) else .resy_match_light(new, bb)
     concept <- unname(bb$concept_of[m$usage])
     rank <- unname(bb$rank_of[concept])
-    # A fuzzy match keeps the concept only when the name differs from the
-    # backbone name in the endings of its epithets (Cistus ladanifera, Cistus
-    # ladanifer); any other near name may be a different species (Knautia
-    # ceretanica, Knautia purpurea).
     fuzzy <- m$match %in% "fuzzy"
     if (any(fuzzy)) {
-      matched_name <- bb$list$TaxonName[fastmatch::fmatch(m$usage[fuzzy], bb$list$TaxonUsageID)]
-      fuzzy[fuzzy] <- .resy_ending_key(m$name[fuzzy]) != .resy_ending_key(matched_name)
+      fuzzy[fuzzy] <- !.resy_confirm_fuzzy(m$clean[fuzzy], m$usage[fuzzy], bb)
     }
     issue <- data.table::fcase(
       grepl(.resy_uncertain_re, m$name, ignore.case = TRUE), "uncertain_determination",
@@ -255,7 +250,7 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
                            check.file = NULL))))
   m <- unique(m, by = "Name")
   m <- m[fastmatch::fmatch(names, m$Name)]
-  data.table::data.table(name = names, usage = m$TaxonUsageID, match = m$match)
+  data.table::data.table(name = names, clean = m$CleanName, usage = m$TaxonUsageID, match = m$match)
 }
 
 # RESY's own matching, without vegdata: a name as written, without its author
@@ -285,19 +280,66 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
                               default = "none"))
 }
 
-# A name with author citation removed, hyphens dropped, -ii read as -i and the
-# ending of each epithet cut off (-us/-a/-um, -is/-e, -er/-era/-erum, -os/-on):
-# names with the same key differ only in the gender or spelling of their
-# epithets (Juncus gerardii, Juncus gerardi; Atropa belladonna, Atropa
-# bella-donna).
-.resy_ending_key <- function(x) {
-  x <- .resy_name_key(.resy_strip_authors(.resy_name_key(x)))
-  vapply(strsplit(x, " ", fixed = TRUE), function(tok) {
-    ep <- seq_along(tok) > 1L & grepl("^[a-zà-ÿ-]+$", tok)
-    tok[ep] <- sub("ii$", "i", gsub("-", "", tok[ep], fixed = TRUE))
-    tok[ep] <- sub("(erum|era|rum|ra|er|us|um|a|is|e|os|on)$", "", tok[ep])
-    paste(tok, collapse = " ")
-  }, character(1))
+# Comparable spellings of author-free names. The group retains the genus,
+# hybrid markers and ranks so a spelling correction cannot change their extent.
+.resy_fuzzy_forms <- function(x) {
+  x <- .resy_name_key(x)
+  genus <- sub("^((?:[xX] )?\\S+).*", "\\1", x, perl = TRUE)
+  tail <- tolower(substring(x, nchar(genus) + 2L))
+  shape <- gsub("(?<!\\S)(?!x(?: |$))[[:alpha:]-]+(?!\\S)", "*", tail, perl = TRUE)
+  spelling <- gsub("-", "", tail, fixed = TRUE)
+  spelling <- gsub("ii\\b", "i", spelling, perl = TRUE)
+  gender <- gsub("er(a|um)\\b", "er", spelling, perl = TRUE)
+  gender <- gsub("(us|um)\\b", "a", gender, perl = TRUE)
+  gender <- gsub("is\\b", "e", gender, perl = TRUE)
+  gender <- gsub("on\\b", "os", gender, perl = TRUE)
+  data.frame(group = paste(genus, shape), spelling = spelling, gender = gender)
+}
+
+# Gender variants share a score of zero. Allow one ordinary edit or one swap
+# of neighbouring letters. Two independent edits can connect distinct names.
+.resy_fuzzy_score <- function(query, candidates) {
+  x <- query$spelling
+  y <- candidates$spelling
+  d <- as.integer(utils::adist(x, y))
+  swap <- which(d == 2L & nchar(y) == nchar(x))
+  if (length(swap)) {
+    letters <- strsplit(x, "", fixed = TRUE)[[1L]]
+    swapped <- vapply(strsplit(y[swap], "", fixed = TRUE), function(other) {
+      i <- which(letters != other)
+      length(i) == 2L && diff(i) == 1L && all(letters[i] == rev(other[i])) &&
+        !any(letters[i] == " ")
+    }, logical(1))
+    d[swap[swapped]] <- 1L
+  }
+  d[candidates$gender == query$gender] <- 0L
+  d
+}
+
+# Group backbone usages by genus and name structure for repeated plot batches.
+.resy_fuzzy_index <- function(bb) {
+  if (!is.null(bb$memo$fuzzy)) return(bb$memo$fuzzy)
+  ref <- bb$list[!grepl(" auct\\.?( |$)", bb$list$TaxonName)]
+  forms <- .resy_fuzzy_forms(ref$TaxonName)
+  index <- list(forms = forms, rows = split(seq_len(nrow(ref)), forms$group),
+                usage = ref$TaxonUsageID, concept = ref$TaxonConceptID)
+  bb$memo$fuzzy <- index
+  index
+}
+
+# Check the proposed usage, including synonyms, against competing concepts
+# throughout the genus. Multiple spellings of the same concept can tie.
+.resy_confirm_fuzzy <- function(clean, usage, bb) {
+  query <- .resy_fuzzy_forms(clean)
+  ref <- .resy_fuzzy_index(bb)
+  vapply(seq_along(clean), function(i) {
+    rows <- ref$rows[[query$group[i]]]
+    if (!length(rows)) return(FALSE)
+    score <- .resy_fuzzy_score(query[i, ], ref$forms[rows, ])
+    nearest <- min(score)
+    best <- rows[score == nearest]
+    nearest <= 1L && usage[i] %in% ref$usage[best] && length(unique(ref$concept[best])) == 1L
+  }, logical(1))
 }
 
 # Lookup key of a name: single spaces, hybrids as "x ", "aggr." as "agg.",

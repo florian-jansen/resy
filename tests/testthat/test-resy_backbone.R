@@ -115,28 +115,55 @@ test_that("names that cannot be used are split by importance", {
   expect_output(print(s), "Potentially important \\(3\\)")
 })
 
-test_that("a fuzzy match counts only for a variant in the epithet ending", {
+test_that("fuzzy matches correct spelling against usages before resolving synonyms", {
   skip_if_not_installed("vegdata")
-  bb <- RESY:::.resy_backbone_get("mini", mini_backbone())
-  m <- RESY:::.resy_backbone_match(c("Fagus sylvaticus", "Fagus orientale", "Festuca rupicolla"), bb)
-  expect_equal(m$accepted, c("Fagus sylvatica", "Fagus orientalis", NA))
-  expect_equal(m$issue, c(NA, NA, "fuzzy_unconfirmed"))
-  expect_equal(m$possible[3], "Festuca rupicola")
-  key <- RESY:::.resy_ending_key
-  expect_equal(key(c("Cistus ladanifera L.", "Cistus ladanifer")), rep("Cistus ladanif", 2L))
-  expect_equal(key("Juncus gerardii"), key("Juncus gerardi"))
-  expect_equal(key("Atropa belladonna"), key("Atropa bella-donna"))
-  expect_false(key("Knautia ceretanica") == key("Knautia purpurea"))
+  extras <- data.frame(
+    TaxonUsageID = c("c", "j", "a", "k", "ks", "r", "rs", "t"),
+    TaxonName = c("Cistus ladanifer", "Juncus gerardi", "Atropa belladonna",
+                  "Knautia purpurea", "Knautia ceretana", "Rosa sherardii", "Rosa umbelliflora",
+                  "Taraxacum sect. Vulgaria"),
+    status = c(rep("Accepted", 4L), "Synonym", "Accepted", "Synonym", "Accepted"),
+    TaxonConceptID = c("c", "j", "a", "k", "k", "r", "r", "t"),
+    TaxonRank = c(rep("Species", 7L), "Section"), parentTaxonID = NA_character_)
+  withr::local_options(resy.backbone = rbind(mini_backbone(), extras))
+  bb <- RESY:::.resy_backbone_get("EuroSL")
+  m <- RESY:::.resy_backbone_match(
+    c("Festuca rupicolla", "Cistus ladanifera L.", "Juncus gerardii", "Atropa bella-donna",
+      "Fagus sylvaticus", "Fagus orientale", "Festuca rupicoal", "Festuca rupicla",
+      "Festuca sulcatta", "Taraxacum sect. vulgaria", "Knautia ceretanica", "Rosa umbellifera"), bb)
+  expect_true(all(m$match == "fuzzy"))
+  expect_equal(m$accepted, c("Festuca rupicola", "Cistus ladanifer", "Juncus gerardi",
+                             "Atropa belladonna", "Fagus sylvatica", "Fagus orientalis",
+                             rep("Festuca rupicola", 3L), "Taraxacum sect. Vulgaria", NA, NA))
+  expect_equal(m$possible, c(rep(NA_character_, 10L), "Knautia purpurea", "Rosa sherardii"))
+  expect_equal(m$issue, c(rep(NA_character_, 10L), rep("fuzzy_unconfirmed", 2L)))
 
   path <- backbone_expert_file(
-    list(`### Grasses` = list("Festuca rupicola")),
-    data.frame(code = "G", priority = "1", expression = "<#TC Grasses GR 10>"))
-  withr::local_options(resy.backbone = mini_backbone())
-  tr <- resy_check_taxonomy(data.frame(TaxonName = "Festuca rupicolla"),
+    list(`### Herbs` = list("Knautia purpurea")),
+    data.frame(code = "G", priority = "1", expression = "<#TC Herbs GR 10>"))
+  tr <- resy_check_taxonomy(data.frame(TaxonName = "Knautia ceretanica"),
                             resy_load_expert(expertfile = path))
   expect_equal(tr$status, "fuzzy_unconfirmed")
+  expect_true(is.na(tr$TaxonName))
   expect_equal(tr$importance, "important")
-  expect_match(tr$reason, "similar to Festuca rupicola")
+  expect_match(tr$reason, "similar to Knautia purpurea")
+})
+
+test_that("a competing concept anywhere in the genus can tie a fuzzy proposal", {
+  skip_if_not_installed("vegdata")
+  sp <- mini_backbone()
+  rival <- transform(sp[sp$TaxonUsageID == "s2", ], TaxonName = "Festuca supicolla",
+                     TaxonUsageID = "rival", TaxonConceptID = "rival")
+  bb <- RESY:::.resy_backbone_get("mini", rbind(sp, rival))
+  m <- RESY:::.resy_backbone_match(c("Festuca rupicolla", "Festuca rupicola", "Festuca supicolla"), bb)
+  expect_equal(m$match, c("fuzzy", "exact", "exact"))
+  expect_equal(m$issue, c("fuzzy_unconfirmed", NA, NA))
+  expect_equal(m$concept, c(NA, "s2", "rival"))
+
+  rival$TaxonConceptID <- "s2"
+  rival$status <- "Synonym"
+  bb <- RESY:::.resy_backbone_get("mini", rbind(sp, rival))
+  expect_equal(RESY:::.resy_backbone_match("Festuca rupicolla", bb)$concept, "s2")
 })
 
 test_that("the synonym layer refuses expert systems with a backbone", {
