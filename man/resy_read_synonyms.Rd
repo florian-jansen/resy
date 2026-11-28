@@ -43,7 +43,9 @@ the synonym is dropped.
 \item A name the expert system already uses is never remapped.
 \item A synonym that Euro+Med accepts as a species is kept only when it is
 the same Euro+Med concept as its target (an orthographic or gender
-variant).
+variant). The same holds for a synonym that differs from an accepted
+Euro+Med species only in the ending of its epithet (\code{Cistus
+ladanifera} and \code{Cistus ladanifer}).
 }
 The anchored table is kept for the rest of the session.
 

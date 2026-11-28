@@ -89,8 +89,8 @@ em_all[, concept := as.character(ifelse(is_synonym, accepted_taxon_id, taxon_id)
 
 shipped <- resy_available_classifications()
 expert_targets <- unique(unlist(lapply(seq_len(nrow(shipped)), function(i) {
-  e <- resy_load_expert(expertfile = resy_expert_path(shipped$scheme[i],
-                                                      shipped$version[i], "json"))
+  e <- resy_load_expert(scheme = shipped$scheme[i], version = shipped$version[i],
+                        location = "package")
   .resy_expert_names(e)$targets
 })))
 pairs <- pairs[target %chin% union(em_all$name, expert_targets)]
@@ -113,6 +113,30 @@ layer[, c_syn := one_concept$concept[match(synonym, one_concept$name)]]
 layer[, c_tgt := one_concept$concept[match(target, one_concept$name)]]
 layer[, sc_drop := synonym %chin% accepted_species &
           (is.na(c_syn) | is.na(c_tgt) | c_syn != c_tgt)]
+
+# The layer drops authors, so a synonym string can also be a gender or ending
+# variant of an accepted species (GBIF's "Cistus ladanifera Garsault", a
+# synonym of C. creticus, reads in plot data as C. ladanifer L.). Such a
+# synonym is kept only when every accepted Euro+Med species it is a variant of
+# is its target's concept.
+variant_key <- function(x) {
+  p <- strsplit(x, " ", fixed = TRUE)
+  ep <- vapply(p, `[`, "", 2L)
+  ep <- sub("(erum|era|rum|ra|er|us|um|a|is|e|os|on)$", "", ep)
+  paste(vapply(p, `[`, "", 1L), ep)
+}
+acc_variants <- data.table(variant = accepted_species, vkey = variant_key(accepted_species))
+acc_variants[, concept := one_concept$concept[match(variant, one_concept$name)]]
+cand <- layer[!sc_drop & !synonym %chin% accepted_species, .(synonym, target, c_tgt)]
+cand[, vkey := variant_key(synonym)]
+cand <- cand[acc_variants, on = "vkey", nomatch = NULL, allow.cartesian = TRUE]
+cand <- cand[variant != synonym]
+# The target itself, or a subspecies of the accepted variant (Narcissus tazettus
+# to N. tazetta subsp. tazetta), is the same taxon as the variant.
+cand[, same := variant == target | startsWith(target, paste0(variant, " ")) |
+       (!is.na(concept) & !is.na(c_tgt) & concept == c_tgt)]
+variant_drop <- cand[, .(drop = any(!same)), by = .(synonym, target)][drop == TRUE]
+layer[variant_drop, sc_drop := TRUE, on = c("synonym", "target")]
 layer[, c("c_syn", "c_tgt") := NULL]
 
 # Backbones that list the synonym string as an accepted name, under the same

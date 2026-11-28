@@ -1,7 +1,7 @@
 {
   "taxify_version": "0.7.1",
-  "created": "2026-11-23",
-  "r_version": "R version 4.6.0 (2026-04-24 ucrt)",
+  "created": "2026-11-28",
+  "r_version": "R version 4.6.1 (2026-06-24 ucrt)",
   "backbones": [
     {
       "name": "wfo",

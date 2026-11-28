@@ -38,7 +38,9 @@
 #'   \item A name the expert system already uses is never remapped.
 #'   \item A synonym that Euro+Med accepts as a species is kept only when it is
 #'     the same Euro+Med concept as its target (an orthographic or gender
-#'     variant).
+#'     variant). The same holds for a synonym that differs from an accepted
+#'     Euro+Med species only in the ending of its epithet (\code{Cistus
+#'     ladanifera} and \code{Cistus ladanifer}).
 #' }
 #' The anchored table is kept for the rest of the session.
 #'
@@ -174,7 +176,8 @@ resy_read_synonyms <- function(path = NULL, expert = NULL) {
 # targets are evaluated as a single name, otherwise the synonym is dropped. Kept
 # are pairs whose target is a name the classifier evaluates. A synonym the
 # expert system knows is never remapped, and a synonym that Euro+Med accepts as
-# a species of a different concept than the target (`sc_drop`) is dropped.
+# a species of a different concept than the target, or an ending variant of
+# such a species (`sc_drop`), is dropped.
 .resy_anchor_synonyms <- function(layer, nm) {
   p <- layer[!is.na(fastmatch::fmatch(layer$target, nm$vocab)), , drop = FALSE]
   s <- p$synonym

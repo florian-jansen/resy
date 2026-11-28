@@ -64,8 +64,8 @@ test_that("the table anchored on EUNIS 2025-10-03 keeps its recorded content", {
   con <- file(f, "wb")
   utils::write.csv(syn, con, row.names = FALSE, na = "", eol = "\n")
   close(con)
-  expect_equal(nrow(syn), 67005L)
-  expect_equal(unname(tools::md5sum(f)), "3bda19b7283eb88de6de81ebf990eb23")
+  expect_equal(nrow(syn), 66974L)
+  expect_equal(unname(tools::md5sum(f)), "db3f6f6ef2cf6413d1a6a245639e0055")
 })
 
 mini_expert <- function() {
