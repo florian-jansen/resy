@@ -2,8 +2,9 @@
 # major backbone (GBIF, WFO, POWO, Euro+Med, ITIS, NCBI, national checklists) --
 # to the canonical ESy species names the expert system aggregates over. A name is
 # matched as given (exact, then synonym table); names still unmatched are matched
-# again with author citations removed by resy_clean_names(). Input that matches
-# nothing stays NA and is flagged; it is never replaced with a best guess.
+# again with author citations removed by resy_clean_names(), then by spelling
+# (internal_fuzzy_taxa.R), where a match needs a probability of at least 0.9.
+# Input that matches nothing stays NA and is flagged.
 
 # Required schema for the synonym table.
 .RESY_SYNONYM_COLUMNS <- c("synonym", "esy_canonical", "source")
@@ -297,9 +298,27 @@ resy_canonical_species <- function(path = NULL, expert = NULL) {
 #' table (\code{"synonym"}). A name that matches neither as given is tried again
 #' with its author citation removed by \code{\link{resy_clean_names}}
 #' (\code{"cleaned_exact"}, \code{"cleaned_synonym"}); the cleaned form is used
-#' only for matching, so a name is never altered when it already matches. A name
-#' that still matches nothing is left \code{NA} and flagged \code{"unresolved"};
-#' it is never replaced with a best guess.
+#' only for matching, so a name is never altered when it already matches.
+#'
+#' A name that still matches nothing is compared in spelling with the reference
+#' names (\code{fuzzy = TRUE}). Its candidates are reference names in genera at
+#' most two letters away whose epithets differ in a few letters, a Latin gender
+#' ending, a Greek or Latin spelling variant (\emph{ae}/\emph{e},
+#' \emph{y}/\emph{i}, \emph{-ii}/\emph{-i}, doubled letters) or only in the
+#' infraspecific rank word. A model fitted on misspelled names of the European
+#' Vegetation Archive gives each candidate a probability, together with the
+#' possibility that the intended taxon is none of them; the closest name is
+#' accepted (\code{"fuzzy"}) when its probability is at least 0.9, and is
+#' otherwise reported in \code{possible}. Candidates the expert system evaluates
+#' as the same name count as one, so a name close to two different taxa stays
+#' unresolved. A name that matches nothing at all is left \code{NA} and flagged
+#' \code{"unresolved"}.
+#'
+#' With \code{context = TRUE} the fuzzy step also uses the rest of \code{obs}:
+#' how often each candidate occurs among the names that resolved without it,
+#' and how well it fits the other species of the plots where the name occurs.
+#' On misspelled names from the European Vegetation Archive this added 3\% more
+#' correct matches and cut the wrong ones by a third.
 #'
 #' The synonym table pools synonymy from six backbones (Euro+Med, WFO, GBIF, COL,
 #' ITIS, NCBI), so plot data named under any of them resolves without the caller
@@ -326,11 +345,20 @@ resy_canonical_species <- function(path = NULL, expert = NULL) {
 #'   species names the plot names are resolved to. \code{NULL} (default) uses the
 #'   newest EUNIS release. Not read when both \code{synonyms} and
 #'   \code{canonical} are given.
-#' @return A \code{resy_taxa} data frame: \code{obs} with three appended columns,
+#' @param fuzzy Logical; \code{TRUE} (default) matches names that match nothing
+#'   exactly by their spelling, as described above.
+#' @param context Logical; \code{TRUE} lets the fuzzy step use the other
+#'   records of \code{obs}, which then needs a plot column
+#'   (\code{PlotObservationID}, \code{PlotID} or \code{eventID}).
+#'   \code{FALSE} (default) uses the spelling alone.
+#' @return A \code{resy_taxa} data frame: \code{obs} with appended columns
 #'   \code{canonical} (the resolved ESy name, \code{NA} when unresolved),
 #'   \code{taxon_confidence} (\code{"exact"}, \code{"synonym"},
-#'   \code{"cleaned_exact"}, \code{"cleaned_synonym"}, or \code{"unresolved"}),
-#'   and \code{matched} (\code{TRUE} unless unresolved).
+#'   \code{"cleaned_exact"}, \code{"cleaned_synonym"}, \code{"fuzzy"}, or
+#'   \code{"unresolved"}) and \code{matched} (\code{TRUE} unless unresolved).
+#'   With \code{fuzzy = TRUE} also \code{fuzzy_p}, the probability of the
+#'   closest reference name for each name the fuzzy step compared, and
+#'   \code{possible}, that name when its probability stays below 0.9.
 #' @seealso \code{\link{resy_read_synonyms}}, \code{\link{resy_check_taxonomy}},
 #'   \code{\link{resy_classify}}
 #' @examples
@@ -343,7 +371,8 @@ resy_canonical_species <- function(path = NULL, expert = NULL) {
 #' resolved[, c("PlotObservationID", "TaxonName", "canonical", "taxon_confidence", "matched")]
 #' @export
 resy_resolve_taxa <- function(
-    obs, species_col = NULL, synonyms = NULL, canonical = NULL, expert = NULL
+    obs, species_col = NULL, synonyms = NULL, canonical = NULL, expert = NULL,
+    fuzzy = TRUE, context = FALSE
     ) {
 
   if (!is.data.frame(obs)) {
@@ -397,15 +426,59 @@ resy_resolve_taxa <- function(
     conf[todo[sel]] <- paste0("cleaned_", m2$confidence[pos][sel])
   }
 
+  # Names still unmatched get the spelling-tolerant step. The expert system
+  # evaluates an aggregate member as its aggregate, so candidates that it
+  # evaluates as the same name compete as one.
+  fuzzy_p <- rep(NA_real_, length(probe))
+  possible <- rep(NA_character_, length(probe))
+  todo <- which(conf == "unresolved" & !is.na(probe))
+  if (isTRUE(fuzzy) && length(todo) > 0L) {
+    ev <- if (is.null(canonical) && !is.null(expert)) .resy_expert_names(expert)$evaluated_as
+    evaluated <- function(x) {
+      e <- if (is.null(ev)) NULL else unname(ev[x])
+      if (is.null(e)) x else ifelse(is.na(e), x, e)
+    }
+    out_names <- c(canon, lookup$canonical)
+    index <- .resy_fuzzy_index(c(canon, lookup$key), out_names, evaluated(out_names))
+    uniq <- unique(probe[todo])
+    ctx <- NULL
+    if (isTRUE(context)) {
+      plot_col <- .resy_find_column(obs, "PlotObservationID")
+      if (is.null(plot_col)) {
+        stop("resy_resolve_taxa: `context = TRUE` needs a plot column ",
+             "(PlotObservationID, PlotID or eventID).", call. = FALSE)
+      }
+      plots <- as.character(obs[[plot_col]])
+      ok <- !is.na(resolved)
+      ctx <- list(
+        own = data.table::data.table(plot = plots[ok], concept = evaluated(resolved[ok])),
+        qplots = data.table::data.table(q = match(probe[todo], uniq), plot = plots[todo]))
+    }
+    fm <- .resy_fuzzy_match(uniq, resy_clean_names(uniq), index, context = ctx)
+    pos <- match(probe[todo], uniq)
+    acc <- fm$accepted[pos]
+    resolved[todo[acc]] <- fm$name[pos][acc]
+    conf[todo[acc]] <- "fuzzy"
+    fuzzy_p[todo] <- fm$p[pos]
+    possible[todo[!acc]] <- fm$name[pos][!acc]
+  }
+
   out <- as.data.frame(obs, stringsAsFactors = FALSE)
   out$canonical <- resolved
   out$taxon_confidence <- conf
   out$matched <- conf != "unresolved"
   columns <- c("name as submitted",
                "resolved canonical name; NA when unresolved",
-               "exact, synonym, cleaned_exact, cleaned_synonym or unresolved",
+               "exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved",
                "TRUE if the name resolved")
   names(columns) <- c(species_col, "canonical", "taxon_confidence", "matched")
+  if (isTRUE(fuzzy)) {
+    out$fuzzy_p <- fuzzy_p
+    out$possible <- possible
+    columns <- c(columns,
+                 fuzzy_p = "probability of the closest name for names the fuzzy step saw",
+                 possible = "closest name when its probability is below 0.9")
+  }
   .resy_taxa(out, input_col = species_col, name_col = species_col,
              columns = columns,
              reference = sprintf("resolved against %d reference names",

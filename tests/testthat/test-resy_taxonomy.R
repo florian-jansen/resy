@@ -1,7 +1,7 @@
 # Taxonomy name resolution: map plot species names to canonical ESy names via
 # exact match then a synonym fallback. Recovery-style -- known names must recover
-# known canonical names; unmatched and ambiguous names must stay NA, never a
-# best guess.
+# known canonical names; unmatched and ambiguous names must stay NA. The fuzzy
+# step has its own tests in test-internal_fuzzy_taxa.R.
 
 mini_syn <- function() {
   data.frame(

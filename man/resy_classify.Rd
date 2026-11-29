@@ -82,9 +82,9 @@ Euro+Med, a national checklist), harmonise them first as an explicit step with
 classifying, so the taxonomic choices stay visible (see the taxonomy
 vignette). Setting \code{resolve_taxa = TRUE} runs that resolution inside
 \code{resy_classify()} as a convenience: names already in the expert system pass through
-untouched, unknown names are looked up in the synonym table, and names that
-resolve to nothing keep their original value (never a best guess). What was
-resolved is then reported in the result's \code{taxon_resolution}.
+untouched, unknown names are looked up in the synonym table and then matched
+by spelling, and names that resolve to nothing keep their original value.
+What was resolved is then reported in the result's \code{taxon_resolution}.
 }
 \examples{
 \donttest{

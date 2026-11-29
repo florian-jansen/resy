@@ -70,7 +70,7 @@ the species aggregates of Section 1 of the expert system, and the species that
 a species group or a rule names and that no aggregate includes.
 `resy_canonical_species()` returns them.
 
-Each name is looked up in up to four steps, and the first step that finds it
+Each name is looked up in up to five steps, and the first step that finds it
 sets the match type:
 
 1. The name is a species name the expert system uses, a canonical name or a
@@ -81,11 +81,27 @@ sets the match type:
    species name the expert system uses (`"cleaned_exact"`).
 4. With its author citation removed, the name is in the synonym table
    (`"cleaned_synonym"`).
+5. The name is a misspelling of one of these names (`"fuzzy"`).
 
 The name without author citation is used only for the lookup; the name column
-in your data keeps the name as submitted. A name that none of the four steps
-finds stays `NA` and is flagged `"unresolved"`. Nothing is ever replaced with a
-best guess.
+in your data keeps the name as submitted. A name that none of the five steps
+finds stays `NA` and is flagged `"unresolved"`.
+
+The fifth step compares the spelling of a name with the names of the first
+four steps. Its candidates are names in genera at most two letters away whose
+epithets differ in a few letters, in a Latin gender ending (*sylvaticus*,
+*sylvatica*), in a Greek or Latin spelling variant (*ae* and *e*, *y* and *i*,
+*-ii* and *-i*, doubled letters), or only in the infraspecific rank word. A
+model fitted on misspelled names of the European Vegetation Archive gives each
+candidate a probability, and keeps some probability for the case that the
+intended species is none of them. The closest name is accepted when its
+probability is at least 0.9; column `fuzzy_p` holds the probability, and
+column `possible` shows the closest name of a name that was not accepted.
+Candidates the expert system evaluates as the same species count as one, so
+a name that lies between two species stays unresolved. `fuzzy = FALSE`
+switches the step off. With `context = TRUE` the step also uses your other
+records: how often each candidate occurs in your plots, and how well it fits
+the other species of the plots where the misspelled name occurs.
 
 ```{r resolve}
 plots <- data.frame(
@@ -94,6 +110,7 @@ plots <- data.frame(
     "Abelmoschus longifolius",  # another synonym
     "Fagus sylvatica",          # already a canonical name
     "Anemone nemorosa L.",      # canonical name with an author citation
+    "Fagus sylvaticus",         # a misspelling
     "Not a real species 123"    # resolves to nothing
   ),
   stringsAsFactors = FALSE
@@ -111,7 +128,7 @@ match type, and the distinct names that stayed unresolved.
 summary(resolved)
 ```
 
-Unresolved names can be fixed by correcting a spelling, adding a row to your own
+Unresolved names can be fixed by accepting the name in `possible`, adding a row to your own
 crosswalk (see [Bring your own crosswalk](#bring-your-own-crosswalk)), or
 leaving them out.
 

@@ -9,7 +9,9 @@ resy_resolve_taxa(
   species_col = NULL,
   synonyms = NULL,
   canonical = NULL,
-  expert = NULL
+  expert = NULL,
+  fuzzy = TRUE,
+  context = FALSE
 )
 }
 \arguments{
@@ -32,13 +34,24 @@ override it.}
 species names the plot names are resolved to. \code{NULL} (default) uses the
 newest EUNIS release. Not read when both \code{synonyms} and
 \code{canonical} are given.}
+
+\item{fuzzy}{Logical; \code{TRUE} (default) matches names that match nothing
+exactly by their spelling, as described above.}
+
+\item{context}{Logical; \code{TRUE} lets the fuzzy step use the other
+records of \code{obs}, which then needs a plot column
+(\code{PlotObservationID}, \code{PlotID} or \code{eventID}).
+\code{FALSE} (default) uses the spelling alone.}
 }
 \value{
-A \code{resy_taxa} data frame: \code{obs} with three appended columns,
+A \code{resy_taxa} data frame: \code{obs} with appended columns
 \code{canonical} (the resolved ESy name, \code{NA} when unresolved),
 \code{taxon_confidence} (\code{"exact"}, \code{"synonym"},
-\code{"cleaned_exact"}, \code{"cleaned_synonym"}, or \code{"unresolved"}),
-and \code{matched} (\code{TRUE} unless unresolved).
+\code{"cleaned_exact"}, \code{"cleaned_synonym"}, \code{"fuzzy"}, or
+\code{"unresolved"}) and \code{matched} (\code{TRUE} unless unresolved).
+With \code{fuzzy = TRUE} also \code{fuzzy_p}, the probability of the
+closest reference name for each name the fuzzy step compared, and
+\code{possible}, that name when its probability stays below 0.9.
 }
 \description{
 Maps a column of plot species names to the canonical ESy names used by the
@@ -48,11 +61,29 @@ resolves to itself (\code{"exact"}); otherwise it is looked up in the synonym
 table (\code{"synonym"}). A name that matches neither as given is tried again
 with its author citation removed by \code{\link{resy_clean_names}}
 (\code{"cleaned_exact"}, \code{"cleaned_synonym"}); the cleaned form is used
-only for matching, so a name is never altered when it already matches. A name
-that still matches nothing is left \code{NA} and flagged \code{"unresolved"};
-it is never replaced with a best guess.
+only for matching, so a name is never altered when it already matches.
 }
 \details{
+A name that still matches nothing is compared in spelling with the reference
+names (\code{fuzzy = TRUE}). Its candidates are reference names in genera at
+most two letters away whose epithets differ in a few letters, a Latin gender
+ending, a Greek or Latin spelling variant (\emph{ae}/\emph{e},
+\emph{y}/\emph{i}, \emph{-ii}/\emph{-i}, doubled letters) or only in the
+infraspecific rank word. A model fitted on misspelled names of the European
+Vegetation Archive gives each candidate a probability, together with the
+possibility that the intended taxon is none of them; the closest name is
+accepted (\code{"fuzzy"}) when its probability is at least 0.9, and is
+otherwise reported in \code{possible}. Candidates the expert system evaluates
+as the same name count as one, so a name close to two different taxa stays
+unresolved. A name that matches nothing at all is left \code{NA} and flagged
+\code{"unresolved"}.
+
+With \code{context = TRUE} the fuzzy step also uses the rest of \code{obs}:
+how often each candidate occurs among the names that resolved without it,
+and how well it fits the other species of the plots where the name occurs.
+On misspelled names from the European Vegetation Archive this added 3\\% more
+correct matches and cut the wrong ones by a third.
+
 The synonym table pools synonymy from six backbones (Euro+Med, WFO, GBIF, COL,
 ITIS, NCBI), so plot data named under any of them resolves without the caller
 needing to say which backbone the names came from.

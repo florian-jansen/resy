@@ -29,9 +29,9 @@
 #' classifying, so the taxonomic choices stay visible (see the taxonomy
 #' vignette). Setting `resolve_taxa = TRUE` runs that resolution inside
 #' `resy_classify()` as a convenience: names already in the expert system pass through
-#' untouched, unknown names are looked up in the synonym table, and names that
-#' resolve to nothing keep their original value (never a best guess). What was
-#' resolved is then reported in the result's `taxon_resolution`.
+#' untouched, unknown names are looked up in the synonym table and then matched
+#' by spelling, and names that resolve to nothing keep their original value.
+#' What was resolved is then reported in the result's `taxon_resolution`.
 #'
 #' @param obs Observations as a data frame or `data.table` with at least columns
 #'   describing plot id, the species name (see `species_col`), and the cover
