@@ -53,7 +53,7 @@ includes.
 [`resy_canonical_species()`](https://florian-jansen.github.io/resy/reference/resy_canonical_species.md)
 returns them.
 
-Each name is looked up in up to four steps, and the first step that
+Each name is looked up in up to five steps, and the first step that
 finds it sets the match type:
 
 1.  The name is a species name the expert system uses, a canonical name
@@ -66,11 +66,28 @@ finds it sets the match type:
     (`"cleaned_exact"`).
 4.  With its author citation removed, the name is in the synonym table
     (`"cleaned_synonym"`).
+5.  The name is a misspelling of one of these names (`"fuzzy"`).
 
 The name without author citation is used only for the lookup; the name
 column in your data keeps the name as submitted. A name that none of the
-four steps finds stays `NA` and is flagged `"unresolved"`. Nothing is
-ever replaced with a best guess.
+five steps finds stays `NA` and is flagged `"unresolved"`.
+
+The fifth step compares the spelling of a name with the names of the
+first four steps. Its candidates are names in genera at most two letters
+away whose epithets differ in a few letters, in a Latin gender ending
+(*sylvaticus*, *sylvatica*), in a Greek or Latin spelling variant (*ae*
+and *e*, *y* and *i*, *-ii* and *-i*, doubled letters), or only in the
+infraspecific rank word. A model fitted on misspelled names of the
+European Vegetation Archive gives each candidate a probability, and
+keeps some probability for the case that the intended species is none of
+them. The closest name is accepted when its probability is at least 0.9;
+column `fuzzy_p` holds the probability, and column `possible` shows the
+closest name of a name that was not accepted. Candidates the expert
+system evaluates as the same species count as one, so a name that lies
+between two species stays unresolved. `fuzzy = FALSE` switches the step
+off. With `context = TRUE` the step also uses your other records: how
+often each candidate occurs in your plots, and how well it fits the
+other species of the plots where the misspelled name occurs.
 
 ``` r
 
@@ -80,6 +97,7 @@ plots <- data.frame(
     "Abelmoschus longifolius",  # another synonym
     "Fagus sylvatica",          # already a canonical name
     "Anemone nemorosa L.",      # canonical name with an author citation
+    "Fagus sylvaticus",         # a misspelling
     "Not a real species 123"    # resolves to nothing
   ),
   stringsAsFactors = FALSE
@@ -87,19 +105,29 @@ plots <- data.frame(
 
 resolved <- resy_resolve_taxa(plots, species_col = "TaxonName")
 resolved
-#> <resy_taxa> 5 name(s) from column `TaxonName` resolved against 122535 reference names
+#> <resy_taxa> 6 name(s) from column `TaxonName` resolved against 122535 reference names
 #>   TaxonName         name as submitted
 #>   canonical         resolved canonical name; NA when unresolved
-#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym or unresolved
+#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved
 #>   matched           TRUE if the name resolved
-#> 4 matched (80.0%), 1 unmatched; summary() lists them
+#>   fuzzy_p           probability of the closest name for names the fuzzy step saw
+#>   possible          closest name when its probability is below 0.9
+#> 5 matched (83.3%), 1 unmatched; summary() lists them
 #> 
 #>                 TaxonName              canonical taxon_confidence matched
 #> 1        Hibiscus praecox Abelmoschus esculentus          synonym    TRUE
 #> 2 Abelmoschus longifolius Abelmoschus esculentus          synonym    TRUE
 #> 3         Fagus sylvatica        Fagus sylvatica            exact    TRUE
 #> 4     Anemone nemorosa L.       Anemone nemorosa    cleaned_exact    TRUE
-#> 5  Not a real species 123                   <NA>       unresolved   FALSE
+#> 5        Fagus sylvaticus        Fagus sylvatica            fuzzy    TRUE
+#> 6  Not a real species 123                   <NA>       unresolved   FALSE
+#>     fuzzy_p possible
+#> 1        NA     <NA>
+#> 2        NA     <NA>
+#> 3        NA     <NA>
+#> 4        NA     <NA>
+#> 5 0.9862788     <NA>
+#> 6        NA     <NA>
 ```
 
 The result is a `resy_taxa` table, the same kind
@@ -112,20 +140,21 @@ and the distinct names that stayed unresolved.
 ``` r
 
 summary(resolved)
-#> 5 names checked: 4 matched (80.0%), 1 not matched (20.0%).
+#> 6 names checked: 5 matched (83.3%), 1 not matched (16.7%).
 #> 
 #> Records by match type:
-#>   cleaned_exact  1  (20.0%)
-#>   exact          1  (20.0%)
-#>   synonym        2  (40.0%)
-#>   unresolved     1  (20.0%)
+#>   cleaned_exact  1  (16.7%)
+#>   exact          1  (16.7%)
+#>   fuzzy          1  (16.7%)
+#>   synonym        2  (33.3%)
+#>   unresolved     1  (16.7%)
 #> 
 #> Not matched:
 #>   species (1): Not a real species 123
 ```
 
-Unresolved names can be fixed by correcting a spelling, adding a row to
-your own crosswalk (see [Bring your own
+Unresolved names can be fixed by accepting the name in `possible`,
+adding a row to your own crosswalk (see [Bring your own
 crosswalk](#bring-your-own-crosswalk)), or leaving them out.
 
 ### The shipped synonym table
@@ -327,14 +356,16 @@ resy_resolve_taxa(
 #> <resy_taxa> 3 name(s) from column `TaxonName` resolved against 5 reference names
 #>   TaxonName         name as submitted
 #>   canonical         resolved canonical name; NA when unresolved
-#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym or unresolved
+#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved
 #>   matched           TRUE if the name resolved
+#>   fuzzy_p           probability of the closest name for names the fuzzy step saw
+#>   possible          closest name when its probability is below 0.9
 #> 2 matched (66.7%), 1 unmatched; summary() lists them
 #> 
-#>         TaxonName       canonical taxon_confidence matched
-#> 1 Fagus silvatica Fagus sylvatica          synonym    TRUE
-#> 2 Abies pectinata      Abies alba          synonym    TRUE
-#> 3   Quercus robur            <NA>       unresolved   FALSE
+#>         TaxonName       canonical taxon_confidence matched fuzzy_p possible
+#> 1 Fagus silvatica Fagus sylvatica          synonym    TRUE      NA     <NA>
+#> 2 Abies pectinata      Abies alba          synonym    TRUE      NA     <NA>
+#> 3   Quercus robur            <NA>       unresolved   FALSE      NA     <NA>
 ```
 
 If your crosswalk lives in an Excel sheet, read it yourself and pass the

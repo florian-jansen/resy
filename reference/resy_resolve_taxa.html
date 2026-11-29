@@ -6,18 +6,14 @@ resolves to itself (&quot;exact&quot;); otherwise it is looked up in the synonym
 table (&quot;synonym&quot;). A name that matches neither as given is tried again
 with its author citation removed by resy_clean_names
 (&quot;cleaned_exact&quot;, &quot;cleaned_synonym&quot;); the cleaned form is used
-only for matching, so a name is never altered when it already matches. A name
-that still matches nothing is left NA and flagged &quot;unresolved&quot;;
-it is never replaced with a best guess."><meta property="og:description" content="Maps a column of plot species names to the canonical ESy names used by the
+only for matching, so a name is never altered when it already matches."><meta property="og:description" content="Maps a column of plot species names to the canonical ESy names used by the
 expert system, so the result can be classified with resy_classify
 without hand-harmonising names. A name already equal to a canonical ESy name
 resolves to itself (&quot;exact&quot;); otherwise it is looked up in the synonym
 table (&quot;synonym&quot;). A name that matches neither as given is tried again
 with its author citation removed by resy_clean_names
 (&quot;cleaned_exact&quot;, &quot;cleaned_synonym&quot;); the cleaned form is used
-only for matching, so a name is never altered when it already matches. A name
-that still matches nothing is left NA and flagged &quot;unresolved&quot;;
-it is never replaced with a best guess."><meta property="og:image" content="https://florian-jansen.github.io/resy/logo.png"></head><body>
+only for matching, so a name is never altered when it already matches."><meta property="og:image" content="https://florian-jansen.github.io/resy/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -68,9 +64,7 @@ resolves to itself (<code>"exact"</code>); otherwise it is looked up in the syno
 table (<code>"synonym"</code>). A name that matches neither as given is tried again
 with its author citation removed by <code><a href="resy_clean_names.html">resy_clean_names</a></code>
 (<code>"cleaned_exact"</code>, <code>"cleaned_synonym"</code>); the cleaned form is used
-only for matching, so a name is never altered when it already matches. A name
-that still matches nothing is left <code>NA</code> and flagged <code>"unresolved"</code>;
-it is never replaced with a best guess.</p>
+only for matching, so a name is never altered when it already matches.</p>
     </div>
 
     <div class="section level2">
@@ -80,7 +74,9 @@ it is never replaced with a best guess.</p>
 <span>  species_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  synonyms <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  canonical <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  expert <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  expert <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fuzzy <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  context <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -117,18 +113,51 @@ species names the plot names are resolved to. <code>NULL</code> (default) uses t
 newest EUNIS release. Not read when both <code>synonyms</code> and
 <code>canonical</code> are given.</p></dd>
 
+
+<dt id="arg-fuzzy">fuzzy<a class="anchor" aria-label="anchor" href="#arg-fuzzy"></a></dt>
+<dd><p>Logical; <code>TRUE</code> (default) matches names that match nothing
+exactly by their spelling, as described above.</p></dd>
+
+
+<dt id="arg-context">context<a class="anchor" aria-label="anchor" href="#arg-context"></a></dt>
+<dd><p>Logical; <code>TRUE</code> lets the fuzzy step use the other
+records of <code>obs</code>, which then needs a plot column
+(<code>PlotObservationID</code>, <code>PlotID</code> or <code>eventID</code>).
+<code>FALSE</code> (default) uses the spelling alone.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>resy_taxa</code> data frame: <code>obs</code> with three appended columns,
+    <p>A <code>resy_taxa</code> data frame: <code>obs</code> with appended columns
 <code>canonical</code> (the resolved ESy name, <code>NA</code> when unresolved),
 <code>taxon_confidence</code> (<code>"exact"</code>, <code>"synonym"</code>,
-<code>"cleaned_exact"</code>, <code>"cleaned_synonym"</code>, or <code>"unresolved"</code>),
-and <code>matched</code> (<code>TRUE</code> unless unresolved).</p>
+<code>"cleaned_exact"</code>, <code>"cleaned_synonym"</code>, <code>"fuzzy"</code>, or
+<code>"unresolved"</code>) and <code>matched</code> (<code>TRUE</code> unless unresolved).
+With <code>fuzzy = TRUE</code> also <code>fuzzy_p</code>, the probability of the
+closest reference name for each name the fuzzy step compared, and
+<code>possible</code>, that name when its probability stays below 0.9.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The synonym table pools synonymy from six backbones (Euro+Med, WFO, GBIF, COL,
+    <p>A name that still matches nothing is compared in spelling with the reference
+names (<code>fuzzy = TRUE</code>). Its candidates are reference names in genera at
+most two letters away whose epithets differ in a few letters, a Latin gender
+ending, a Greek or Latin spelling variant (<em>ae</em>/<em>e</em>,
+<em>y</em>/<em>i</em>, <em>-ii</em>/<em>-i</em>, doubled letters) or only in the
+infraspecific rank word. A model fitted on misspelled names of the European
+Vegetation Archive gives each candidate a probability, together with the
+possibility that the intended taxon is none of them; the closest name is
+accepted (<code>"fuzzy"</code>) when its probability is at least 0.9, and is
+otherwise reported in <code>possible</code>. Candidates the expert system evaluates
+as the same name count as one, so a name close to two different taxa stays
+unresolved. A name that matches nothing at all is left <code>NA</code> and flagged
+<code>"unresolved"</code>.</p>
+<p>With <code>context = TRUE</code> the fuzzy step also uses the rest of <code>obs</code>:
+how often each candidate occurs among the names that resolved without it,
+and how well it fits the other species of the plots where the name occurs.
+On misspelled names from the European Vegetation Archive this added 3\<!-- % more -->
+correct matches and cut the wrong ones by a third.</p>
+<p>The synonym table pools synonymy from six backbones (Euro+Med, WFO, GBIF, COL,
 ITIS, NCBI), so plot data named under any of them resolves without the caller
 needing to say which backbone the names came from.</p>
 <p>The result is a <code>resy_taxa</code> data frame, the same class
@@ -155,7 +184,7 @@ stayed unresolved.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;resy_taxa&gt; 2 name(s) from column `TaxonName` resolved against 122535 reference names</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TaxonName         name as submitted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   canonical         resolved canonical name; NA when unresolved</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym or unresolved</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matched           TRUE if the name resolved</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   (1 other column(s) not shown: PlotObservationID)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 matched (100.0%), 0 unmatched</span>

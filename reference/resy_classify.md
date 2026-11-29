@@ -15,9 +15,9 @@ and inspect the result with its
 so the taxonomic choices stay visible (see the taxonomy vignette).
 Setting `resolve_taxa = TRUE` runs that resolution inside
 `resy_classify()` as a convenience: names already in the expert system
-pass through untouched, unknown names are looked up in the synonym
-table, and names that resolve to nothing keep their original value
-(never a best guess). What was resolved is then reported in the result's
+pass through untouched, unknown names are looked up in the synonym table
+and then matched by spelling, and names that resolve to nothing keep
+their original value. What was resolved is then reported in the result's
 `taxon_resolution`.
 
 ## Usage
@@ -160,8 +160,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test",
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-11-28 13:01:48.034078
-#> classification from here on 2026-11-28 13:01:48.034831
+#> adapt conditions 2026-11-29 23:19:49.150316
+#> classification from here on 2026-11-29 23:19:49.150851
 head(res$result.classification)
 #> HU32 KW76 YB18 NX70 OL48 YL40 
 #>  "F"  "F"  "F"  "F"  "F"  "F" 

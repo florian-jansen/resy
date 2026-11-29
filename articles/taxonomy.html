@@ -121,7 +121,7 @@ its classifier evaluates: the species aggregates of Section 1 of the
 expert system, and the species that a species group or a rule names and
 that no aggregate includes. <code><a href="../reference/resy_canonical_species.html">resy_canonical_species()</a></code>
 returns them.</p>
-<p>Each name is looked up in up to four steps, and the first step that
+<p>Each name is looked up in up to five steps, and the first step that
 finds it sets the match type:</p>
 <ol style="list-style-type: decimal">
 <li>The name is a species name the expert system uses, a canonical name
@@ -134,12 +134,31 @@ the name is a species name the expert system uses
 (<code>"cleaned_exact"</code>).</li>
 <li>With its author citation removed, the name is in the synonym table
 (<code>"cleaned_synonym"</code>).</li>
+<li>The name is a misspelling of one of these names
+(<code>"fuzzy"</code>).</li>
 </ol>
 <p>The name without author citation is used only for the lookup; the
 name column in your data keeps the name as submitted. A name that none
-of the four steps finds stays <code>NA</code> and is flagged
-<code>"unresolved"</code>. Nothing is ever replaced with a best
-guess.</p>
+of the five steps finds stays <code>NA</code> and is flagged
+<code>"unresolved"</code>.</p>
+<p>The fifth step compares the spelling of a name with the names of the
+first four steps. Its candidates are names in genera at most two letters
+away whose epithets differ in a few letters, in a Latin gender ending
+(<em>sylvaticus</em>, <em>sylvatica</em>), in a Greek or Latin spelling
+variant (<em>ae</em> and <em>e</em>, <em>y</em> and <em>i</em>,
+<em>-ii</em> and <em>-i</em>, doubled letters), or only in the
+infraspecific rank word. A model fitted on misspelled names of the
+European Vegetation Archive gives each candidate a probability, and
+keeps some probability for the case that the intended species is none of
+them. The closest name is accepted when its probability is at least 0.9;
+column <code>fuzzy_p</code> holds the probability, and column
+<code>possible</code> shows the closest name of a name that was not
+accepted. Candidates the expert system evaluates as the same species
+count as one, so a name that lies between two species stays unresolved.
+<code>fuzzy = FALSE</code> switches the step off. With
+<code>context = TRUE</code> the step also uses your other records: how
+often each candidate occurs in your plots, and how well it fits the
+other species of the plots where the misspelled name occurs.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -147,6 +166,7 @@ guess.</p>
 <span>    <span class="st">"Abelmoschus longifolius"</span>,  <span class="co"># another synonym</span></span>
 <span>    <span class="st">"Fagus sylvatica"</span>,          <span class="co"># already a canonical name</span></span>
 <span>    <span class="st">"Anemone nemorosa L."</span>,      <span class="co"># canonical name with an author citation</span></span>
+<span>    <span class="st">"Fagus sylvaticus"</span>,         <span class="co"># a misspelling</span></span>
 <span>    <span class="st">"Not a real species 123"</span>    <span class="co"># resolves to nothing</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -154,38 +174,49 @@ guess.</p>
 <span></span>
 <span><span class="va">resolved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa</a></span><span class="op">(</span><span class="va">plots</span>, species_col <span class="op">=</span> <span class="st">"TaxonName"</span><span class="op">)</span></span>
 <span><span class="va">resolved</span></span>
-<span><span class="co">#&gt; &lt;resy_taxa&gt; 5 name(s) from column `TaxonName` resolved against 122535 reference names</span></span>
+<span><span class="co">#&gt; &lt;resy_taxa&gt; 6 name(s) from column `TaxonName` resolved against 122535 reference names</span></span>
 <span><span class="co">#&gt;   TaxonName         name as submitted</span></span>
 <span><span class="co">#&gt;   canonical         resolved canonical name; NA when unresolved</span></span>
-<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym or unresolved</span></span>
+<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved</span></span>
 <span><span class="co">#&gt;   matched           TRUE if the name resolved</span></span>
-<span><span class="co">#&gt; 4 matched (80.0%), 1 unmatched; summary() lists them</span></span>
+<span><span class="co">#&gt;   fuzzy_p           probability of the closest name for names the fuzzy step saw</span></span>
+<span><span class="co">#&gt;   possible          closest name when its probability is below 0.9</span></span>
+<span><span class="co">#&gt; 5 matched (83.3%), 1 unmatched; summary() lists them</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 TaxonName              canonical taxon_confidence matched</span></span>
 <span><span class="co">#&gt; 1        Hibiscus praecox Abelmoschus esculentus          synonym    TRUE</span></span>
 <span><span class="co">#&gt; 2 Abelmoschus longifolius Abelmoschus esculentus          synonym    TRUE</span></span>
 <span><span class="co">#&gt; 3         Fagus sylvatica        Fagus sylvatica            exact    TRUE</span></span>
 <span><span class="co">#&gt; 4     Anemone nemorosa L.       Anemone nemorosa    cleaned_exact    TRUE</span></span>
-<span><span class="co">#&gt; 5  Not a real species 123                   &lt;NA&gt;       unresolved   FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 5        Fagus sylvaticus        Fagus sylvatica            fuzzy    TRUE</span></span>
+<span><span class="co">#&gt; 6  Not a real species 123                   &lt;NA&gt;       unresolved   FALSE</span></span>
+<span><span class="co">#&gt;     fuzzy_p possible</span></span>
+<span><span class="co">#&gt; 1        NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2        NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3        NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 4        NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5 0.9862788     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6        NA     &lt;NA&gt;</span></span></code></pre></div>
 <p>The result is a <code>resy_taxa</code> table, the same kind
 <code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> returns. <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code>
 reports how many names and records resolved, the records by match type,
 and the distinct names that stayed unresolved.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">resolved</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 5 names checked: 4 matched (80.0%), 1 not matched (20.0%).</span></span>
+<span><span class="co">#&gt; 6 names checked: 5 matched (83.3%), 1 not matched (16.7%).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Records by match type:</span></span>
-<span><span class="co">#&gt;   cleaned_exact  1  (20.0%)</span></span>
-<span><span class="co">#&gt;   exact          1  (20.0%)</span></span>
-<span><span class="co">#&gt;   synonym        2  (40.0%)</span></span>
-<span><span class="co">#&gt;   unresolved     1  (20.0%)</span></span>
+<span><span class="co">#&gt;   cleaned_exact  1  (16.7%)</span></span>
+<span><span class="co">#&gt;   exact          1  (16.7%)</span></span>
+<span><span class="co">#&gt;   fuzzy          1  (16.7%)</span></span>
+<span><span class="co">#&gt;   synonym        2  (33.3%)</span></span>
+<span><span class="co">#&gt;   unresolved     1  (16.7%)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Not matched:</span></span>
 <span><span class="co">#&gt;   species (1): Not a real species 123</span></span></code></pre></div>
-<p>Unresolved names can be fixed by correcting a spelling, adding a row
-to your own crosswalk (see <a href="#bring-your-own-crosswalk">Bring
-your own crosswalk</a>), or leaving them out.</p>
+<p>Unresolved names can be fixed by accepting the name in
+<code>possible</code>, adding a row to your own crosswalk (see <a href="#bring-your-own-crosswalk">Bring your own crosswalk</a>), or
+leaving them out.</p>
 </div>
 <div class="section level3">
 <h3 id="the-shipped-synonym-table">The shipped synonym table<a class="anchor" aria-label="anchor" href="#the-shipped-synonym-table"></a>
@@ -407,14 +438,16 @@ example ships with the package.</p>
 <span><span class="co">#&gt; &lt;resy_taxa&gt; 3 name(s) from column `TaxonName` resolved against 5 reference names</span></span>
 <span><span class="co">#&gt;   TaxonName         name as submitted</span></span>
 <span><span class="co">#&gt;   canonical         resolved canonical name; NA when unresolved</span></span>
-<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym or unresolved</span></span>
+<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved</span></span>
 <span><span class="co">#&gt;   matched           TRUE if the name resolved</span></span>
+<span><span class="co">#&gt;   fuzzy_p           probability of the closest name for names the fuzzy step saw</span></span>
+<span><span class="co">#&gt;   possible          closest name when its probability is below 0.9</span></span>
 <span><span class="co">#&gt; 2 matched (66.7%), 1 unmatched; summary() lists them</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;         TaxonName       canonical taxon_confidence matched</span></span>
-<span><span class="co">#&gt; 1 Fagus silvatica Fagus sylvatica          synonym    TRUE</span></span>
-<span><span class="co">#&gt; 2 Abies pectinata      Abies alba          synonym    TRUE</span></span>
-<span><span class="co">#&gt; 3   Quercus robur            &lt;NA&gt;       unresolved   FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt;         TaxonName       canonical taxon_confidence matched fuzzy_p possible</span></span>
+<span><span class="co">#&gt; 1 Fagus silvatica Fagus sylvatica          synonym    TRUE      NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2 Abies pectinata      Abies alba          synonym    TRUE      NA     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3   Quercus robur            &lt;NA&gt;       unresolved   FALSE      NA     &lt;NA&gt;</span></span></code></pre></div>
 <p>If your crosswalk lives in an Excel sheet, read it yourself and pass
 the data frame. RESY validates the columns and uses it directly, so it
 needs no Excel package as a dependency:</p>

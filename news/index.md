@@ -63,9 +63,23 @@
   returns the canonical ESy names, and
   [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
   maps a name column to them. A name that resolves to nothing stays `NA`
-  and is flagged, never replaced by a guess.
-  `resy_classify(resolve_taxa = TRUE)` runs the resolution before
-  classifying; the default `FALSE` classifies the names as given. See
+  and is flagged.
+- [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
+  matches misspelled names (`fuzzy = TRUE`, the default). A name that
+  matches no reference name exactly, as a synonym or without authors is
+  compared in spelling with the reference names, allowing for typos,
+  Latin gender endings, Greek and Latin spelling variants, a misspelled
+  genus, a missing or different infraspecific rank word, a missing
+  hybrid sign and autonyms. A model fitted on misspelled names of the
+  European Vegetation Archive gives the closest name a probability,
+  which is reported in `fuzzy_p`; the name is accepted (`"fuzzy"`) at
+  0.9 or more and otherwise shown in `possible`. On 10,354 archive names
+  the exact steps leave unresolved, fitted and scored in two halves, it
+  accepted 6,605 correct and 197 wrong names against the EUNIS expert
+  system. `context = TRUE` also uses the other records of the data:
+  6,831 correct and 133 wrong. `resy_classify(resolve_taxa = TRUE)` runs
+  the resolution before classifying; the default `FALSE` classifies the
+  names as given. See
   [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md).
 - [`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md)
   removes author citations from taxon names.
