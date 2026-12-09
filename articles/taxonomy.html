@@ -461,12 +461,12 @@ ambiguous table cannot produce a silent substitution.</p>
 <p>Once the names match the species list of the expert system, classify
 as in <a href="RESY.html">Get started</a>. Resolve them against the
 species list of the expert system you classify with (here
-<code>Apennine-test</code>), write the resolved name back to the name
-column, keeping the original where a name did not resolve, and pass the
-result to <code><a href="../reference/resy_classify.html">resy_classify()</a></code>. The species list is taken from
-<code>expert$aggs</code>, which holds the taxa of the expert system:
-each name is a taxon the rules use, and its elements are the names
-counted as that taxon.</p>
+<code>Apennine-test</code>, Calbi et al. in prep.), write the resolved
+name back to the name column, keeping the original where a name did not
+resolve, and pass the result to <code><a href="../reference/resy_classify.html">resy_classify()</a></code>. The
+species list is taken from <code>expert$aggs</code>, which holds the
+taxa of the expert system: each name is a taxon the rules use, and its
+elements are the names counted as that taxon.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"data_example_species.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span>,</span>
@@ -513,6 +513,9 @@ reach the classifier.</p>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+and habitat type drive species pool completeness in a Mediterranean
+biodiversity hotspot.</p>
 <p>Chamberlain S, Szocs E (<a href="https://f1000research.com/articles/2-191/v2" class="external-link">2013</a>) taxize:
 taxonomic search and retrieval in R. – <em>F1000Research</em> 2, 191. <a href="https://f1000research.com/articles/2-191/v2" class="external-link">https://f1000research.com/articles/2-191/v2</a></p>
 <p>Chytrý M, Tichý L, Hennekens SM, Knollová I et al. (<a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>) EUNIS Habitat

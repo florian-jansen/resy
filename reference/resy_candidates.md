@@ -89,8 +89,8 @@ res <- resy_classify(
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-09 13:22:21.02983
-#> classification from here on 2026-12-09 13:22:21.030558
+#> adapt conditions 2026-12-09 13:43:21.949414
+#> classification from here on 2026-12-09 13:43:21.95031
 
 resy_candidates(res, top_n = 3)
 #>      plot_id   type priority priority_rank

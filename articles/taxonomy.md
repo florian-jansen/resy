@@ -387,9 +387,9 @@ Once the names match the species list of the expert system, classify as
 in [Get
 started](https://florian-jansen.github.io/resy/articles/RESY.md).
 Resolve them against the species list of the expert system you classify
-with (here `Apennine-test`), write the resolved name back to the name
-column, keeping the original where a name did not resolve, and pass the
-result to
+with (here `Apennine-test`, Calbi et al. in prep.), write the resolved
+name back to the name column, keeping the original where a name did not
+resolve, and pass the result to
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md).
 The species list is taken from `expert$aggs`, which holds the taxa of
 the expert system: each name is a taxon the rules use, and its elements
@@ -439,6 +439,10 @@ classifies in a single call, and reports what it did in
 it lets you check the unresolved names before they reach the classifier.
 
 ## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+and habitat type drive species pool completeness in a Mediterranean
+biodiversity hotspot.
 
 Chamberlain S, Szocs E
 ([2013](https://f1000research.com/articles/2-191/v2)) taxize: taxonomic

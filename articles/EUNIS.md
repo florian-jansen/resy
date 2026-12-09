@@ -32,8 +32,9 @@ library(RESY)
 
 ### Load the example data
 
-The example data include the species table with the vegetation relevés
-and the header table with the location of each relevé.
+The Apennine example data (Calbi et al. in prep.) include the species
+table with the vegetation relevés and the header table with the location
+of each relevé.
 
 First, load the vegetation relevés:
 
@@ -333,8 +334,8 @@ res <- resy_classify(
 #> Step 5.9  Number of T$ NON conditions: 140
 #> Step 5.10  Header conditions with numeric values: 4
 #>   Header conditions with character values: 4
-#> adapt conditions 2026-12-09 13:22:50.35267
-#> classification from here on 2026-12-09 13:22:50.38512
+#> adapt conditions 2026-12-09 13:43:58.546591
+#> classification from here on 2026-12-09 13:43:58.583253
 ```
 
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
@@ -594,6 +595,10 @@ resy_expert_tree(parsed_expert_file, fill = TRUE) |>
 ```
 
 ## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+and habitat type drive species pool completeness in a Mediterranean
+biodiversity hotspot.
 
 Chytrý M, Řezníčková M, Novotný P, Holubová D et
 al. ([2024](https://doi.org/10.1111/avsc.12798)) FloraVeg.EU – an online

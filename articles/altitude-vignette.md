@@ -55,7 +55,8 @@ altitude
 #> max value   :    1927
 ```
 
-Load the example plots that lie in this area:
+Load the example plots that lie in this area. Here, it is the Apennine
+example (Calbi et al. in prep.).
 
 ``` r
 
@@ -252,3 +253,9 @@ terra::writeRaster(
 Now you can go on with the above [example](#example) and [get altitude
 data](#get-altitude), loading `data_altitude.tif` in place of the
 example file.
+
+## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+and habitat type drive species pool completeness in a Mediterranean
+biodiversity hotspot.

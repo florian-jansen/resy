@@ -20,9 +20,9 @@ with three sections:
 
 RESY can use any expert system written in this format. This vignette
 uses `Apennine-test`, a small expert system for the Italian Apennines
-whose rules need no site data. The EUNIS expert system (Chytrý et al.
-[2020](https://doi.org/10.1111/avsc.12519)) also uses site data, such as
-the ecoregion and the country;
+whose rules need no site data (Calbi et al. in prep.). The EUNIS expert
+system (Chytrý et al. [2020](https://doi.org/10.1111/avsc.12519)) also
+uses site data, such as the ecoregion and the country;
 [`vignette("EUNIS")`](https://florian-jansen.github.io/resy/articles/EUNIS.md)
 shows how to add them.
 
@@ -390,6 +390,10 @@ Bruelheide H, Tichý L, Chytrý M, Jansen F
 language of the vegetation classification expert systems (ESy) in the
 statistical computing environment R. – *Applied Vegetation Science* 24,
 e12562. <https://doi.org/10.1111/avsc.12562>
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+and habitat type drive species pool completeness in a Mediterranean
+biodiversity hotspot.
 
 Chytrý M, Tichý L, Hennekens SM, Knollová I et
 al. ([2020](https://doi.org/10.1111/avsc.12519)) EUNIS Habitat
