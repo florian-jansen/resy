@@ -35,7 +35,7 @@ library(RESY)
 
 ### Load the example data
 
-The example data include the species table with the vegetation relevés and the header table with the location of each relevé.
+The Apennine example data (Calbi et al. in prep.) include the species table with the vegetation relevés and the header table with the location of each relevé.
 
 First, load the vegetation relevés:
 
@@ -265,6 +265,8 @@ resy_expert_tree(parsed_expert_file, fill = TRUE) |>
 ```
 
 ## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
 Chytrý M, Řezníčková M, Novotný P, Holubová D et al. ([2024](https://doi.org/10.1111/avsc.12798)) FloraVeg.EU – an online database of European vegetation, habitats and flora. &ndash; _Applied Vegetation Science_ 27, e12798. [https://doi.org/10.1111/avsc.12798](https://doi.org/10.1111/avsc.12798)
 

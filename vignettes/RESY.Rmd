@@ -32,7 +32,7 @@ sections:
 
 RESY can use any expert system written in this format. This vignette uses
 `Apennine-test`, a small expert system for the Italian Apennines whose rules
-need no site data. The EUNIS expert system (Chytrý et al.
+need no site data (Calbi et al. in prep.). The EUNIS expert system (Chytrý et al.
 [2020](https://doi.org/10.1111/avsc.12519)) also uses site data, such as the
 ecoregion and the country; `vignette("EUNIS")` shows how to add them.
 
@@ -215,5 +215,7 @@ next:
 Bruelheide H ([1997](https://doi.org/10.1007/BF02803883)) Using formal logic to classify vegetation. &ndash; _Folia Geobotanica_ 32, 41&ndash;46. [https://doi.org/10.1007/BF02803883](https://doi.org/10.1007/BF02803883)
 
 Bruelheide H, Tichý L, Chytrý M, Jansen F ([2021](https://doi.org/10.1111/avsc.12562)) Implementing the formal language of the vegetation classification expert systems (ESy) in the statistical computing environment R. &ndash; _Applied Vegetation Science_ 24, e12562. [https://doi.org/10.1111/avsc.12562](https://doi.org/10.1111/avsc.12562)
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
 Chytrý M, Tichý L, Hennekens SM, Knollová I et al. ([2020](https://doi.org/10.1111/avsc.12519)) EUNIS Habitat Classification: expert system, characteristic species combinations and distribution maps of European habitats. &ndash; _Applied Vegetation Science_ 23, 648&ndash;675. [https://doi.org/10.1111/avsc.12519](https://doi.org/10.1111/avsc.12519)
