@@ -1,3 +1,20 @@
+# RESY 1.0
+
+## Breaking changes
+
+* Several functions were renamed
+* RDS expert-system files are no longer supported
+* Some functions are now internal
+
+## Major changes
+
+* Adding species-name matching across six taxonomic backbones, including fuzzy matching for misspellings
+* Support for selecting and comparing versioned EUNIS expert systems
+* Richer explanations of classifications
+* The browser tools now include an expert-system editor for building, testing, and exporting rules
+* This release also adds Darwin Core column support and improves performance and validation
+* Update of the homepage
+
 # RESY 0.3
 
 ## Breaking changes — function renames
