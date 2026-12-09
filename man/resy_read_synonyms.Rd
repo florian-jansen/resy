@@ -45,7 +45,7 @@ the synonym is dropped.
 the same Euro+Med concept as its target (an orthographic or gender
 variant). The same holds for a synonym that differs from an accepted
 Euro+Med species only in the ending of its epithet (\code{Cistus
-ladanifera} and \code{Cistus ladanifer}).
+    ladanifera} and \code{Cistus ladanifer}).
 }
 The anchored table is kept for the rest of the session.
 

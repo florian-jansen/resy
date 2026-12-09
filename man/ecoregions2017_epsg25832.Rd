@@ -10,14 +10,21 @@ A plain coordinate list with 159 polygon features. See
 }
 \source{
 Dinerstein, E. et al. (2017): An ecoregion-based approach to
-protecting half the terrestrial realm. BioScience 67. Licence CC-BY 4.0.
+protecting half the terrestrial realm. BioScience 67.
+https://doi.org/10.1093/biosci/bix014, Licence CC-BY 4.0.
 }
 \usage{
 data(ecoregions2017_epsg25832)
+}
+\value{
+A plain coordinate list with 159 polygon features
 }
 \description{
 The terrestrial ecoregions of Europe from the RESOLVE Ecoregions 2017 map, in
 EPSG:25832. Used to set \code{Ecoreg} (column \code{ECO_ID}) in
 \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}}.
+}
+\examples{
+data(ecoregions2017_epsg25832)
 }
 \keyword{internal}
