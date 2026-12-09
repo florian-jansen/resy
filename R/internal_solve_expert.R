@@ -98,21 +98,51 @@
   taxa
 }
 
-# The conditions of `conditions` that occur in a membership expression, found
-# longest first with each match removed before the next, the order in which the
-# solver substitutes conditions by their columns.
+# The comparison operators of membership expressions and their R equivalents.
+.resy_comparison_ops <- c(GR = ">", GE = ">=", EQ = "==")
+
+# Sides and operators of membership expressions: a membership expression
+# compares two sides ("#TC Trees GR 15", "#TC Trees GR #TC Abies alba"), each
+# a membership condition or a number. Returns the tokens of all expressions
+# in order (sides trimmed, operators alternating with them), the expression
+# each token belongs to, and whether it is a side.
+#' @keywords internal
+#' @noRd
+.resy_expression_sides <- function(expressions) {
+  x <- gsub("[<>]", "", expressions)
+  x <- gsub(paste0("\\s+(", paste(names(.resy_comparison_ops), collapse = "|"), ")\\s+"),
+            "\001\\1\001", x, perl = TRUE)
+  pieces <- strsplit(x, "\001", fixed = TRUE)
+  n <- lengths(pieces)
+  token <- unlist(pieces, use.names = FALSE)
+  is_side <- sequence(n) %% 2L == 1L
+  token[is_side] <- trimws(token[is_side])
+  list(token = token, expr = rep.int(seq_along(expressions), n), is_side = is_side)
+}
+
+# The conditions of `conditions` that a membership expression compares.
 #' @keywords internal
 #' @noRd
 .resy_expression_conditions <- function(expression, conditions) {
-  rest <- expression
-  hit <- character()
-  for (cond in conditions[order(nchar(conditions), decreasing = TRUE)]) {
-    if (grepl(cond, rest, fixed = TRUE)) {
-      hit <- c(hit, cond)
-      rest <- gsub(cond, " ", rest, fixed = TRUE)
-    }
-  }
-  hit
+  p <- .resy_expression_sides(expression)
+  sides <- p$token[p$is_side]
+  unique(sides[sides %in% conditions])
+}
+
+# Membership expressions as R comparisons: each side that is a condition
+# becomes col<i>, its position in `conditions`, and each operator its R
+# equivalent ("#TC Trees GR 15" becomes "col3 > 15").
+#' @keywords internal
+#' @noRd
+.resy_expressions_to_r <- function(expressions, conditions) {
+  p <- .resy_expression_sides(expressions)
+  token <- p$token
+  i <- match(token, conditions)
+  cond <- p$is_side & !is.na(i)
+  token[cond] <- paste0("col", i[cond])
+  token[!p$is_side] <- .resy_comparison_ops[token[!p$is_side]]
+  unname(vapply(split(token, factor(p$expr, levels = seq_along(expressions))),
+                paste, character(1), collapse = " "))
 }
 
 # Taxa of each condition of the form "A EXCEPT B": the union of the groups in A
@@ -262,7 +292,7 @@
 
   ############################################### #
   # 5.1. Number of species (###) of a group    ####
-  w <- which(startsWith(conditions, "###") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "###"))
   message('Step 5.1  Number of conditions with number of species of a group: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "n")
 
@@ -276,13 +306,13 @@
 
   ##################################################### #
   # 5.3. '##Q sum of square root Cover_Perc'         ####
-  w <- which(startsWith(conditions, "##Q") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "##Q"))
   message('Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "sqrt")
 
   ###################################################### #
   # 5.4. Total Cover_Perc of the group (##C)          ####
-  w <- which(startsWith(conditions, "##C") | startsWith(conditions, "##D"))
+  w <- which(startsWith(conditions, "##C"))
   message('Step 5.4  Number of conditions with total Cover_Perc of the group: ', length(w))
   plot.cond <- fill(w, union_of(body(conditions[w])), "sum")
 
@@ -354,35 +384,46 @@
 
   ################################################## #
   # 5.9 NON conditions                              ####
-  # "NON ##Q +01 A": the highest sum of square-rooted cover among the other
-  # differential groups (##D) of the same set (+01).
+  # "NON ##Q +01 A": the highest value, among the other differential groups
+  # (##D) of the same set (+01), of the statistic the left-hand side of the
+  # condition takes for A: the sum of square-rooted cover for ##Q (step 5.3),
+  # the total cover for ##C (step 5.4). A ##D condition was read as ##Q when
+  # the formulas were transformed.
   wn <- which(startsWith(conditions, "NON "))
   message('Step 5.9  Number of T$ NON conditions: ', length(wn))
-  if (any(substr(conditions[wn], 5, 7) != "##Q"))
-    stop('Only square root cover value NON condition implemented.')
+  non_stat <- c("##Q" = "sqrt_q", "##C" = "sum")
+  kind <- substr(conditions[wn], 5, 7)
+  if (any(!kind %in% names(non_stat)))
+    stop("NON conditions are implemented for ##Q and ##C; found ",
+         paste(unique(kind[!kind %in% names(non_stat)]), collapse = ", "), ".",
+         call. = FALSE)
 
   if (length(wn)) {
     group.d <- which(substr(names(groups), 3, 3) == "D")
-    q <- matrix(0, nrow = length(plots), ncol = length(group.d))
-    q <- .resy_fill_conditions(q, obs$TaxonName, plot_row, obs$Cover_Perc, seq_along(group.d),
-                               lapply(group.d, function(i) unlist(groups[i], use.names = FALSE)),
-                               "sqrt_q")
     group.d.names <- names(groups)[group.d]
-    # Highest value per plot over the columns `others` of q; -Inf where all are NA.
-    row_max <- function(others) {
+    group.d.taxa <- lapply(group.d, function(i) unlist(groups[i], use.names = FALSE))
+    # One plot x group matrix per statistic in use.
+    values <- lapply(stats::setNames(nm = unique(non_stat[kind])), function(s)
+      .resy_fill_conditions(matrix(0, nrow = length(plots), ncol = length(group.d)),
+                            obs$TaxonName, plot_row, obs$Cover_Perc, seq_along(group.d),
+                            group.d.taxa, s))
+    # Highest value per plot over the columns `others`; -Inf where all are NA.
+    row_max <- function(q, others) {
       m <- do.call(pmax, c(lapply(others, function(o) q[, o]), na.rm = TRUE))
       m[is.na(m)] <- -Inf
       round(m, 5)
     }
     done <- list()
-    for (j in wn) {
+    for (i in seq_along(wn)) {
+      j <- wn[i]
       target <- body(conditions[j])
       substr(target, 1, 3) <- "##D"
       others <- which(substr(group.d.names, 5, 7) == substr(target, 5, 7) &
                         group.d.names != target)
       if (!length(others)) next
-      key <- paste(others, collapse = " ")
-      if (is.null(done[[key]])) done[[key]] <- row_max(others)
+      s <- non_stat[[kind[i]]]
+      key <- paste(s, paste(others, collapse = " "))
+      if (is.null(done[[key]])) done[[key]] <- row_max(values[[s]], others)
       plot.cond[, j] <- done[[key]]
     }
   }
@@ -400,36 +441,30 @@
                     rep(fmatch(W, conditions), each = nrow(header)),
                     as.numeric(unlist(header[, m], use.names = FALSE))), ncol = 3)
     ind[,3][is.na(ind[,3])] <- 0
-    plot.cond[ind[,1:2]] <- ind[,3]
+    # drop = FALSE: with one plot and one column `ind` has a single row, which
+    # must stay a (row, column) pair and not become two linear indices.
+    plot.cond[ind[, 1:2, drop = FALSE]] <- ind[,3]
   }
   ### Categorical
   is_cat <- startsWith(conditions, '$$C')
   w <- conditions[is_cat]
   message('  Header conditions with character values: ', length(w))
+  # One code per value across all categorical columns, so that a value on the
+  # right-hand side (a condition column of its own, shared by every comparison
+  # with that value) has the same code whichever column it is compared with.
+  # An empty field is -1, which no value has.
   categorical.header <- intersect(names(header), body(w))
-  for(i in categorical.header) {
-    own <- which(is_cat & body(conditions) == i)
-    b <- as.factor(as.character(header[,i]))
-    if(length(levels(b)) > 0) {
-      # left hand
-      # mark NAs as -1, otherwise they will be set 0 and result in wrong
-      # comparisons
-      c <- as.numeric(b)
-      c[is.na(c)] <- -1
-      plot.cond[, own] <- c
-      # filling the right-hand side
-      index5 <- which(conditions %in% levels(b))
-      if(length(index5)>0){
-        index7 <- match(header[,i], levels(b))
-        # there are NAs in index7 because some header fields are empty, e.g. "Coast_EEA"
-        index7[is.na(index7)] <- 0
-        # However, we have to translate the levels into numbers, done with c
-        for (j in 1:length(index5)){
-          c <- which(levels(b)==conditions[index5[j]])
-          plot.cond[index7 == c, index5[j]] <- c
-        }
-      }
-    } else plot.cond[, own] <- -1
+  values <- lapply(stats::setNames(nm = categorical.header), function(i) as.character(header[[i]]))
+  dictionary <- sort(unique(unlist(values, use.names = FALSE)))
+  for (i in categorical.header) {
+    code <- match(values[[i]], dictionary)
+    code[is.na(code)] <- -1
+    plot.cond[, which(is_cat & body(conditions) == i)] <- code
+  }
+  sides <- .resy_expression_sides(membership.expressions[startsWith(membership.expressions, "$$C ")])
+  cat_values <- sides$token[sides$is_side]
+  for (j in which(!is_cat & conditions %in% intersect(cat_values, dictionary))) {
+    plot.cond[, j] <- match(conditions[j], dictionary)
   }
 
 
@@ -457,19 +492,8 @@
   ############################################################################## #
   ### Step 7: Turn membership expressions text into logical expressions in R  ####
   ############################################################################## #
-  # go through the loop of single components of the expressions,
-  # both left-hand and right-hand side, which is in conditions and replace them with col1, col2 etc.
-  # This has to be done in descending length of conditions
-  # membership.expressions.eval <- membership.expressions
-  o <- order(nchar(conditions), decreasing =TRUE)
-
-  # # then replace all into logical expressions
-  membership.expressions.eval <- stri_replace_all_fixed(membership.expressions,
-          pattern = conditions[o], replacement = paste("col", o, sep=""), vectorize_all = FALSE)
-
-  membership.expressions.eval <- gsub("GR", ">", membership.expressions.eval)
-  membership.expressions.eval <- gsub("GE",">=", membership.expressions.eval)
-  membership.expressions.eval <- gsub("EQ","==", membership.expressions.eval)
+  # Both sides of each expression refer to the condition columns col1, col2, ...
+  membership.expressions.eval <- .resy_expressions_to_r(membership.expressions, conditions)
 
   ####################################################################################### #
   ### Step 8: Evaluate member-ship expressions. Obtain logical plot x expression lists ####
@@ -495,23 +519,26 @@
 
   message(paste('classification from here on', Sys.time()))
 
-  # Types whose formula holds for each plot, in the order of the formulas. A
+  # Rules whose formula holds for each plot, in the order of the formulas. A
   # formula that evaluates to a single value holds for the first plot only.
   n_plots <- length(plots)
   holds <- vapply(logi2, function(v) v[seq_len(n_plots)], logical(n_plots))
   dim(holds) <- c(n_plots, length(logi2))
   hit <- which(holds, arr.ind = TRUE)
-  types <- split(names(logi2)[hit[, 2]], factor(hit[, 1], levels = seq_len(n_plots)))
-  types <- lapply(types, unname)
-  names(types) <- plots
+  rule_hits <- split(hit[, 2], factor(hit[, 1], levels = seq_len(n_plots)))
 
-  # Plots with the same set of types get the same choice, so each set is
+  # Plots with the same set of matching rules get the same choice, so each set is
   # resolved once.
-  key <- vapply(types, paste, character(1), collapse = "\r")
+  key <- vapply(rule_hits, paste, character(1), collapse = ",")
   first <- !duplicated(key)
-  choice <- unlist(.resy_mclapply(types[first], FUN = function(x)
-    .resy_classify_choice(x, vegtype.priority, vegtype.formula.names.short), mc = mc))
-  result.classification <- choice[match(key, key[first])]
+  codes <- vegtype.formula.names.short
+  matched <- lapply(rule_hits[first], .resy_type_rule_indices, codes, vegtype.priority)
+  choice <- unlist(.resy_mclapply(matched, FUN = function(i)
+    .resy_classify_choice(codes[i], vegtype.priority[i], codes[i]), mc = mc))
+  at <- match(key, key[first])
+  type_rules <- stats::setNames(unname(matched[at]), plots)
+  types <- lapply(type_rules, function(i) codes[i])
+  result.classification <- choice[at]
   names(result.classification) <- plots
 
   list(
@@ -519,6 +546,7 @@
     logi1 = logi1,
     logi2 = logi2,
     types = types,
+    type_rules = type_rules,
     result.classification = result.classification
   )
 }

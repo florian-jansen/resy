@@ -123,6 +123,21 @@ test_that("header conditions use each plot's own header row, whatever the row or
                c(FALSE, TRUE, FALSE, TRUE))
 })
 
+test_that("a value compared with two site columns is read against each column", {
+  obs <- data.frame(PlotObservationID = c("p1", "p2", "p3"),
+                    TaxonName = "Fagus sylvatica", Cover_Perc = 50)
+  header <- data.frame(PlotObservationID = c("p1", "p2", "p3"),
+                       Region = c("A", "Wet", "Wet"),
+                       Zone = c("Wet", "Wet", "Z"))
+  res <- suppressMessages(resy_classify(
+    obs, header, expertfile = test_path("fixtures", "shared-category-value.json"), mc = 1L
+  ))
+  i <- match(c("p1", "p2", "p3"), names(res$types))
+  expect_equal(res$logi2$REG[i], c(FALSE, TRUE, TRUE))
+  expect_equal(res$logi2$ZON[i], c(TRUE, TRUE, FALSE))
+  expect_equal(unname(res$result.classification[c("p1", "p3")]), c("ZON", "REG"))
+})
+
 test_that(".resy_membership_parts removes the repeated condition code from every part", {
   expect_equal(.resy_membership_parts("Trees|### Shrubs"), c("Trees", "Shrubs"))
   expect_equal(.resy_membership_parts("#TC Trees|#TC Shrubs", prefix = "#TC"),
@@ -195,4 +210,37 @@ test_that("whole-plot cover conditions do not depend on the row order of obs", {
   rev_res <- classify(obs[nrow(obs):1, ])
   expect_equal(rev_res$result.classification[c("z", "a")],
                res$result.classification[c("z", "a")])
+})
+
+test_that("a numeric header condition leaves the other conditions of a single plot untouched", {
+  tmp <- tempfile(fileext = ".json")
+  on.exit(unlink(tmp))
+  jsonlite::write_json(list(
+    metadata = list(scheme = "t", version = "0"),
+    synonyms = list(Sp1 = list(), Sp2 = list()),
+    groups   = list(`### GrpA` = list("Sp1", "Sp2")),
+    rules    = list(
+      list(priority = "2", code = "A", description = "Group cover",
+           expression = "<#TC GrpA GR 50>"),
+      list(priority = "5", code = "B", description = "Group cover, above 1000 m",
+           expression = "<#TC GrpA GR 50> AND <$$N Altitude (m) GR 1000>")
+    )
+  ), tmp, auto_unbox = TRUE)
+  obs <- data.frame(PlotObservationID = c("p1", "p1", "p2"),
+                    TaxonName = c("Sp1", "Sp2", "Sp1"),
+                    Cover_Perc = c(80, 10, 5))
+  header <- data.frame(PlotObservationID = c("p1", "p2"),
+                       `Altitude (m)` = c(12, 2000), check.names = FALSE)
+  classify <- function(plots) {
+    suppressMessages(resy_classify(
+      obs = obs[obs$PlotObservationID %in% plots, ],
+      header = header[header$PlotObservationID %in% plots, ],
+      expertfile = tmp, mc = 1L
+    ))
+  }
+  both <- classify(c("p1", "p2"))
+  alone <- classify("p1")
+  expect_equal(unname(unlist(alone$plot.cond["p1", ])),
+               unname(unlist(both$plot.cond["p1", ])))
+  expect_equal(unname(alone$result.classification), "A")
 })

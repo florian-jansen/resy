@@ -28,10 +28,10 @@
 #' [resy_resolve_taxa] and inspect the result with its `summary()` before
 #' classifying, so the taxonomic choices stay visible (see the taxonomy
 #' vignette). Setting `resolve_taxa = TRUE` runs that resolution inside
-#' `resy_classify()` as a convenience: names the expert already knows pass through
-#' untouched, unknown names are looked up in the synonym table, and names that
-#' resolve to nothing keep their original value (never a best guess). What was
-#' resolved is then reported in the result's `taxon_resolution`.
+#' `resy_classify()` as a convenience: names already in the expert system pass through
+#' untouched, unknown names are looked up in the synonym table and then matched
+#' by spelling, and names that resolve to nothing keep their original value.
+#' What was resolved is then reported in the result's `taxon_resolution`.
 #'
 #' @param obs Observations as a data frame or `data.table` with at least columns
 #'   describing plot id, the species name (see `species_col`), and the cover
@@ -57,15 +57,18 @@
 #'   names are resolved to the expert's vocabulary via [resy_resolve_taxa] before
 #'   classification (see Description).
 #' @param synonyms Synonym-table override passed to [resy_resolve_taxa] when
-#'   `resolve_taxa = TRUE`; `NULL` uses the shipped table.
+#'   `resolve_taxa = TRUE`; `NULL` uses the shipped synonym layer anchored on
+#'   the expert system used for the classification.
 #' @param mc Number of CPU cores to use.
 #' @param expert An expert system already read with [resy_load_expert()]. When
 #'   given, `expertfile`, `scheme`, `version` and `location` are not used, so
 #'   data classified in several parts reads the expert system only once.
 #' @return An object of class `resy_result`. When `resolve_taxa = TRUE` it also
 #'   carries the `summary()` of the [resy_resolve_taxa] result as
-#'   `taxon_resolution`; otherwise `taxon_resolution` is `NULL`.
-#' @seealso [resy_resolve_taxa], [resy_check_taxonomy]
+#'   `taxon_resolution`; otherwise `taxon_resolution` is `NULL`. The
+#'   expert-system release and, when the bundled synonym layer was used, its
+#'   build are reported by [resy_provenance()].
+#' @seealso [resy_resolve_taxa], [resy_check_taxonomy], [resy_provenance()]
 #' @examples
 #' \donttest{
 #' # Classify the bundled example plots with the minimal Apennine-test scheme.
@@ -104,16 +107,15 @@ resy_classify <- function(obs,
   # Optional convenience: resolve species names to the expert's vocabulary. The
   # expert system carries its own synonymy (aggregation targets + members), so a
   # name it already knows passes through untouched; only names it lacks are looked
-  # up in the synonym table. Unresolved taxa keep their original value (no row
-  # dropped, so obs stays aligned with header) and classify as an unknown species.
-  # Off by default: the classifier is taxonomy-agnostic and resolution is an
-  # explicit user step (see resy_resolve_taxa and the taxonomy vignette).
+  # up in the synonym table anchored on this expert. Unresolved taxa keep their
+  # original value (no row dropped, so obs stays aligned with header) and classify
+  # as an unknown species. Off by default: the classifier is taxonomy-agnostic and
+  # resolution is an explicit user step (see resy_resolve_taxa and the taxonomy
+  # vignette).
   taxon_resolution <- NULL
   if (isTRUE(resolve_taxa)) {
-    expert_vocab <- unique(c(names(parsed$aggs),
-                             unlist(parsed$aggs, use.names = FALSE)))
     resolved <- resy_resolve_taxa(obs, species_col = species_col,
-                                  synonyms = synonyms, canonical = expert_vocab)
+                                  synonyms = synonyms, expert = parsed)
     taxon_resolution <- summary(resolved)
     obs <- data.table::as.data.table(resolved)
     unresolved <- is.na(obs$canonical)
@@ -178,7 +180,7 @@ resy_classify <- function(obs,
   n_types <- lengths(res$types)
   if (sum(n_types) > 0) {
     ty <- as.character(unlist(res$types, use.names = FALSE))
-    pr <- parsed$vegtype.priority[fastmatch::fmatch(ty, parsed$vegtype.formula.names.short)]
+    pr <- parsed$vegtype.priority[unlist(res$type_rules, use.names = FALSE)]
     cand <- data.table::data.table(
       plot_id       = rep(as.character(names(res$types)), n_types),
       type          = ty,
@@ -188,8 +190,13 @@ resy_classify <- function(obs,
     data.table::setorder(cand, plot_id, -priority_rank, type)
   }
   
+  src <- parsed$source
   structure(
-    c(list(obs = obs2, header = header, expertfile = expertfile, scheme = scheme, version = version, prefer = location, candidates = cand, taxon_resolution = taxon_resolution),
+    c(list(obs = obs2, header = header, expertfile = expertfile,
+           scheme = src$scheme %||% scheme, version = src$version %||% version,
+           prefer = location, candidates = cand, taxon_resolution = taxon_resolution,
+           synonym_layer = if (isTRUE(resolve_taxa) && is.null(synonyms))
+             .resy_synonym_layer_build() else NULL),
       res,
       list(parsed = parsed)),
     class = "resy_result"

@@ -36,6 +36,6 @@
 #'
 #' @import data.table
 #' @importFrom fastmatch fmatch
-#' @importFrom stringi stri_replace_all_fixed
+#' @importFrom lifecycle deprecated
 #' @importFrom utils head read.csv stack
 "_PACKAGE"

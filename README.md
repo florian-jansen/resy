@@ -48,12 +48,14 @@ Species names in plot data that follow another taxonomy, such as
 [GBIF](https://www.gbif.org/) or [World Flora
 Online](https://www.worldfloraonline.org/), must first be matched to the
 names of the expert system. `resy_resolve_taxa()` does this for any
-expert system: it removes author names and looks up synonyms. The
-synonym table that comes with RESY links about 65,000 synonyms from six
-taxonomies (Euro+Med, World Flora Online, GBIF, Catalogue of Life, ITIS
-and NCBI) to the species names of the EUNIS expert system. For an expert
-system with other species names, you can supply your own synonym table,
-as shown in [Match species
+expert system: it removes author names and looks up synonyms. RESY ships
+the synonyms of six taxonomies (Euro+Med, World Flora Online, GBIF,
+Catalogue of Life, ITIS and NCBI) and fits them to the species names of
+the expert system you use, so each release of the EUNIS expert system
+gets its own synonym table. For the newest release, it links about
+67,000 synonyms to EUNIS species names. For an expert system with other
+species names, you can supply your own synonym table, as shown in [Match
+species
 names](https://florian-jansen.github.io/resy/articles/taxonomy.html).
 
 The [RESY App](https://florian-jansen.github.io/resy/articles/app.html)
@@ -104,9 +106,11 @@ species <- read.csv(file)
 header <- unique(species["PlotObservationID"])
 
 res <- resy_classify(species, header, scheme = "Apennine-test")
-cand <- resy_candidates(res, top_n = 3)
+cand <- resy_candidates(res, top_n = 3, wide = TRUE)
 table(cand$classification)
-#> < table of extent 0 >
+#> 
+#>  ?  F FB  N NG NS 
+#> 92 33  8  6 20 41
 ```
 
 `F`, `FB`, `N`, `NG` and `NS` are the five vegetation types of
@@ -123,11 +127,10 @@ meets the rules of `FB` (beech-fir montane forest, priority 5) and of
 its parent type `F` (forest, priority 2), and is assigned to `FB`:
 
 ``` r
-cand[cand$plot_id == "CX45", ]
-#>    plot_id   type priority priority_rank
-#>     <char> <char>    <ord>         <int>
-#> 1:    CX45     FB        5             3
-#> 2:    CX45      F        2             1
+subset(cand, plot_id == "CX45")
+#>    plot_id classification type_1 priority_1 type_2 priority_2
+#>     <char>         <char> <char>      <ord> <char>      <ord>
+#> 1:    CX45             FB     FB          5      F          2
 ```
 
 `resy_eval_plot(res, p = "CX45")` shows the species and conditions
@@ -202,23 +205,19 @@ Bruelheide et al. (2021), which describes the expert-system language
 RESY implements, and, when you use the EUNIS expert system, Chytrý et
 al. (2020).
 
-``` text
-Jansen F, Bauer M, Calbi M, Colling G (2026). _RESY: Vegetation Type
-Expert Classification System_. R package version 0.3,
-<https://florian-jansen.github.io/resy/>.
-
-Bruelheide H, Tichý L, Chytrý M, Jansen F (2021). "Implementing the
-formal language of the vegetation classification expert systems (ESy)
-in the statistical computing environment R." _Applied Vegetation
-Science_, *24*, e12562. doi:10.1111/avsc.12562
-<https://doi.org/10.1111/avsc.12562>.
-
-Chytrý M, Tichý L, Hennekens S, Knollová I, others (2020). "EUNIS
-Habitat Classification: expert system, characteristic species
-combinations and distribution maps of European habitats." _Applied
-Vegetation Science_, *23*, 648-675. doi:10.1111/avsc.12519
-<https://doi.org/10.1111/avsc.12519>.
-```
+- Jansen F, Bauer M, Calbi M, Colling G (2026). *RESY: Vegetation Type
+  Expert Classification System*. R package version 0.3,
+  <https://florian-jansen.github.io/resy/>.
+- Bruelheide H, Tichý L, Chytrý M, Jansen F (2021). “Implementing the
+  formal language of the vegetation classification expert systems (ESy)
+  in the statistical computing environment R.” *Applied Vegetation
+  Science*, **24**, e12562.
+  [doi:10.1111/avsc.12562](https://doi.org/10.1111/avsc.12562).
+- Chytrý M, Tichý L, Hennekens S, Knollová I, et al. (2020). “EUNIS
+  Habitat Classification: expert system, characteristic species
+  combinations and distribution maps of European habitats.” *Applied
+  Vegetation Science*, **23**, 648-675.
+  [doi:10.1111/avsc.12519](https://doi.org/10.1111/avsc.12519).
 
 BibTeX:
 

@@ -6,29 +6,6 @@
 # solver's and/or/not structure. The condition helpers are checked on a
 # hand-built set of groups so each resolution rule is visible.
 
-eval_plot_data <- function() {
-  sp <- utils::read.csv(
-    system.file("extdata", "data_example_species.csv", package = "RESY"),
-    stringsAsFactors = FALSE
-  )
-  names(sp)[names(sp) == "scientificName"] <- "TaxonName"
-  sp
-}
-
-apennine_result <- local({
-  res <- NULL
-  function() {
-    if (is.null(res)) {
-      sp <- eval_plot_data()
-      header <- as.data.frame(unique(sp["PlotObservationID"]))
-      res <<- suppressMessages(
-        resy_classify(sp, header, scheme = "Apennine-test", mc = 1L)
-      )
-    }
-    res
-  }
-})
-
 eval_plot_text <- function(...) {
   paste(capture.output(resy_eval_plot(...)), collapse = "\n")
 }
@@ -129,8 +106,49 @@ test_that("a type defined by several rules is listed once, by its closest rule",
   expect_length(.resy_plot_evidence(res, "AN57", type = "FB", lower = FALSE)$types[[1]]$rules, 2L)
 })
 
-test_that("lower = FALSE leaves the lower levels out", {
-  out <- capture.output(resy_eval_plot(apennine_result(), "AN57", lower = FALSE))
+test_that("each code competes at the priority of its highest matching rule", {
+  rules <- data.frame(code = c("X", "X", "Y", "X", "Z"),
+                      priority = c("9", "1", "5", "7", "5"),
+                      expression = c("<Fagus sylvatica GR 90>", "<Fagus sylvatica GR 0>",
+                                     "<Fagus sylvatica GR 10>", "<Fagus sylvatica GR 50>",
+                                     "<Fagus sylvatica EQ 30>"))
+  rules$description <- rules$code
+  path <- tempfile(fileext = ".json")
+  on.exit(unlink(path))
+  jsonlite::write_json(list(metadata = list(scheme = "test", version = "1"),
+                            groups = list(), synonyms = list(`Fagus sylvatica` = list()),
+                            rules = rules), path, auto_unbox = TRUE)
+  ids <- c("sole", "other", "overlap", "priority-tie")
+  obs <- data.frame(PlotObservationID = ids, TaxonName = "Fagus sylvatica",
+                    Cover_Perc = c(5, 20, 60, 30))
+  res <- suppressMessages(resy_classify(obs, obs["PlotObservationID"], expertfile = path, mc = 1L))
+
+  # "priority-tie": Y and Z tie at 5, the highest matched priority, so the plot
+  # is "+" and does not fall to X at 1.
+  expect_equal(unname(res$result.classification[ids]), c("X", "Y", "X", "+"))
+  expect_equal(res$types[["overlap"]], c("X", "Y"))
+  expect_equal(as.character(res$candidates[plot_id == "other" & type == "X", priority]), "1")
+  ev <- .resy_plot_evidence(res, "overlap", lower = FALSE, type = "X")
+  expect_equal(ev$choice, res$result.classification[["overlap"]])
+  expect_equal(as.character(ev$holds$priority), c("7", "5"))
+  expect_equal(vapply(ev$types[[1]]$rules, `[[`, logical(1), "holds"), c(FALSE, TRUE, TRUE))
+  res$result.classification[["overlap"]] <- "+"
+  expect_equal(.resy_plot_evidence(res, "overlap", lower = FALSE)$choice, "+")
+})
+
+test_that("repeated conditions retain truth and negation per occurrence", {
+  res <- apennine_result()
+  t <- match("F", res$parsed$vegtype.formula.names.short)
+  col <- .resy_rule_words(res$parsed$vegtype.formulas.p[t])$cols[1L]
+  res$parsed$vegtype.formulas.p[t] <- sprintf("(col%d & !col%d & col%d)", col, col, col)
+  ev <- .resy_plot_evidence(res, "AN57", lower = FALSE, type = "F")$types[[1]]$rules[[1]]
+  expect_equal(ev$rule, "[1] and not [2] and [3]")
+  expect_equal(ev$conditions$status, c("met", "excludes", "met"))
+  expect_equal(ev$conditions$satisfied, c(TRUE, FALSE, TRUE))
+})
+
+test_that("lower = FALSE and siblings = FALSE leave the other types out", {
+  out <- capture.output(resy_eval_plot(apennine_result(), "AN57", lower = FALSE, siblings = FALSE))
   expect_false(any(grepl("lower level", out, fixed = TRUE)))
   expect_equal(out[2], "Classified as F (Forest).")
   expect_equal(length(out), match("Plot AN57: 10 species", out) + 1 + 10)
@@ -146,7 +164,7 @@ test_that("rules read with the solver's and/or/not structure", {
   r <- .resy_rule_words("(col4 | col5) &! col2")
   expect_equal(r$text, "([1] or [2]) and not [3]")
   expect_equal(r$cols, c(4L, 5L, 2L))
-  expect_equal(r$negated, 2L)
+  expect_equal(r$negated, 3L)
   expect_equal(.resy_rule_words("(col1 &! col4 | col5) & col9")$text,
                "([1] and not [2] or [3]) and [4]")
 })
@@ -186,7 +204,16 @@ test_that("a condition resolves to the taxa of the groups it names", {
   expect_length(taxa("#T$"), 0L)
 })
 
-test_that("an expression's conditions are found longest first", {
+test_that("membership expressions become comparisons of condition columns", {
+  conds <- c("#TC Trees", "#TC Trees EXCEPT #TC Abies alba", "#TC Abies alba")
+  expect_equal(
+    .resy_expressions_to_r(c("#TC Trees EXCEPT #TC Abies alba GR 20",
+                             "#TC Trees GE #TC Abies alba", "#TC Abies alba EQ 0"), conds),
+    c("col2 > 20", "col1 >= col3", "col3 == 0")
+  )
+})
+
+test_that("an expression's conditions are its sides", {
   conds <- c("#TC Trees", "#TC Trees EXCEPT #TC Abies alba", "#TC Abies alba")
   expect_equal(
     .resy_expression_conditions("<#TC Trees EXCEPT #TC Abies alba GR 20>", conds),
@@ -196,4 +223,75 @@ test_that("an expression's conditions are found longest first", {
     .resy_expression_conditions("<#TC Trees GR #TC Abies alba>", conds),
     c("#TC Trees", "#TC Abies alba")
   )
+})
+
+test_that("the other types at the level of the classified type are explained", {
+  res <- apennine_result()
+  out <- eval_plot_text(res, "AN57", lower = FALSE)
+  expect_match(out, "Why not another top-level type:", fixed = TRUE)
+  expect_match(out, "N     Non-forest", fixed = TRUE)
+  expect_match(out, "rule not met: 1 of 3 conditions satisfied", fixed = TRUE)
+
+  p <- names(res$result.classification)[res$result.classification == "NG"][1]
+  sb <- .resy_plot_evidence(res, p, lower = FALSE)$siblings
+  expect_equal(sb$parent, "N")
+  expect_equal(sb$types$code, "NS")
+  expect_false(sb$types$holds)
+  expect_equal(sb$closest$code, "NS")
+})
+
+one_beech_plot <- function(rules) {
+  obs <- data.frame(PlotObservationID = "p", TaxonName = "Fagus sylvatica", Cover_Perc = 50)
+  suppressMessages(resy_classify(obs, obs["PlotObservationID"],
+                                 expertfile = tiny_expert(rules), mc = 1L))
+}
+
+test_that("a sibling whose rule holds is reported as losing on priority", {
+  res <- one_beech_plot(data.frame(
+    code = c("A", "A1", "A2", "A3"), priority = c("1", "5", "3", "3"),
+    expression = c("<Fagus sylvatica GR 0>", "<Fagus sylvatica GR 10>",
+                   "<Fagus sylvatica GR 20>", "<Fagus sylvatica GR 90>")))
+  expect_equal(res$result.classification[["p"]], "A1")
+
+  ev <- .resy_plot_evidence(res, "p", type = "A2")
+  ty <- ev$siblings$types
+  expect_equal(ev$siblings$parent, "A")
+  expect_equal(ty$code, c("A2", "A3"))
+  expect_equal(ty$holds, c(TRUE, FALSE))
+  expect_equal(ty$why[1], "rule holds at priority 3, but A1 has priority 5")
+  expect_equal(ev$types[[1]]$verdict, "rule holds at priority 3, but A1 has priority 5")
+  expect_equal(.resy_plot_evidence(res, "p", type = "A1")$types[[1]]$verdict,
+               "classified as A1 (priority 5)")
+
+  out <- eval_plot_text(res, "p")
+  expect_match(out, "Why not another type under A: 2 types, closest first", fixed = TRUE)
+  expect_match(out, "A1 has no lower levels.", fixed = TRUE)
+  expect_false(grepl("another type", eval_plot_text(res, "p", siblings = FALSE), fixed = TRUE))
+})
+
+test_that("a lower level whose rule holds is listed with the priority that beat it", {
+  res <- one_beech_plot(data.frame(code = c("A", "A1"), priority = c("5", "3"),
+                                   expression = c("<Fagus sylvatica GR 0>", "<Fagus sylvatica GR 10>")))
+  lv <- .resy_plot_evidence(res, "p")$lower[[1]]
+  expect_equal(lv$types$code, "A1")
+  expect_equal(lv$types$why, "rule holds at priority 3, but A has priority 5")
+})
+
+test_that("a tie is named in the verdict of each tied type", {
+  res <- one_beech_plot(data.frame(code = c("A1", "A2"), priority = c("5", "5"),
+                                   expression = c("<Fagus sylvatica GR 10>", "<Fagus sylvatica GR 20>")))
+  ev <- .resy_plot_evidence(res, "p", type = "A2")
+  expect_equal(ev$choice, "+")
+  expect_null(ev$siblings)
+  expect_equal(ev$types[[1]]$verdict,
+               "rule holds at priority 5, tied with A1, so the plot is not classified")
+})
+
+test_that("siblings follow the group levels the codes imply", {
+  res <- one_beech_plot(data.frame(code = c("Q51", "Q52", "Q61"), priority = c("2", "2", "2"),
+                                   expression = c("<Fagus sylvatica GR 10>", "<Fagus sylvatica GR 60>",
+                                                  "<Fagus sylvatica GR 70>")))
+  sb <- .resy_plot_evidence(res, "p", lower = FALSE)$siblings
+  expect_equal(sb$parent, "Q5")
+  expect_equal(sb$types$code, "Q52")
 })

@@ -1,17 +1,21 @@
 # Rewrite vegetation-type formulas as R expressions: each membership expression
 # (the text inside <...>) becomes col<i>, its position in `expressions`, and the
-# logical keywords become R operators ("A NOT B" is "A & !B"). Expressions are
-# substituted longest first so that one containing another is replaced whole.
+# logical keywords become R operators ("A NOT B" is "A & !B"). Each bracketed
+# condition is looked up as a whole, so that only a complete condition is
+# replaced and never text that happens to equal it (a keyword, or part of a
+# longer expression); a condition not in `expressions` keeps its text.
+# `expressions` given as a list holds one set per formula, and the conditions
+# of a formula are then numbered within its own set.
 .resy_formula_to_r <- function(formulas, expressions) {
-  if (length(expressions)) {
-    o <- order(nchar(expressions), decreasing = TRUE)
-    formulas <- stringi::stri_replace_all_fixed(
-      formulas,
-      pattern       = expressions[o],
-      replacement   = paste0("col", seq_along(expressions))[o],
-      vectorize_all = FALSE
-    )
-  }
+  formulas <- unname(formulas)
+  m <- gregexpr("<[^<>]*>", formulas, perl = TRUE)
+  sets <- if (is.list(expressions)) expressions else
+    rep(list(expressions), length(formulas))
+  regmatches(formulas, m) <- Map(function(tok, set) {
+    inner <- substr(tok, 2L, nchar(tok) - 1L)
+    i <- match(inner, set)
+    ifelse(is.na(i), inner, paste0("col", i))
+  }, regmatches(formulas, m), sets)
   formulas <- gsub("[<>]", "", formulas)
   formulas <- gsub("\\bAND\\b", "&", formulas, perl = TRUE)
   formulas <- gsub("\\bOR\\b", "|", formulas, perl = TRUE)
@@ -28,8 +32,9 @@
 #' @description
 #' Takes raw aggregations, groups, membership formulas and formula names (as
 #' produced by either the text or JSON section parsers) and applies all
-#' transformations needed by the solver: #T$ completion, GR NON insertion for
-#' bare ##D/##C/##Q expressions, and EXCEPT completion for #SC conditions.
+#' transformations needed by the solver: ##D conditions read as ##Q, #T$
+#' completion, GR NON insertion for bare ##C/##Q expressions, and EXCEPT
+#' completion for #SC conditions.
 #' Groups combined with "|" (for example "#TC Trees|#TC Shrubs") are left as one
 #' condition; the solver evaluates them on the union of the groups.
 #'
@@ -53,6 +58,22 @@
   gr <- c(.resy_group_name(names(groups)), "GE 30")
   if (any(duplicated(gr)))
     stop(paste("Duplicated group name found:", gr[duplicated(gr)]))
+
+  # ---- Step 1B: "##D" in a condition is read as "##Q". ##D marks a
+  # discriminating species group in Section 2 and is no measure of its own;
+  # the one measure defined only for discriminating groups is ##Q, the sum of
+  # square-rooted covers compared within the group's set (Chytry et al. 2020,
+  # Applied Vegetation Science 23: 648-675, section 2.3.2).
+  d_cond <- "(?<=[<|])##D(?= )"
+  has_d <- grepl(d_cond, membership.formulas, perl = TRUE)
+  if (any(has_d)) {
+    warning("Rules use \"##D\" as a condition, which is read as \"##Q\" ",
+            "(sum of square-rooted covers, compared within the group's set): ",
+            paste(gsub("\\s+", " ", sub("^\\s*\\S+\\s+", "", membership.formula.names[has_d])),
+                  collapse = "; "), ".",
+            call. = FALSE)
+    membership.formulas <- gsub(d_cond, "##Q", membership.formulas, perl = TRUE)
+  }
 
   # Extract initial membership expressions from the formula strings
   membership.expressions <- unlist(
@@ -88,7 +109,7 @@
     )
   }
 
-  # ---- Step 2C: Insert "GR NON" for bare ##D/##C/##Q expressions
+  # ---- Step 2C: Insert "GR NON" for bare ##C/##Q expressions
   is.not.right.hand.side <-
     regexpr("GR", membership.expressions, fixed = TRUE) == -1 &
     regexpr("GE", membership.expressions, fixed = TRUE) == -1 &
@@ -126,11 +147,11 @@
     index4 <- grep("#SC", b[[2]])
     if (length(index4) > 0) {
       for (i in seq_along(index4)) {
-        index6 <- grep(a[index4[i]], membership.expressions)
+        index6 <- grep(a[index4[i]], membership.expressions, fixed = TRUE)
         membership.expressions[index6] <- paste(
           membership.expressions[index6], "EXCEPT", b[[1]][index4[i]], sep = " "
         )
-        index5 <- grep(a[index4[i]], membership.formulas)
+        index5 <- grep(a[index4[i]], membership.formulas, fixed = TRUE)
         membership.formulas[index5] <- gsub(
           a[index4[i]],
           paste(a[index4[i]], "EXCEPT", b[[1]][index4[i]], sep = " "),
@@ -146,9 +167,9 @@
   membership.conditions2 <- unlist(strsplit(membership.conditions2, " EQ "))
   membership.conditions2 <- .resy_trim(membership.conditions2)
   membership.conditions2 <- sort(unique(membership.conditions2))
-  membership.conditions2 <- suppressWarnings(
-    membership.conditions2[-which(!is.na(as.numeric(membership.conditions2)))]
-  )
+  membership.conditions2 <- membership.conditions2[
+    is.na(suppressWarnings(as.numeric(membership.conditions2)))
+  ]
 
   # ---- Build priority factor
   prio <- substr(membership.formula.names, 1, 1)
