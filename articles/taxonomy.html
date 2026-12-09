@@ -125,25 +125,22 @@ returns them.</p>
 finds it sets the match type:</p>
 <ol style="list-style-type: decimal">
 <li>The name is a species name the expert system uses, a canonical name
-or a name it lists in an aggregate (<code>"exact"</code>).</li>
-<li>The name is in the synonym table (<code>"synonym"</code>), described
-in <a href="#the-shipped-synonym-table">The shipped synonym
-table</a>.</li>
+or a name it lists in an aggregate (“exact”).</li>
+<li>The name is in the synonym table (“synonym”), described in <a href="#the-shipped-synonym-table">The shipped synonym table</a>.</li>
 <li>With its author citation removed by <code><a href="../reference/resy_clean_names.html">resy_clean_names()</a></code>,
 the name is a species name the expert system uses
-(<code>"cleaned_exact"</code>).</li>
+(“cleaned_exact”).</li>
 <li>With its author citation removed, the name is in the synonym table
-(<code>"cleaned_synonym"</code>).</li>
-<li>The name is a misspelling of one of these names
-(<code>"fuzzy"</code>).</li>
+(“cleaned_synonym”).</li>
+<li>The name is a misspelling of one of these names (“fuzzy”).</li>
 </ol>
 <p>The name without author citation is used only for the lookup; the
 name column in your data keeps the name as submitted. A name that none
 of the five steps finds stays <code>NA</code> and is flagged
-<code>"unresolved"</code>.</p>
+“unresolved”.</p>
 <p>The fifth step compares the spelling of a name with the names of the
 first four steps. Its candidates are names in genera at most two letters
-away whose epithets differ in a few letters, in a Latin gender ending
+away whose epithet differ in a few letters, in a Latin gender ending
 (<em>sylvaticus</em>, <em>sylvatica</em>), in a Greek or Latin spelling
 variant (<em>ae</em> and <em>e</em>, <em>y</em> and <em>i</em>,
 <em>-ii</em> and <em>-i</em>, doubled letters), or only in the

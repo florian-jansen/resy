@@ -57,24 +57,23 @@ Each name is looked up in up to five steps, and the first step that
 finds it sets the match type:
 
 1.  The name is a species name the expert system uses, a canonical name
-    or a name it lists in an aggregate (`"exact"`).
-2.  The name is in the synonym table (`"synonym"`), described in [The
+    or a name it lists in an aggregate (“exact”).
+2.  The name is in the synonym table (“synonym”), described in [The
     shipped synonym table](#the-shipped-synonym-table).
 3.  With its author citation removed by
     [`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md),
-    the name is a species name the expert system uses
-    (`"cleaned_exact"`).
+    the name is a species name the expert system uses (“cleaned_exact”).
 4.  With its author citation removed, the name is in the synonym table
-    (`"cleaned_synonym"`).
-5.  The name is a misspelling of one of these names (`"fuzzy"`).
+    (“cleaned_synonym”).
+5.  The name is a misspelling of one of these names (“fuzzy”).
 
 The name without author citation is used only for the lookup; the name
 column in your data keeps the name as submitted. A name that none of the
-five steps finds stays `NA` and is flagged `"unresolved"`.
+five steps finds stays `NA` and is flagged “unresolved”.
 
 The fifth step compares the spelling of a name with the names of the
 first four steps. Its candidates are names in genera at most two letters
-away whose epithets differ in a few letters, in a Latin gender ending
+away whose epithet differ in a few letters, in a Latin gender ending
 (*sylvaticus*, *sylvatica*), in a Greek or Latin spelling variant (*ae*
 and *e*, *y* and *i*, *-ii* and *-i*, doubled letters), or only in the
 infraspecific rank word. A model fitted on misspelled names of the
