@@ -334,8 +334,8 @@ res <- resy_classify(
 #> Step 5.9  Number of T$ NON conditions: 140
 #> Step 5.10  Header conditions with numeric values: 4
 #>   Header conditions with character values: 4
-#> adapt conditions 2026-12-09 15:10:52.378429
-#> classification from here on 2026-12-09 15:10:52.412287
+#> adapt conditions 2026-12-09 15:26:45.475267
+#> classification from here on 2026-12-09 15:26:45.499313
 ```
 
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
