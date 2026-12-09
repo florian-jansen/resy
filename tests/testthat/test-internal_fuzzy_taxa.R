@@ -1,21 +1,21 @@
-# Spelling-tolerant step of resy_resolve_taxa(): spelling forms, the second
-# readings of a name, candidate generation and the decision with its
-# probability. Misspellings must resolve to the taxon they spell; names close
-# to two taxa and names far from every reference name must stay unresolved.
+# Spelling step of the backbone matching: spelling forms, the second readings
+# of a name, candidate generation and the decision with its probability.
+# Misspellings must resolve to the taxon they spell; names close to two taxa
+# and names far from every reference name must stay unmatched.
 
-fz_canon <- function() {
-  data.frame(esy_canonical = c("Fagus sylvatica", "Festuca rupicola", "Carex flacca",
-                               "Festuca rubra subsp. commutata", "Rhododendron x intermedium",
-                               "Astragalus microcephalus", "Alnus glutinosa", "Alnus incana",
-                               "Carex flava"))
+fz_backbone <- function() {
+  acc <- c("Fagus sylvatica", "Festuca rupicola", "Carex flacca",
+           "Festuca rubra subsp. commutata", "Rhododendron x intermedium",
+           "Astragalus microcephalus", "Alnus glutinosa", "Alnus incana", "Carex flava")
+  id <- paste0("t", seq_along(acc))
+  data.frame(TaxonUsageID = c(id, "syn"), TaxonName = c(acc, "Fagus silvatica"),
+             status = c(rep("Accepted", length(acc)), "Synonym"),
+             TaxonConceptID = c(id, "t1"),
+             TaxonRank = c(rep("Species", 3L), "Subspecies", rep("Species", 5L), "Species"),
+             parentTaxonID = NA_character_, stringsAsFactors = FALSE)
 }
-fz_syn <- function() {
-  data.frame(synonym = "Fagus silvatica", esy_canonical = "Fagus sylvatica", source = "test",
-             stringsAsFactors = FALSE)
-}
-fz_resolve <- function(x, ...) {
-  resy_resolve_taxa(data.frame(TaxonName = x, stringsAsFactors = FALSE), "TaxonName",
-                    synonyms = fz_syn(), canonical = fz_canon(), ...)
+fz_match <- function(x) {
+  RESY:::.resy_backbone_match(x, RESY:::.resy_backbone_get("fz", fz_backbone()))
 }
 
 test_that("spelling forms unify gender endings, Greek and Latin variants and rank words", {
@@ -49,64 +49,73 @@ test_that("swapped neighbouring letters count as one edit", {
 })
 
 test_that("misspellings resolve to the taxon they spell and are flagged fuzzy", {
-  res <- fz_resolve(c("Fagus sylvaticus", "Festuca rupicolla",
-                      "Astragalus microcephalus subsp. microcephalus",
-                      "Festuva rubra Commutata", "Festuca rubra var. commutata"))
-  expect_equal(res$canonical, c("Fagus sylvatica", "Festuca rupicola", "Astragalus microcephalus",
-                                "Festuca rubra subsp. commutata", "Festuca rubra subsp. commutata"))
-  expect_equal(res$taxon_confidence, rep("fuzzy", 5))
-  expect_true(all(res$matched))
-  expect_true(all(res$fuzzy_p >= 0.9))
-  expect_true(all(is.na(res$possible)))
+  m <- fz_match(c("Fagus sylvaticus", "Festuca rupicolla",
+                  "Astragalus microcephalus subsp. microcephalus",
+                  "Festuva rubra Commutata", "Festuca rubra var. commutata"))
+  expect_equal(m$accepted, c("Fagus sylvatica", "Festuca rupicola", "Astragalus microcephalus",
+                             "Festuca rubra subsp. commutata", "Festuca rubra subsp. commutata"))
+  expect_equal(m$match, rep("fuzzy", 5))
+  expect_true(all(m$p >= 0.9))
+  expect_true(all(is.na(m$possible)))
 })
 
 test_that("a name lacking only the hybrid sign is reported, not accepted", {
-  res <- fz_resolve("Rhododendron intermedium")
-  expect_equal(res$taxon_confidence, "unresolved")
-  expect_equal(res$possible, "Rhododendron x intermedium")
+  m <- fz_match("Rhododendron intermedium")
+  expect_equal(m$issue, "fuzzy_unconfirmed")
+  expect_equal(m$possible, "Rhododendron x intermedium")
 })
 
-test_that("a name far from every reference name stays unresolved", {
-  res <- fz_resolve(c("Planta inventa", "Fagus orientalis"))
-  expect_true(all(is.na(res$canonical)))
-  expect_equal(res$taxon_confidence, rep("unresolved", 2))
+test_that("a name far from every reference name stays unmatched", {
+  m <- fz_match(c("Planta inventa", "Fagus orientalis"))
+  expect_true(all(is.na(m$concept)))
+  expect_equal(m$issue, rep("not_found", 2))
 })
 
 test_that("a name between two taxa is not accepted and its closest name is reported", {
-  res <- fz_resolve("Carex flaxa")
-  expect_true(is.na(res$canonical))
-  expect_equal(res$taxon_confidence, "unresolved")
-  expect_lt(res$fuzzy_p, 0.9)
-  expect_true(res$possible %in% c("Carex flava", "Carex flacca"))
+  m <- fz_match("Carex flaxa")
+  expect_true(is.na(m$concept))
+  expect_equal(m$issue, "fuzzy_unconfirmed")
+  expect_lt(m$p, 0.9)
+  expect_true(m$possible %in% c("Carex flava", "Carex flacca"))
 })
 
-test_that("exact, synonym and cleaned matches are not touched by the fuzzy step", {
-  res <- fz_resolve(c("Fagus sylvatica", "Fagus silvatica", "Carex flacca Schreb."))
-  expect_equal(res$taxon_confidence, c("exact", "synonym", "cleaned_exact"))
-  expect_true(all(is.na(res$fuzzy_p)))
+test_that("a genus of the backbone is taken as written", {
+  bb <- rbind(fz_backbone(), data.frame(
+    TaxonUsageID = c("t10", "t11"), TaxonName = c("Malus domestica", "Mazus pumilus"),
+    status = "Accepted", TaxonConceptID = c("t10", "t11"), TaxonRank = "Species",
+    parentTaxonID = NA_character_))
+  bb <- RESY:::.resy_backbone_get("fz2", bb)
+  m <- RESY:::.resy_backbone_match(c("Malus pumila", "Mazos pumilus"), bb)
+  expect_equal(m$issue[1], "not_found")
+  expect_equal(m$accepted[2], "Mazus pumilus")
 })
 
-test_that("fuzzy = FALSE keeps the result of the exact steps and adds no columns", {
-  res <- fz_resolve("Fagus sylvaticus", fuzzy = FALSE)
-  expect_true(is.na(res$canonical))
-  expect_false(any(c("fuzzy_p", "possible") %in% names(res)))
+test_that("only synonyms of the backbone count as synonyms in the spelling index", {
+  bb <- RESY:::.resy_backbone_get("fz", fz_backbone())
+  ix <- RESY:::.resy_backbone_fuzzy_index(bb)
+  expect_equal(ix$forms$synonym, c(rep(FALSE, 9L), TRUE))
 })
 
-test_that("context uses the other records of obs and needs a plot column", {
-  expect_error(fz_resolve("Fagus sylvaticus", context = TRUE), "needs a plot column")
-  obs <- data.frame(PlotObservationID = c("p1", "p1", "p2", "p2", "p3"),
-                    TaxonName = c("Fagus sylvaticus", "Carex flacca", "Fagus sylvatica",
-                                  "Carex flacca", "Alnus glutinosa"),
-                    stringsAsFactors = FALSE)
-  res <- resy_resolve_taxa(obs, "TaxonName", synonyms = fz_syn(), canonical = fz_canon(),
-                           context = TRUE)
-  expect_equal(res$canonical[1], "Fagus sylvatica")
-  expect_equal(res$taxon_confidence[1], "fuzzy")
+test_that("exact, synonym and author-free matches are not touched by the spelling step", {
+  m <- fz_match(c("Fagus sylvatica", "Fagus silvatica", "Carex flacca Schreb."))
+  expect_equal(m$match, rep("exact", 3))
+  expect_equal(m$accepted, c("Fagus sylvatica", "Fagus sylvatica", "Carex flacca"))
+  expect_true(all(is.na(m$p)))
 })
 
-test_that("the shipped expert system resolves a misspelling and leaves a missing taxon alone", {
-  res <- resy_resolve_taxa(data.frame(TaxonName = c("Fagus sylvaticus", "Planta inventa")),
-                           "TaxonName")
-  expect_equal(res$canonical[1], "Fagus sylvatica")
-  expect_equal(res$taxon_confidence, c("fuzzy", "unresolved"))
+test_that("context uses the other records of the plots", {
+  bb <- RESY:::.resy_backbone_get("fz", fz_backbone())
+  m <- RESY:::.resy_backbone_match(c("Carex flaxa", "Alnus glutinosa", "Carex flava"), bb)
+  records <- data.frame(plot = c("p1", "p1", "p2", "p2", "p3"),
+                        name = c("Carex flaxa", "Alnus glutinosa", "Carex flava",
+                                 "Alnus glutinosa", "Alnus glutinosa"))
+  mc <- RESY:::.resy_backbone_context(m, records, bb)
+  expect_equal(mc$match[2:3], m$match[2:3])
+  expect_false(identical(mc$p[1], m$p[1]))
+})
+
+test_that("the shipped backbone resolves a misspelling and leaves a missing taxon alone", {
+  tr <- resy_check_taxonomy(data.frame(TaxonName = c("Fagus sylvaticus", "Planta inventa")),
+                            resy_load_expert(scheme = "EUNIS"))
+  expect_equal(tr$TaxonName, c("Fagus sylvatica", NA))
 })

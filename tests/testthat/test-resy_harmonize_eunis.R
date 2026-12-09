@@ -46,17 +46,15 @@ test_that("resy_harmonize_eunis accepts data frame with required columns", {
       RESY:::resy_harmonize_eunis(
         data = test_data,
         source_crs = 4326,
-        run_taxonomy = FALSE,
         run_coast_dunes = FALSE,
         verbose = FALSE
       )
     )
   
   expect_type(res, "list")
-  expect_true(all(c("sites", "species_checked") %in% names(res)))
+  expect_identical(names(res), "sites")
   expect_s3_class(res$sites, "data.frame")
   expect_equal(nrow(res$sites), nrow(test_data))
-  expect_null(res$species_checked)
   
 })
 
@@ -71,7 +69,6 @@ test_that("resy_harmonize_eunis outputs correct columns", {
       RESY:::resy_harmonize_eunis(
         data = test_data,
         source_crs = 4326,
-        run_taxonomy = FALSE,
         run_coast_dunes = FALSE,
         verbose = FALSE
       )
@@ -107,7 +104,6 @@ test_that("resy_harmonize_eunis accepts sf objects", {
       RESY:::resy_harmonize_eunis(
         data = test_sf,
         source_crs = NULL,  # Should be ignored for sf input
-        run_taxonomy = FALSE,
         run_coast_dunes = FALSE,
         verbose = FALSE
       )
@@ -180,7 +176,6 @@ test_that("resy_harmonize_eunis warns about missing Altitude column", {
     RESY:::resy_harmonize_eunis(
       data = test_data,
       source_crs = 4326,
-      run_taxonomy = FALSE,
       run_coast_dunes = FALSE,
       verbose = FALSE
     ),
@@ -199,7 +194,6 @@ test_that("resy_harmonize_eunis tolerates NA values in Altitude without warning"
       RESY:::resy_harmonize_eunis(
         data = test_data,
         source_crs = 4326,
-        run_taxonomy = FALSE,
         run_coast_dunes = FALSE,
         verbose = FALSE
       )

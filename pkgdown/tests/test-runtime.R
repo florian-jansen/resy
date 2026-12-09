@@ -85,3 +85,36 @@ testthat::test_that("Maker parsing changes with rules and synonyms", {
   testthat::expect_identical(.maker_system(path)$parsed$aggs[[1]], "Abies pectinata")
   unlink(c(path, syn))
 })
+
+testthat::test_that("systems with a backbone match names along the prepared EuroSL", {
+  bb <- RESY:::.resy_backbone_get("EuroSL")
+  path <- tempfile(fileext = ".rds")
+  saveRDS(RESY:::.resy_backbone_prepare(bb), path)
+  resy_page_backbone(path)
+  out <- jsonlite::fromJSON(resy_page_set_expert("Apennine-test"))
+  testthat::expect_identical(out$backbone, "EuroSL")
+  testthat::expect_identical(.page_taxa(c("Fagus sylvatica L.", "Abies pectinata", "Planta inventa")),
+                             c("Fagus sylvatica", "Abies alba", NA))
+  json <- tempfile(fileext = ".json")
+  resy_maker_open(json, scheme = "Apennine-test")
+  testthat::expect_identical(jsonlite::read_json(json)$backbone$name, "EuroSL")
+  txt <- tempfile(fileext = ".txt")
+  resy_maker_write_txt(json, txt)
+  testthat::expect_identical(resy_load_expert(expertfile = txt)$backbone$name, "EuroSL")
+  unlink(c(path, json, txt))
+})
+
+testthat::test_that("a folder of whole backbones is read by backbone name", {
+  dir <- tempfile()
+  dir.create(dir)
+  file.create(file.path(dir, c("EuroSL.rds", "GermanSL.rds")))
+  resy_page_backbone(dir)
+  testthat::expect_identical(.page_full_backbone("GermanSL"), file.path(dir, "GermanSL.rds"))
+  testthat::expect_identical(.page_full_backbone("EuroSL"), file.path(dir, "EuroSL.rds"))
+  testthat::expect_null(.page_full_backbone("Other"))
+  resy_page_backbone(file.path(dir, "EuroSL.rds"))
+  testthat::expect_identical(.page_full_backbone("EuroSL"), file.path(dir, "EuroSL.rds"))
+  testthat::expect_null(.page_full_backbone("GermanSL"))
+  .page$full_backbone <- NULL
+  unlink(dir, recursive = TRUE)
+})

@@ -48,32 +48,58 @@
   genus <- sub("^((?:[xX] )?\\S+).*", "\\1", x, perl = TRUE)
   tail <- tolower(substring(x, nchar(genus) + 2L))
   tok <- strsplit(tail, " ", fixed = TRUE)
-  d <- data.table::data.table(id = rep(seq_along(x), lengths(tok)), t = unlist(tok, use.names = FALSE))
-  d <- d[nzchar(d$t)]
-  d[, epi := grepl("^[[:alpha:]-]+$", t) & grepl("[[:alpha:]]", t) & t != "x" &
-        !t %in% .RESY_FUZZY_RANKS]
-  d[, prev := data.table::shift(t, fill = ""), by = id]
-  d[, next_epi := data.table::shift(epi, -1L, fill = FALSE), by = id]
-  d[, hyb := t == "x" & (prev == "" | prev %in% .RESY_FUZZY_RANKS)]
-  d[, rank := t %in% .RESY_FUZZY_RANKS & next_epi]
-  agg <- d[, list(shape = paste(ifelse(epi, "*", t)[!hyb & !rank], collapse = " "),
-                  ranks = paste(sub("^s\\.$", "subsp.", t[rank]), collapse = " "),
-                  hyb = sum(hyb), epi = paste(t[epi], collapse = " ")), by = id]
-  i <- match(seq_along(x), agg$id)
-  raw <- gsub("-", "", ifelse(is.na(i), "", agg$epi[i]), fixed = TRUE)
-  gen <- gsub("ii\\b", "i", raw, perl = TRUE)
-  gen <- gsub("er(a|um)\\b", "er", gen, perl = TRUE)
-  gen <- gsub("(us|um|os|on)\\b", "a", gen, perl = TRUE)
-  gen <- gsub("is\\b", "e", gen, perl = TRUE)
-  phon <- gen
+  id <- rep(seq_along(x), lengths(tok))
+  t <- unlist(tok, use.names = FALSE)
+  keep <- nzchar(t)
+  id <- id[keep]
+  t <- t[keep]
+  n <- length(t)
+  # tokens of one name are contiguous: the first and last token of each name
+  first_tok <- c(TRUE, id[-1L] != id[-n])[seq_len(n)]
+  last_tok <- c(id[-1L] != id[-n], TRUE)[seq_len(n)]
+  is_rank <- t %in% .RESY_FUZZY_RANKS
+  epi <- grepl("^[[:alpha:]-]+$", t) & grepl("[[:alpha:]]", t) & t != "x" & !is_rank
+  prev_rank <- c(FALSE, is_rank[-n])[seq_len(n)] & !first_tok
+  next_epi <- c(epi[-1L], FALSE)[seq_len(n)] & !last_tok
+  hyb <- t == "x" & (first_tok | prev_rank)
+  rank <- is_rank & next_epi
+  # the kept tokens of each name joined by spaces, "" for a name with none
+  join <- function(v) {
+    ok <- !is.na(v)
+    i <- id[ok]
+    v <- v[ok]
+    pos <- seq_along(i) - match(i, i) + 1L
+    out <- character(length(x))
+    for (k in seq_len(max(c(pos, 0L)))) {
+      s <- pos == k
+      out[i[s]] <- if (k == 1L) v[s] else paste(out[i[s]], v[s])
+    }
+    out
+  }
+  shape <- join(ifelse(hyb | rank, NA_character_, ifelse(epi, "*", t)))
+  ranks <- join(ifelse(rank, sub("^s\\.$", "subsp.", t), NA_character_))
+  n_hyb <- tabulate(id[hyb], length(x))
+  # the gender and phonetic forms change letters within an epithet only, so
+  # they are computed once per distinct epithet
+  w <- ifelse(epi, gsub("-", "", t, fixed = TRUE), NA_character_)
+  u <- unique(w[epi])
+  u_gen <- gsub("ii\\b", "i", u, perl = TRUE)
+  u_gen <- gsub("er(a|um)\\b", "er", u_gen, perl = TRUE)
+  u_gen <- gsub("(us|um|os|on)\\b", "a", u_gen, perl = TRUE)
+  u_gen <- gsub("is\\b", "e", u_gen, perl = TRUE)
+  u_phon <- u_gen
   for (p in list(c("ae", "e"), c("oe", "e"), c("y", "i"), c("ph", "f"), c("th", "t"),
                  c("rh", "r"), c("k", "c")))
-    phon <- gsub(p[1L], p[2L], phon, fixed = TRUE)
-  phon <- gsub("([a-z])\\1+", "\\1", phon, perl = TRUE)
+    u_phon <- gsub(p[1L], p[2L], u_phon, fixed = TRUE)
+  u_phon <- gsub("([a-z])\\1+", "\\1", u_phon, perl = TRUE)
+  at <- match(w, u)
+  raw <- join(w)
+  gen <- join(u_gen[at])
+  phon <- join(u_phon[at])
   data.frame(genus = tolower(genus),
-             shape = ifelse(is.na(i), "", agg$shape[i]),
-             ranks = ifelse(is.na(i), "", agg$ranks[i]),
-             hyb = ifelse(is.na(i), 0L, agg$hyb[i]),
+             shape = shape,
+             ranks = ranks,
+             hyb = n_hyb,
              raw = raw, gen = gen, phon = phon, first = substr(raw, 1L, 1L),
              stringsAsFactors = FALSE)
 }
@@ -123,26 +149,20 @@
 
 # Candidate index of the reference names: `name` the reference name, `output`
 # the name a match returns, `concept` the name the expert system evaluates it
-# as. Names below genus level only. Kept for the session per reference set.
-.resy_fuzzy_cache <- new.env(parent = emptyenv())
-
-.resy_fuzzy_index <- function(name, output, concept) {
-  key <- rlang::hash(list(name, output, concept))
-  hit <- .resy_fuzzy_cache[[key]]
-  if (!is.null(hit)) return(hit)
+# as, `synonym` whether the reference name is a synonym of its concept. Names
+# below genus level only.
+.resy_fuzzy_index <- function(name, output, concept, synonym = name != concept) {
   ok <- !is.na(name) & grepl("^\\S+ \\S+", name) & !is.na(output)
   f <- .resy_fuzzy_forms(name[ok])
-  f$name <- name[ok]
   f$output <- output[ok]
   f$concept <- concept[ok]
-  f$synonym <- name[ok] != concept[ok]
-  idx <- list(forms = f, by_genus = split(seq_len(nrow(f)), f$genus), genera = unique(f$genus))
-  .resy_fuzzy_cache[[key]] <- idx
-  idx
+  f$synonym <- synonym[ok] %in% TRUE
+  list(forms = f, by_genus = split(seq_len(nrow(f)), f$genus), genera = unique(f$genus))
 }
 
 # Candidates of each query (q indexes `clean`): reference names of the same
-# shape in genera at most 2 edits away (1 for genera of up to 5 letters) whose
+# shape in the query's genus when it is one of the reference genera, otherwise
+# in genera at most 2 edits away (1 for genera of up to 5 letters), whose
 # phonetic epithets are at most max(2, 40%) edits away, as a whole and each on
 # its own. Queries are also read with their capitalised last word as an epithet
 # and, for autonyms, as the species. One row per query and concept, with the
@@ -167,8 +187,11 @@
   ql <- nchar(gq)
   glen <- nchar(index$genera)
   near <- stats::setNames(vector("list", length(gq)), gq)
-  for (len in unique(ql)) {
-    qi <- which(ql == len)
+  # a genus written as one of the reference genera is taken as written
+  own <- gq %in% index$genera
+  near[own] <- lapply(gq[own], function(g) list(genus = g, d = 0L))
+  for (len in unique(ql[!own])) {
+    qi <- which(ql == len & !own)
     gi <- which(abs(glen - len) <= 2L)
     if (!length(gi)) next
     D <- utils::adist(gq[qi], index$genera[gi])

@@ -1,5 +1,72 @@
 # RESY 0.3
 
+## Groups of groups, backbones and the App
+
+* A member of a Section 2 group may name another group with its prefix
+  (`"### Wet-meadows"`); RESY reads such a group as the species of the groups it
+  names, recursively. `resy_validate_esy()` reports references to undefined
+  groups and groups that contain themselves. The RESY Maker shows the groups a
+  group names apart from its species, adds them from a list and follows
+  renamed, retyped and deleted groups.
+* The webR bundle carries the whole of each backbone the shipped systems use,
+  not only EuroSL.
+* App and Maker take a file dropped onto a file field or its label; a file
+  dropped beside it is no longer opened or saved by the browser.
+* Backbones with numeric taxon IDs (GermanSL) resolved names to wrong concepts
+  and ranks, because IDs were looked up by position; IDs are now read as text.
+
+## Taxonomic backbone instead of Section 1 name matching
+
+* Section 1 of an expert system can now declare a taxonomic backbone instead
+  of listing species aggregations (`.txt`: `SECTION 1: Taxonomic backbone`
+  followed by `EuroSL https://eurosl.infinitenature.org <version>`; `.json`: a
+  `backbone` object in place of `synonyms`). Plot taxa are resolved to the
+  backbone's taxon concepts and count for an expert taxon if the backbone
+  places them at or below it. The resolved names of an expert system are kept
+  for the session, so classifying data in parts matches each name once.
+* RESY matches the names itself, in R and in the App alike: as written,
+  without author citation, aggregates (`agg.`, `aggr.`, `s. l.`,
+  `sens. lat.`) only to aggregates, and spelling variants with the logit
+  model fitted on misspelled names of the European Vegetation Archive
+  (accepted at p >= 0.9; below, the closest name is reported as
+  `fuzzy unconfirmed`); a genus the backbone has is kept as written. `auct.` is never matched, `cf.`/`aff.`/`?` are
+  ignored, `(cult.)` names count only as written, and an expert autonym is
+  never widened by a spelling match.
+* Names written as alternatives (`Betula pendula/pubescens`,
+  `Festuca ovina/F. rupicola`) count for the lowest backbone taxon that holds
+  all of them; when that is the genus or higher, the name is reported as
+  `coarse rank`.
+* `resy_classify(fuzzy_context = TRUE)` lets the spelling model use the other
+  records of the data: how often each candidate occurs, and how well it fits
+  the other species of the plots where the misspelled name occurs.
+* The whole EuroSL release 2026-11-24 ships with RESY
+  (`inst/extdata/backbone/`, 1.6 MB, `data-raw/build_backbone.R`).
+  `resy_download_backbone()` downloads a newer release into the user data
+  directory, where RESY finds it; `options(resy.backbone = <path>)` names a
+  list elsewhere (CSV, or SQLite with RSQLite). The vegdata package is no
+  longer used.
+* RESY App and Maker: the shipped systems with a backbone bring the part of
+  EuroSL they name (with children, synonyms and ancestors); systems the user
+  brings and the Maker load the whole of EuroSL on demand. The App lists the
+  potentially important names that count for no taxon. The shipped systems
+  are parsed when the bundle is built. In the Maker, new systems use EuroSL;
+  the species tab of a system with a backbone shows how EuroSL reads its names
+  and renames synonyms in the groups to accepted names; a system with a
+  species list can switch to EuroSL, and its name suggestions come from
+  EuroSL.
+* Vignettes: `vignette("taxonomy")` is rewritten for the backbone;
+  `vignette("RESY")` and `vignette("EUNIS")` check names with
+  `resy_check_taxonomy()` and classify the names as given.
+
+## Removed
+
+* The synonym layer (`esy_synonym_layer.csv.xz`) and the functions that used
+  it: `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()`, together with
+  `resy_classify(resolve_taxa, synonyms)` and
+  `resy_harmonize_eunis(run_taxonomy, species_data, parsed)`. Check names
+  with `resy_check_taxonomy()` or read `taxon_resolution` of the result.
+
 ## Breaking changes — function renames
 
 * `prepare_eunis()` split into `resy_check_eunis()` (pure validation) and

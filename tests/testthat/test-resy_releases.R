@@ -8,7 +8,11 @@ releases <- function() {
 
 test_that("every published release is shipped", {
   avail <- resy_available_classifications()
-  expect_setequal(avail$version[avail$scheme == "EUNIS"], releases()$version)
+  shipped <- avail$version[avail$scheme == "EUNIS"]
+  expect_true(all(releases()$version %in% shipped))
+  # further versions are derived from a release and use a taxonomic backbone
+  for (v in setdiff(shipped, releases()$version))
+    expect_false(is.null(resy_load_expert(scheme = "EUNIS", version = v)$backbone))
 })
 
 test_that("the shipped .txt.xz releases decompress to the published bytes", {
@@ -42,7 +46,6 @@ test_that("resy_provenance() reports the release a parsed system rests on", {
   expect_identical(p$version, "2021-06-01")
   expect_identical(p$release_doi, "10.5281/zenodo.4812736")
   expect_true(p$identical_to_release)
-  expect_true(is.na(p$synonym_layer_built))
 
   p <- resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2025-10-03"))
   expect_identical(p$release_doi, "10.5281/zenodo.16895007")
@@ -79,16 +82,21 @@ test_that("a downloaded release is stored without validation", {
   expect_true(p$identical_to_release)
 })
 
-test_that("resy_classify() reports the release and synonym layer it used", {
+test_that("resy_classify() reports the release and backbone it used", {
   species <- utils::read.csv(system.file("extdata", "data_example_species.csv", package = "RESY"))
   header <- as.data.frame(unique(species["PlotObservationID"]))
   res <- suppressWarnings(resy_classify(species, header, scheme = "EUNIS", version = "2021-06-01",
-                                        species_col = "scientificName", resolve_taxa = TRUE,
-                                        mc = 1))
+                                        species_col = "scientificName", mc = 1))
   p <- resy_provenance(res)
   expect_identical(p$version, "2021-06-01")
-  expect_false(is.na(p$synonym_layer_built))
+  expect_true(is.na(p$backbone_version_used))
   expect_identical(res$version, "2021-06-01")
+
+  res <- suppressWarnings(suppressMessages(resy_classify(species, header, scheme = "EUNIS",
+                                                         species_col = "scientificName", mc = 1)))
+  p <- resy_provenance(res)
+  expect_identical(p$backbone, "EuroSL")
+  expect_identical(p$backbone_version_used, p$backbone_version)
 })
 
 test_that("resy_diff_expert() lists the changes between two releases", {
@@ -110,7 +118,7 @@ test_that("resy_diff_expert() lists the changes between two releases", {
 })
 
 test_that("an expert system does not differ from itself", {
-  e <- resy_load_expert(scheme = "Apennine-test")
+  e <- resy_load_expert(scheme = "Apennine-test", version = "2026-06-27")
   expect_identical(nrow(resy_diff_expert(e, e)), 0L)
 })
 
