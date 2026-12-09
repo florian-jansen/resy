@@ -20,3 +20,13 @@ outlines for map export.
 ## Source
 
 Eurostat GISCO: NUTS boundaries.
+
+## Value
+
+A plain coordinate list with 37 polygon features
+
+## Examples
+
+``` r
+data(europe_resolution_1_epsg25832)
+```

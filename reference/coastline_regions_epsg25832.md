@@ -22,3 +22,13 @@ for the ring and attribute fields. `segments`, `segment_bbox` and
 ## Source
 
 European Environment Agency: Regional seas around Europe.
+
+## Value
+
+A plain coordinate list with 5 multiline features.
+
+## Examples
+
+``` r
+data(coastline_regions_epsg25832)
+```

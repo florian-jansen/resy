@@ -19,4 +19,15 @@ for the ring and attribute fields.
 ## Source
 
 Dinerstein, E. et al. (2017): An ecoregion-based approach to protecting
-half the terrestrial realm. BioScience 67. Licence CC-BY 4.0.
+half the terrestrial realm. BioScience 67.
+https://doi.org/10.1093/biosci/bix014, Licence CC-BY 4.0.
+
+## Value
+
+A plain coordinate list with 159 polygon features
+
+## Examples
+
+``` r
+data(ecoregions2017_epsg25832)
+```
