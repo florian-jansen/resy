@@ -93,10 +93,10 @@ To classify plots, `resy_classify()` needs two tables:
 - A **header table**, with one row per plot, giving the plot ID and any
   site data used by the classification rules.
 
-This example uses the bundled plots from Tuscany and `Apennine-test`, a
-small expert system whose rules require no site data. The header table
-therefore contains only plot IDs, but `resy_classify()` still requires
-it.
+This example uses the bundled plots from Tuscany and `Apennine-test`
+(Calbi et al. in prep.), a small expert system whose rules require no
+site data. The header table therefore contains only plot IDs, but
+`resy_classify()` still requires it.
 
 ``` r
 library(RESY)
@@ -187,16 +187,19 @@ An overview of all functions and data is given in the tab
 
 ## :books: Papers and Links
 
+- Chytrý et al. ([2020](https://doi.org/10.1111/avsc.12519)): the expert
+  system (ESy) uses vegetation surveys and site data to derive EUNIS
+  habitat types.
+- Bruelheide et al. ([2021](https://doi.org/10.1111/avsc.12562)):
+  translates the expert system of Chytrý et al. (2020) into R
 - Chytrý et al. ([2025](https://doi.org/10.5281/zenodo.16895007)): the
   released EUNIS expert system versions on Zenodo (first release 2020)
 - Chytrý et al. ([2024](https://doi.org/10.1111/avsc.12798)): the
   platform [FloraVeg.EU](https://floraveg.eu/habitat/) has the
   descriptions of every EUNIS habitat type
-- Bruelheide et al. ([2021](https://doi.org/10.1111/avsc.12562)):
-  translates the expert system of Chytrý et al. (2020) into R
-- Chytrý et al. ([2020](https://doi.org/10.1111/avsc.12519)): the expert
-  system (ESy) uses vegetation surveys and site data to derive EUNIS
-  habitat types.
+- Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
+  and habitat type drive species pool completeness in a Mediterranean
+  biodiversity hotspot.
 
 ## :memo: How to cite
 
