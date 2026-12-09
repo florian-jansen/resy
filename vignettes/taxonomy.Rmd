@@ -140,7 +140,7 @@ A record of a broader taxon does not count for a narrower expert taxon: a plot
 record of `Festuca ovina agg.` says nothing about `Festuca ovina` in the narrow
 sense.
 
-The classification of the example plots shows the matching in
+The classification of the example plots (Calbi et al. in prep.) shows the matching in
 `res$taxon_resolution`:
 
 ```{r classify, message=FALSE, warning=FALSE}
@@ -196,6 +196,8 @@ res_2025 <- resy_classify(species, header, scheme = "EUNIS",
 
 
 ## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
 Chytrý M, Tichý L, Hennekens SM, Knollová I et al. ([2020](https://doi.org/10.1111/avsc.12519)) EUNIS Habitat Classification: expert system, characteristic species combinations and distribution maps of European habitats. &ndash; _Applied Vegetation Science_ 23, 648&ndash;675. [https://doi.org/10.1111/avsc.12519](https://doi.org/10.1111/avsc.12519)
 

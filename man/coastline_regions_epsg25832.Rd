@@ -16,10 +16,16 @@ European Environment Agency: Regional seas around Europe.
 \usage{
 data(coastline_regions_epsg25832)
 }
+\value{
+A plain coordinate list with 5 multiline features.
+}
 \description{
 The regional seas around Europe (Marine Strategy Framework Directive regions)
 in EPSG:25832. The dataset holds the list \code{co}; \code{attributes$COAST_EEA}
 gives the coast code of each sea (for example \code{MED_COAST}). Used to set
 \code{Coast_EEA} in \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}}.
+}
+\examples{
+data(coastline_regions_epsg25832)
 }
 \keyword{internal}

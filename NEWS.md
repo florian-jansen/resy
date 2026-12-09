@@ -1,3 +1,23 @@
+# RESY 1.0
+
+## Breaking changes
+
+* Several functions were renamed
+* RDS expert-system files are no longer supported
+* Some functions are now internal
+* The synonym layer and `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()` are removed
+
+## Major changes
+
+* Species-name matching along the taxonomic backbone of an expert system
+  (EuroSL), including fuzzy matching for misspellings
+* Support for selecting and comparing versioned EUNIS expert systems
+* Richer explanations of classifications
+* The browser tools now include an expert-system editor for building, testing, and exporting rules
+* This release also adds Darwin Core column support and improves performance and validation
+* Update of the homepage
+
 # RESY 0.3
 
 ## Groups of groups, backbones and the App
@@ -29,9 +49,10 @@
   `sens. lat.`) only to aggregates, and spelling variants with the logit
   model fitted on misspelled names of the European Vegetation Archive
   (accepted at p >= 0.9; below, the closest name is reported as
-  `fuzzy unconfirmed`); a genus the backbone has is kept as written. `auct.` is never matched, `cf.`/`aff.`/`?` are
-  ignored, `(cult.)` names count only as written, and an expert autonym is
-  never widened by a spelling match.
+  `fuzzy unconfirmed`); a genus the backbone has is kept as written.
+  `auct.` is never matched, `cf.`/`aff.`/`?` are ignored, `(cult.)` names
+  count only as written, and an expert autonym is never widened by a
+  spelling match.
 * Names written as alternatives (`Betula pendula/pubescens`,
   `Festuca ovina/F. rupicola`) count for the lowest backbone taxon that holds
   all of them; when that is the genus or higher, the name is reported as
@@ -45,9 +66,10 @@
   directory, where RESY finds it; `options(resy.backbone = <path>)` names a
   list elsewhere (CSV, or SQLite with RSQLite). The vegdata package is no
   longer used.
-* RESY App and Maker: the shipped systems with a backbone bring the part of
-  EuroSL they name (with children, synonyms and ancestors); systems the user
-  brings and the Maker load the whole of EuroSL on demand. The App lists the
+* RESY App and Maker load the whole of EuroSL on demand, prepared when the
+  bundle is built with its lookups, its spelling index and the names of the
+  shipped systems resolved; in R, a backbone read from file is cached the
+  same way, so later sessions skip these steps. The App lists the
   potentially important names that count for no taxon. The shipped systems
   are parsed when the bundle is built. In the Maker, new systems use EuroSL;
   the species tab of a system with a backbone shows how EuroSL reads its names
