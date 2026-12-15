@@ -115,16 +115,21 @@ export function ensureGeography(webR) {
     await mountLibraries(webR, [['tables', tables]]);
   });
 }
-// The synonym layer of RESY (inst/extdata/esy_synonym_layer.csv.xz); returns its path in the session.
-export function ensureSynonymLayer(webR) {
-  return once(webR, 'synonyms', async () => {
+// The whole backbones, prepared for matching, for every expert system with a
+// backbone and for the Maker: one file per backbone (EuroSL.rds, GermanSL.rds).
+// Tells R where they are and returns the path of EuroSL in the session.
+export function ensureBackbone(webR) {
+  return once(webR, 'backbone', async () => {
     const info = await manifest;
-    const image = await fetchImage(info.images.synonyms);
-    await webR.FS.mkdir('/synonyms');
-    await webR.FS.mount('WORKERFS', { packages: [image] }, '/synonyms');
-    return '/synonyms/esy_synonym_layer.csv.xz';
+    const image = await fetchImage(info.images.backbone);
+    await webR.FS.mkdir('/backbone');
+    await webR.FS.mount('WORKERFS', { packages: [image] }, '/backbone');
+    await webR.evalRVoid(`resy_page_backbone("/backbone")`);
+    return '/backbone/EuroSL.rds';
   });
 }
+// The backbone the newest shipped systems use, for a new system in the Maker.
+export const backboneInfo = () => manifest.then((info) => info.backbone ?? null);
 
 export async function prepareSites(webR, path, options) {
   const cached = await webR.evalRBoolean(`resy_page_sites_cached(${rString(path)}, ${options})`);
@@ -176,6 +181,34 @@ export function setFile(input, file) {
   const dt = new DataTransfer();
   dt.items.add(file);
   input.files = dt.files;
+}
+
+// File fields that take a file dragged onto them or onto their label. A file
+// dropped beside such a field would be opened or saved by the browser; it is
+// ignored instead.
+const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+export function acceptDrops(inputs) {
+  for (const type of ['dragover', 'drop']) {
+    window.addEventListener(type, (e) => { if (hasFiles(e)) e.preventDefault(); });
+  }
+  for (const input of inputs) {
+    const zone = input.closest('label') ?? input;
+    zone.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      zone.classList.add('drop-file');
+    });
+    zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('drop-file'); });
+    zone.addEventListener('drop', (e) => {
+      zone.classList.remove('drop-file');
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      e.preventDefault();
+      setFile(input, file);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
 }
 
 export function saveBlob(blob, name) {

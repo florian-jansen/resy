@@ -69,10 +69,9 @@ the ESy <code>.txt</code> or <code>.json</code> format can be added.</p>
 <ol><li><p>Pick an expert system: <code><a href="resy_available_classifications.html">resy_available_classifications()</a></code> lists the
 shipped ones, <code><a href="resy_add_classification.html">resy_add_classification()</a></code> stores your own, and
 <code><a href="resy_load_expert.html">resy_load_expert()</a></code> loads one.</p></li>
-<li><p>Prepare the plot data: <code><a href="resy_check_taxonomy.html">resy_check_taxonomy()</a></code> checks species names
-against the expert system, <code><a href="resy_resolve_taxa.html">resy_resolve_taxa()</a></code> harmonises names from
-other taxonomic backbones, and <code><a href="resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> adds the header
-columns EUNIS-ESy needs.</p></li>
+<li><p>Prepare the plot data: <code><a href="resy_check_taxonomy.html">resy_check_taxonomy()</a></code> matches the species
+names to the taxonomic backbone of the expert system (<code><a href="resy_backbone.html">resy_backbone()</a></code>),
+and <code><a href="resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> adds the header columns EUNIS-ESy needs.</p></li>
 <li><p>Classify with <code><a href="resy_classify.html">resy_classify()</a></code>.</p></li>
 <li><p>Inspect the result: <code><a href="resy_candidates.html">resy_candidates()</a></code> lists the candidate types per
 plot, <code><a href="resy_eval_plot.html">resy_eval_plot()</a></code> shows why a plot matched, and <code><a href="resy_expert_tree.html">resy_expert_tree()</a></code> shows the type hierarchy.</p></li>
@@ -103,19 +102,36 @@ distribution maps of European habitats. <em>Applied Vegetation Science</em> 23,
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="resy_available_classifications.html">resy_available_classifications</a></span><span class="op">(</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scheme"</span>, <span class="st">"version"</span><span class="op">)</span><span class="op">]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          scheme    version</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Apennine-test 2026-06-27</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         EUNIS 2020-06-08</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3         EUNIS 2021-06-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4         EUNIS 2025-10-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          scheme           version</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Apennine-test        2026-06-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Apennine-test 2026-06-27-EuroSL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Apennine-test        2026-11-25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         EUNIS        2020-06-08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         EUNIS        2021-06-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6         EUNIS        2025-10-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7         EUNIS 2025-10-03-EuroSL</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">parsed</span> <span class="op">&lt;-</span> <span class="fu"><a href="resy_load_expert.html">resy_load_expert</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"Apennine-test"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">parsed</span><span class="op">$</span><span class="va">vegtype.formula.names</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "F     Forest"                              </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "FB    Beech-fir montane forest"            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3] "N     Non-forest"                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "NG    Nardus acidic grassland"             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5] "NS    Sub-Mediterranean scrub and woodland"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "F     Forest"                              </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2] "W     Wetland and water"                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3] "N     Non-forest"                          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "FB    Beech-fir montane forest"            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "FF    Beech and fir forest"                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "FC    Chestnut forest"                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "FQ    Thermophilous deciduous forest"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8] "FI    Holm oak forest"                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "FR    Riparian forest"                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "NG    Nardus acidic grassland"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11] "NS    Sub-Mediterranean scrub and woodland"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [12] "NA    Ampelodesmos grassland"              </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "NB    Dry grassland"                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [14] "NT    Mediterranean annual grassland"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [15] "NH    Heath and maquis"                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "ND    Coastal dunes"                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "WA    Open water"                          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [18] "WM    Marsh and tall herb vegetation"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "WS    Saltmarsh"                           </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

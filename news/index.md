@@ -7,11 +7,13 @@
 - Several functions were renamed
 - RDS expert-system files are no longer supported
 - Some functions are now internal
+- The synonym layer and `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()` are removed
 
 ### Major changes
 
-- Adding species-name matching across six taxonomic backbones, including
-  fuzzy matching for misspellings
+- Species-name matching along the taxonomic backbone of an expert system
+  (EuroSL), including fuzzy matching for misspellings
 - Support for selecting and comparing versioned EUNIS expert systems
 - Richer explanations of classifications
 - The browser tools now include an expert-system editor for building,
@@ -21,6 +23,89 @@
 - Update of the homepage
 
 ## RESY 0.3
+
+### Groups of groups, backbones and the App
+
+- A member of a Section 2 group may name another group with its prefix
+  (`"### Wet-meadows"`); RESY reads such a group as the species of the
+  groups it names, recursively.
+  [`resy_validate_esy()`](https://florian-jansen.github.io/resy/reference/resy_validate_esy.md)
+  reports references to undefined groups and groups that contain
+  themselves. The RESY Maker shows the groups a group names apart from
+  its species, adds them from a list and follows renamed, retyped and
+  deleted groups.
+- The webR bundle carries the whole of each backbone the shipped systems
+  use, not only EuroSL.
+- App and Maker take a file dropped onto a file field or its label; a
+  file dropped beside it is no longer opened or saved by the browser.
+- Backbones with numeric taxon IDs (GermanSL) resolved names to wrong
+  concepts and ranks, because IDs were looked up by position; IDs are
+  now read as text.
+
+### Taxonomic backbone instead of Section 1 name matching
+
+- Section 1 of an expert system can now declare a taxonomic backbone
+  instead of listing species aggregations (`.txt`:
+  `SECTION 1: Taxonomic backbone` followed by
+  `EuroSL https://eurosl.infinitenature.org <version>`; `.json`: a
+  `backbone` object in place of `synonyms`). Plot taxa are resolved to
+  the backbone’s taxon concepts and count for an expert taxon if the
+  backbone places them at or below it. The resolved names of an expert
+  system are kept for the session, so classifying data in parts matches
+  each name once.
+- RESY matches the names itself, in R and in the App alike: as written,
+  without author citation, aggregates (`agg.`, `aggr.`, `s. l.`,
+  `sens. lat.`) only to aggregates, and spelling variants with the logit
+  model fitted on misspelled names of the European Vegetation Archive
+  (accepted at p \>= 0.9; below, the closest name is reported as
+  `fuzzy unconfirmed`); a genus the backbone has is kept as written.
+  `auct.` is never matched, `cf.`/`aff.`/`?` are ignored, `(cult.)`
+  names count only as written, and an expert autonym is never widened by
+  a spelling match.
+- Names written as alternatives (`Betula pendula/pubescens`,
+  `Festuca ovina/F. rupicola`) count for the lowest backbone taxon that
+  holds all of them; when that is the genus or higher, the name is
+  reported as `coarse rank`.
+- `resy_classify(fuzzy_context = TRUE)` lets the spelling model use the
+  other records of the data: how often each candidate occurs, and how
+  well it fits the other species of the plots where the misspelled name
+  occurs.
+- The whole EuroSL release 2026-11-24 ships with RESY
+  (`inst/extdata/backbone/`, 1.6 MB, `data-raw/build_backbone.R`).
+  [`resy_download_backbone()`](https://florian-jansen.github.io/resy/reference/resy_download_backbone.md)
+  downloads a newer release into the user data directory, where RESY
+  finds it; `options(resy.backbone = <path>)` names a list elsewhere
+  (CSV, or SQLite with RSQLite). The vegdata package is no longer used.
+- RESY App and Maker load the whole of EuroSL on demand, prepared when
+  the bundle is built with its lookups, its spelling index and the names
+  of the shipped systems resolved; in R, a backbone read from file is
+  cached the same way, so later sessions skip these steps. The App lists
+  the potentially important names that count for no taxon. The shipped
+  systems are parsed when the bundle is built. In the Maker, new systems
+  use EuroSL; the species tab of a system with a backbone shows how
+  EuroSL reads its names and renames synonyms in the groups to accepted
+  names; a system with a species list can switch to EuroSL, and its name
+  suggestions come from EuroSL.
+- Vignettes:
+  [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)
+  is rewritten for the backbone;
+  [`vignette("RESY")`](https://florian-jansen.github.io/resy/articles/RESY.md)
+  and
+  [`vignette("EUNIS")`](https://florian-jansen.github.io/resy/articles/EUNIS.md)
+  check names with
+  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+  and classify the names as given.
+
+### Removed
+
+- The synonym layer (`esy_synonym_layer.csv.xz`) and the functions that
+  used it: `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()`, together with
+  `resy_classify(resolve_taxa, synonyms)` and
+  `resy_harmonize_eunis(run_taxonomy, species_data, parsed)`. Check
+  names with
+  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+  or read `taxon_resolution` of the result.
 
 ### Breaking changes — function renames
 
@@ -76,33 +161,27 @@
   [`?RESY`](https://florian-jansen.github.io/resy/reference/RESY-package.md)
   with an overview of the workflow.
 - Taxonomy crosswalk for plot data named under a general backbone:
-  [`resy_read_synonyms()`](https://florian-jansen.github.io/resy/reference/resy_read_synonyms.md)
-  returns the synonym table of an expert system or reads your own
-  crosswalk,
-  [`resy_canonical_species()`](https://florian-jansen.github.io/resy/reference/resy_canonical_species.md)
-  returns the canonical ESy names, and
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  maps a name column to them. A name that resolves to nothing stays `NA`
-  and is flagged.
-- [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  matches misspelled names (`fuzzy = TRUE`, the default). A name that
-  matches no reference name exactly, as a synonym or without authors is
-  compared in spelling with the reference names, allowing for typos,
-  Latin gender endings, Greek and Latin spelling variants, a misspelled
-  genus, a missing or different infraspecific rank word, a missing
-  hybrid sign and autonyms. A model fitted on misspelled names of the
-  European Vegetation Archive gives the closest name a probability,
-  which is reported in `fuzzy_p`; the name is accepted (`"fuzzy"`) at
-  0.9 or more and otherwise shown in `possible`. On 10,354 archive names
-  the exact steps leave unresolved, fitted and scored in two halves, it
-  accepted 6,605 correct and 197 wrong names against the EUNIS expert
-  system. `context = TRUE` also uses the other records of the data:
-  6,831 correct and 133 wrong. `resy_classify(resolve_taxa = TRUE)` runs
-  the resolution before classifying; the default `FALSE` classifies the
-  names as given. See
+  `resy_read_synonyms()` returns the synonym table of an expert system
+  or reads your own crosswalk, `resy_canonical_species()` returns the
+  canonical ESy names, and `resy_resolve_taxa()` maps a name column to
+  them. A name that resolves to nothing stays `NA` and is flagged.
+- `resy_resolve_taxa()` matches misspelled names (`fuzzy = TRUE`, the
+  default). A name that matches no reference name exactly, as a synonym
+  or without authors is compared in spelling with the reference names,
+  allowing for typos, Latin gender endings, Greek and Latin spelling
+  variants, a misspelled genus, a missing or different infraspecific
+  rank word, a missing hybrid sign and autonyms. A model fitted on
+  misspelled names of the European Vegetation Archive gives the closest
+  name a probability, which is reported in `fuzzy_p`; the name is
+  accepted (`"fuzzy"`) at 0.9 or more and otherwise shown in `possible`.
+  On 10,354 archive names the exact steps leave unresolved, fitted and
+  scored in two halves, it accepted 6,605 correct and 197 wrong names
+  against the EUNIS expert system. `context = TRUE` also uses the other
+  records of the data: 6,831 correct and 133 wrong.
+  `resy_classify(resolve_taxa = TRUE)` runs the resolution before
+  classifying; the default `FALSE` classifies the names as given. See
   [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md).
-- [`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md)
-  removes author citations from taxon names.
+- `resy_clean_names()` removes author citations from taxon names.
 - All three published EUNIS-ESy releases ship with the package as their
   original `.txt` files, xz-compressed (`expert.txt.xz`: 160, 168 and
   640 KB for 2020-06-08, 2021-06-01 and 2025-10-03; the content has the
@@ -274,36 +353,31 @@
 - The synonyms come from six taxonomic backbones (Euro+Med, WFO, GBIF,
   COL, ITIS, NCBI), collected once by `data-raw/build_synonyms.R` into a
   layer that serves every expert system and release.
-  [`resy_read_synonyms()`](https://florian-jansen.github.io/resy/reference/resy_read_synonyms.md),
-  [`resy_canonical_species()`](https://florian-jansen.github.io/resy/reference/resy_canonical_species.md)
-  and
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  take an `expert` (by default the newest EUNIS release) and fit the
-  layer to its species names, so each release gets its own synonym
-  table; `resy_classify(resolve_taxa = TRUE)` uses the expert system it
-  classifies with. A synonym that points to two names the expert system
-  evaluates differently, counting the members of its aggregates, is
-  resolved by Euro+Med or stays unresolved. For EUNIS 2025-10-03 the
-  table has 67,018 synonym pairs. The build date and the release of each
-  backbone are in `inst/extdata/esy_synonym_layer_build.csv` and
+  `resy_read_synonyms()`, `resy_canonical_species()` and
+  `resy_resolve_taxa()` take an `expert` (by default the newest EUNIS
+  release) and fit the layer to its species names, so each release gets
+  its own synonym table; `resy_classify(resolve_taxa = TRUE)` uses the
+  expert system it classifies with. A synonym that points to two names
+  the expert system evaluates differently, counting the members of its
+  aggregates, is resolved by Euro+Med or stays unresolved. For EUNIS
+  2025-10-03 the table has 67,018 synonym pairs. The build date and the
+  release of each backbone are in
+  `inst/extdata/esy_synonym_layer_build.csv` and
   `esy_synonym_layer_backbones.csv`. An `accepted_in` column names the
   backbones that list the synonym as an accepted name under the same
   author as the supporting synonym rows.
 - The canonical names of an expert system are the names its classifier
   evaluates: the aggregates of Section 1, and the species that a species
   group or a membership condition names and that no aggregate includes.
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  leaves every species name the expert system uses untouched, including
-  the names of species groups and conditions.
-- [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  matches a name a second time with its author citation removed
-  ([`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md))
-  when it does not match as given. These matches are labelled
-  `"cleaned_exact"` and `"cleaned_synonym"` in `taxon_confidence`.
+  `resy_resolve_taxa()` leaves every species name the expert system uses
+  untouched, including the names of species groups and conditions.
+- `resy_resolve_taxa()` matches a name a second time with its author
+  citation removed (`resy_clean_names()`) when it does not match as
+  given. These matches are labelled `"cleaned_exact"` and
+  `"cleaned_synonym"` in `taxon_confidence`.
 - [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-  and
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  both return a `resy_taxa` data frame with a logical `matched` column.
+  and `resy_resolve_taxa()` both return a `resy_taxa` data frame with a
+  logical `matched` column.
   [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
   names its columns `scientificName` (as submitted), `TaxonName`
   (canonical) and `matched`. Printing a `resy_taxa` table describes its
@@ -313,9 +387,7 @@
   and the unmatched names grouped into genus only, below species level
   and species. `resy_summarize_taxa()` is removed; use
   [`summary()`](https://rspatial.github.io/terra/reference/summary.html)
-  on the result of
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md).
-  With `resolve_taxa = TRUE`,
+  on the result of `resy_resolve_taxa()`. With `resolve_taxa = TRUE`,
   [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
   stores that summary as `taxon_resolution`.
 - `resy_candidates(wide = TRUE)` returns one row per plot: `plot_id`,
@@ -339,9 +411,7 @@
   `Altitude (m)`, which is also read from a column `Altitude`.
   `species_col` in
   [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
-  and
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  and `col` in
+  and `resy_resolve_taxa()` and `col` in
   [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
   default to `NULL`, which uses `TaxonName`, then `scientificName`.
 

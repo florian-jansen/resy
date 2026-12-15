@@ -82,9 +82,23 @@ reported by
 ``` r
 expert <- resy_load_expert(scheme = "Apennine-test")
 expert$vegtype.formula.names
-#> [1] "F     Forest"                              
-#> [2] "FB    Beech-fir montane forest"            
-#> [3] "N     Non-forest"                          
-#> [4] "NG    Nardus acidic grassland"             
-#> [5] "NS    Sub-Mediterranean scrub and woodland"
+#>  [1] "F     Forest"                              
+#>  [2] "W     Wetland and water"                   
+#>  [3] "N     Non-forest"                          
+#>  [4] "FB    Beech-fir montane forest"            
+#>  [5] "FF    Beech and fir forest"                
+#>  [6] "FC    Chestnut forest"                     
+#>  [7] "FQ    Thermophilous deciduous forest"      
+#>  [8] "FI    Holm oak forest"                     
+#>  [9] "FR    Riparian forest"                     
+#> [10] "NG    Nardus acidic grassland"             
+#> [11] "NS    Sub-Mediterranean scrub and woodland"
+#> [12] "NA    Ampelodesmos grassland"              
+#> [13] "NB    Dry grassland"                       
+#> [14] "NT    Mediterranean annual grassland"      
+#> [15] "NH    Heath and maquis"                    
+#> [16] "ND    Coastal dunes"                       
+#> [17] "WA    Open water"                          
+#> [18] "WM    Marsh and tall herb vegetation"      
+#> [19] "WS    Saltmarsh"                           
 ```

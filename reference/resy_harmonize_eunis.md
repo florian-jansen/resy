@@ -2,9 +2,8 @@
 
 **\[experimental\]** Prepares vegetation plot header data for EUNIS
 habitat classification. Converts coordinates to EPSG:25832 (ETRS89 / UTM
-zone 32N), assigns WWF ecoregions and country identifiers, optionally
-computes coast/dune flags, and optionally checks and harmonizes species
-taxonomy.
+zone 32N), assigns WWF ecoregions and country identifiers, and
+optionally computes coast/dune flags.
 
 Use
 [`resy_check_eunis()`](https://florian-jansen.github.io/resy/reference/resy_check_eunis.md)
@@ -17,9 +16,6 @@ running this function.
 resy_harmonize_eunis(
   data,
   source_crs = NULL,
-  run_taxonomy = FALSE,
-  species_data = NULL,
-  parsed = NULL,
   run_coast_dunes = FALSE,
   coast_buffer = 5000,
   verbose = interactive()
@@ -47,23 +43,6 @@ resy_harmonize_eunis(
   package `sf` is required for `sf` input and CRS codes other than 4326,
   4258 and 25832.
 
-- run_taxonomy:
-
-  Logical; if `TRUE`, runs
-  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-  on `species_data`.
-
-- species_data:
-
-  A data frame with a column `scientificName`. Required when
-  `run_taxonomy = TRUE`.
-
-- parsed:
-
-  A `resy_parsed_expert` object from
-  [`resy_load_expert()`](https://florian-jansen.github.io/resy/reference/resy_load_expert.md).
-  Required when `run_taxonomy = TRUE`.
-
 - run_coast_dunes:
 
   Logical; if `TRUE`, assigns `Coast_EEA` and `Dunes_Bohn` flags via
@@ -89,11 +68,8 @@ A named list:
   and `Latitude` added, and the same values as `DEG_LON` and `DEG_LAT`,
   the header fields EUNIS-ESy reads.
 
-- `species_checked`:
-
-  Output from
-  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-  when `run_taxonomy = TRUE`, otherwise `NULL`.
+Species names are checked with
+[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md).
 
 ## See also
 

@@ -99,7 +99,7 @@ species <- read.csv(
   system.file("extdata", "data_example_species.csv", package = "RESY")
 )
 header <- unique(species["PlotObservationID"])
-res <- resy_classify(species, header, scheme = "Apennine-test")
+res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-06-27")
 #> Step 5.1  Number of conditions with number of species of a group: 0
 #> Step 5.2  Number of conditions with minimum number of species: 0
 #> Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: 0
@@ -114,8 +114,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test")
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-09 15:26:24.015702
-#> classification from here on 2026-12-09 15:26:24.016177
+#> adapt conditions 2026-12-15 16:11:17.39616
+#> classification from here on 2026-12-15 16:11:17.419422
 
 resy_compare_types(res, "NG", "NS")
 #> A  NG Nardus acidic grassland

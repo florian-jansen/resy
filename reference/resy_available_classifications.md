@@ -39,19 +39,28 @@ structure:
 ``` r
 # List all available classifications and their paths
 resy_available_classifications()
-#>          scheme    version
-#> 1 Apennine-test 2026-06-27
-#> 2         EUNIS 2020-06-08
-#> 3         EUNIS 2021-06-01
-#> 4         EUNIS 2025-10-03
-#>                                                                                                                                                          expert_json
-#> 1 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/Apennine-test/2026-06-27/expert.json
-#> 2                                                                                                                                                               <NA>
-#> 3                                                                                                                                                               <NA>
-#> 4                                                                                                                                                               <NA>
-#>                                                                                                                                                     expert_txt
-#> 1                                                                                                                                                         <NA>
-#> 2 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2020-06-08/expert.txt.xz
-#> 3 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2021-06-01/expert.txt.xz
-#> 4 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2025-10-03/expert.txt.xz
+#>          scheme           version
+#> 1 Apennine-test        2026-06-27
+#> 2 Apennine-test 2026-06-27-EuroSL
+#> 3 Apennine-test        2026-11-25
+#> 4         EUNIS        2020-06-08
+#> 5         EUNIS        2021-06-01
+#> 6         EUNIS        2025-10-03
+#> 7         EUNIS 2025-10-03-EuroSL
+#>                                                                                                                                                                 expert_json
+#> 1        /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/Apennine-test/2026-06-27/expert.json
+#> 2 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/Apennine-test/2026-06-27-EuroSL/expert.json
+#> 3        /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/Apennine-test/2026-11-25/expert.json
+#> 4                                                                                                                                                                      <NA>
+#> 5                                                                                                                                                                      <NA>
+#> 6                                                                                                                                                                      <NA>
+#> 7                                                                                                                                                                      <NA>
+#>                                                                                                                                                            expert_txt
+#> 1                                                                                                                                                                <NA>
+#> 2                                                                                                                                                                <NA>
+#> 3                                                                                                                                                                <NA>
+#> 4        /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2020-06-08/expert.txt.xz
+#> 5        /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2021-06-01/expert.txt.xz
+#> 6        /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2025-10-03/expert.txt.xz
+#> 7 /home/runner/.cache/R/renv/library/resy-ae7cf081/linux-ubuntu-resolute/R-4.6/x86_64-pc-linux-gnu/RESY/extdata/classifications/EUNIS/2025-10-03-EuroSL/expert.txt.xz
 ```

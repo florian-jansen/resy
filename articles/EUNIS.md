@@ -9,12 +9,14 @@ website](https://www.eea.europa.eu/en/datahub/datahubitem-view/123d0c9a-a6fa-4f2
 
 First,
 [`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
-prepares the plot data. It adds geographic information such as country,
+prepares the site data. It adds geographic information such as country,
 ecoregion and coastal position, and checks and adjusts the coordinate
-format and species names to meet the expert system’s requirements. Then,
+format. Then,
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
 assigns the relevés to habitat types using their species composition and
-site data.
+site data. The species names are matched to the taxonomic backbone of
+the expert system, [EuroSL](https://eurosl.infinitenature.org), on the
+way.
 
 ## Example
 
@@ -29,6 +31,9 @@ library(ggplot2)
 library(sf)
 library(RESY)
 ```
+
+RESY ships the EuroSL release the EUNIS expert system declares;
+`resy_download_backbone("EuroSL")` downloads a newer one.
 
 ### Load the example data
 
@@ -60,16 +65,8 @@ data_species
 #> # ℹ 3,570 more rows
 ```
 
-[`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md)
-removes the author names from the species names and keeps rank markers
-such as `subsp.` and `var.`:
-
-``` r
-
-data_species$scientificName <- resy_clean_names(
-  data_species$scientificName
-  )
-```
+The species names carry author citations; they can stay, the names are
+matched to EuroSL as they are.
 
 Second, load the header table:
 
@@ -115,27 +112,34 @@ dots are the locations of the vegetation relevés. Some are on islands.
 ### Load the expert system
 
 [`resy_load_expert()`](https://florian-jansen.github.io/resy/reference/resy_load_expert.md)
-reads the EUNIS expert system.
-[`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
-uses it to check the species names.
+reads the EUNIS expert system. Without `version`, it reads the newest
+version, `2025-10-03-EuroSL`: the EUNIS-ESy release of 2025-10-03 with
+EuroSL as its taxonomic backbone. The published release itself is
+`version = "2025-10-03"`.
 
 ``` r
 
 parsed_expert_file <- resy_load_expert(scheme = "EUNIS")
+parsed_expert_file$backbone
+#> $name
+#> [1] "EuroSL"
+#> 
+#> $url
+#> [1] "https://eurosl.infinitenature.org"
+#> 
+#> $version
+#> [1] "2026-11-24"
 ```
 
 ### Apply `resy_harmonize_eunis()`
 
 [`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
-prepares the header table and the species table:
+prepares the header table:
 
 ``` r
 
 outcome <- resy_harmonize_eunis(
    data = data_sites,
-   run_taxonomy = TRUE,
-   species_data = data_species,
-   parsed = parsed_expert_file,
    run_coast_dunes = TRUE,
    coast_buffer = 5000
    )
@@ -219,88 +223,83 @@ Here is the updated map with the ecoregions in different colors:
 
 ![](EUNIS_files/figure-html/map-2-1.png)
 
-### Checked species names
+### Check species names
 
-`outcome$species_checked` has one row per species name: the name in the
-data (`scientificName`), the name the expert system uses (`TaxonName`)
-and whether it matched (`matched`):
+[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+matches the species names to EuroSL and shows, for each name, the EUNIS
+taxon it counts for (`TaxonName`). A species counts for an expert taxon
+when EuroSL places it at or below that taxon, for example a subspecies
+under its species or a species under its aggregate:
 
 ``` r
 
-outcome$species_checked
-#> <resy_taxa> 1006 name(s) from column `scientificName` checked against 21844 species names of the expert system
+checked <- resy_check_taxonomy(data_species, parsed_expert_file)
+checked
+#> <resy_taxa> 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24
 #>   scientificName  Name as submitted
-#>   TaxonName       Canonical name used by resy_classify(); NA when unmatched
-#>   matched         TRUE if found among the species names of the expert system
-#> 959 matched (95.3%), 47 unmatched; summary() lists them
+#>   TaxonName       Expert taxon it counts as; NA if none
+#>   matched         FALSE if the name could not be matched in a usable way
+#>   status          matched, not_used (not in the expert system) or why not matched
+#>   importance      For names not matched: potentially important or probably unimportant
+#>   (3 other column(s) not shown: backbone_name, match, reason)
+#> 970 matched (96.1%), 39 unmatched; summary() lists them
 #> 
-#>                              scientificName                   TaxonName matched
-#> 1                      Dryopteris filix-mas  Dryopteris filix-mas aggr.    TRUE
-#> 2                  Cephalanthera longifolia    Cephalanthera longifolia    TRUE
-#> 3                       Prenanthes purpurea         Prenanthes purpurea    TRUE
-#> 4                          Anemone nemorosa            Anemone nemorosa    TRUE
-#> 5  Epipactis helleborine subsp. helleborine Epipactis helleborine aggr.    TRUE
-#> 6         Sorbus aucuparia subsp. aucuparia            Sorbus aucuparia    TRUE
-#> 7                           Fagus sylvatica             Fagus sylvatica    TRUE
-#> 8                              Rubus hirtus      Rubus fruticosus aggr.    TRUE
-#> 9                                Abies alba                  Abies alba    TRUE
-#> 10                        Oxalis acetosella           Oxalis acetosella    TRUE
-#> # ... 996 more row(s)
+#>                                          scientificName
+#> 1                      Dryopteris filix-mas (L.) Schott
+#> 2                 Cephalanthera longifolia (L.) Fritsch
+#> 3                                Prenanthes purpurea L.
+#> 4                                   Anemone nemorosa L.
+#> 5  Epipactis helleborine (L.) Crantz subsp. helleborine
+#> 6                  Sorbus aucuparia L. subsp. aucuparia
+#> 7                                    Fagus sylvatica L.
+#> 8                           Rubus hirtus Waldst. & Kit.
+#> 9                                      Abies alba Mill.
+#> 10                                 Oxalis acetosella L.
+#>                     TaxonName matched  status importance
+#> 1   Dryopteris filix-mas agg.    TRUE matched       <NA>
+#> 2    Cephalanthera longifolia    TRUE matched       <NA>
+#> 3         Prenanthes purpurea    TRUE matched       <NA>
+#> 4            Anemone nemorosa    TRUE matched       <NA>
+#> 5  Epipactis helleborine agg.    TRUE matched       <NA>
+#> 6            Sorbus aucuparia    TRUE matched       <NA>
+#> 7             Fagus sylvatica    TRUE matched       <NA>
+#> 8           Rubus sect. Rubus    TRUE matched       <NA>
+#> 9                  Abies alba    TRUE matched       <NA>
+#> 10          Oxalis acetosella    TRUE matched       <NA>
+#> # ... 999 more row(s)
 ```
+
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+lists the names that cannot be used, split into potentially important
+and probably unimportant ones (see
+[`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)):
 
 ``` r
 
-summary(outcome$species_checked)
-#> 1006 names checked: 959 matched (95.3%), 47 not matched (4.7%).
+summary(checked)
+#> 1009 names checked: 970 matched (96.1%), 39 not matched (3.9%).
 #> 
-#> Not matched:
-#>   genus only (25): Allium, Anthoxanthum, Asparagus, Carex, Cirsium, Crocus,
-#>     Cuscuta, Dianthus, Festuca, Galium, Hieracium, Linaria, Medicago, Odontites,
-#>     Orchis, Potentilla, Ranunculus, Rosa, Rubus, Taraxacum, Tragopogon,
-#>     Trifolium, Usnea, Vicia, Viola
-#>   below species level (6): Artemisia caerulescens var. palmata,
-#>     Cerastium arvense var. etruscum, Festuca arundinacea subsp. arundinacea,
-#>     Juniperus communis subsp. saxatilis, Melica minuta var. arrecta,
-#>     Tanacetum corymbosum var. tenuifolium
-#>   species (16): Cardamine chelidonia, Cardamine monteluccii,
-#>     Centaurea triumfetti, Crocus neglectus, Festuca riccerii,
-#>     Flavoparmelia caperata, Narcissus poëticus, Odontites rubra,
-#>     Ononis variegata, Oreojuncus trifidus, Phyteuma italicum,
-#>     Scleropodium tourretti, Silene pichiana, Stipellula capensis,
-#>     Taraxacum erythrosperma, Viola ferrarinii
-```
-
-### Finalize species data
-
-[`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
-needs the checked names together with the cover of each species, so the
-species table is joined to the checked names:
-
-``` r
-
-outcome_species <- data_species |>
-  left_join(outcome$species_checked, by = "scientificName") |>
-  select(PlotObservationID, TaxonName, Cover_Perc)
-outcome_species |>
-  filter(PlotObservationID == "AE28") |>
-  arrange(desc(Cover_Perc), TaxonName)
-#> # A tibble: 14 × 3
-#>    PlotObservationID TaxonName                 Cover_Perc
-#>    <chr>             <chr>                          <dbl>
-#>  1 AE28              Mentha requienii                87.5
-#>  2 AE28              Vulpia myuros                   15  
-#>  3 AE28              Cicendia filiformis              3  
-#>  4 AE28              Polypogon maritimus              3  
-#>  5 AE28              Radiola linoides                 3  
-#>  6 AE28              Vincetoxicum hirundinaria        3  
-#>  7 AE28              Vulpia ciliata                   3  
-#>  8 AE28              Anisantha madritensis            0.5
-#>  9 AE28              Lotus subbiflorus                0.5
-#> 10 AE28              Plantago coronopus aggr.         0.5
-#> 11 AE28              Pohlia elongata                  0.5
-#> 12 AE28              Sagina apetala                   0.5
-#> 13 AE28              Sagina subulata                  0.5
-#> 14 AE28              Trifolium micranthum             0.5
+#> Potentially important (16):
+#>   broader than expert taxon (1): Salix cinerea L.
+#>   expert taxon not in backbone (4): Bupleurum baldense Turra,
+#>     Centaurea triumfetti All., Centaurea triumfettii All.,
+#>     Polygala nicaeensis Risso ex W.D.J.Koch
+#>   fuzzy unconfirmed (3): Hieracium sylvaticum (L.) L., Narcissus poëticus L.,
+#>     Populus canescens (Aiton) Sm.
+#>   level unclear (1): Alchemilla saxatilis (group)
+#>   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.
+#>   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,
+#>     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,
+#>     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,
+#>     Taraxacum erythrosperma (group),
+#>     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori
+#> 
+#> Probably unimportant (23):
+#>   coarse rank (23): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,
+#>     Cirsium sp., Crocus sp., Cuscuta sp., Dianthus sp., Festuca sp., Galium sp.,
+#>     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,
+#>     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,
+#>     Trifolium sp., Vicia sp., Viola sp.
 ```
 
 ## Classify relevés
@@ -312,14 +311,15 @@ header table (`header`):
 ``` r
 
 res <- resy_classify(
-  obs = outcome_species,
+  obs = data_species,
   header = outcome$sites,
-  scheme = "EUNIS"
+  expert = parsed_expert_file
   )
 #> Warning: `header` is missing columns used by the expert system: Dataset,
 #> Altitude (m). Rules using these columns are evaluated with a value of 0.
 #> Warning: Header columns used by the expert system have missing values: Ecoreg
 #> (23 plots). Conditions on them are evaluated as if the value were 0.
+#> 39 plot taxon name(s) not matched to the backbone in a way the expert system can use: 16 potentially important, 23 probably unimportant. See `taxon_resolution` of the result or resy_check_taxonomy().
 #> Step 5.1  Number of conditions with number of species of a group: 15
 #> Step 5.2  Number of conditions with minimum number of species: 127
 #> Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: 140
@@ -334,14 +334,16 @@ res <- resy_classify(
 #> Step 5.9  Number of T$ NON conditions: 140
 #> Step 5.10  Header conditions with numeric values: 4
 #>   Header conditions with character values: 4
-#> adapt conditions 2026-12-09 15:26:45.475267
-#> classification from here on 2026-12-09 15:26:45.499313
+#> adapt conditions 2026-12-15 16:11:54.526424
+#> classification from here on 2026-12-15 16:11:54.592434
 ```
 
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
 warns about the site data that is missing: the header has no
 `Altitude (m)` and no `Dataset` column (one EUNIS rule excludes the
-Swedish National Forest Inventory), and 23 plots have no ecoregion.
+Swedish National Forest Inventory), and 23 plots have no ecoregion. Its
+message on the species names repeats the check above; the same table is
+in `res$taxon_resolution`.
 
 ## Inspect results
 
@@ -362,11 +364,11 @@ cand
 #>   4:    AN57      T        3             3
 #>   5:    BE71      T        3             3
 #>  ---                                      
-#> 311:    ZS46      R        1             1
-#> 312:    ZX20    T32        4             4
-#> 313:    ZX20      T        3             3
-#> 314:    ZX92    T17        4             4
-#> 315:    ZX92      T        3             3
+#> 309:    ZS46      R        1             1
+#> 310:    ZX20    T32        4             4
+#> 311:    ZX20      T        3             3
+#> 312:    ZX92    T17        4             4
+#> 313:    ZX92      T        3             3
 ```
 
 `wide = TRUE` gives one row per plot: the type it is classified as, then
@@ -419,19 +421,19 @@ resy_eval_plot(res, p = "AM30") # p = PlotObservationID
 #> Classified as T17 (Fagus forest on non-acid soils), the type with the highest priority.
 #> 
 #> Plot AM30: 12 species
-#>  species                    cover
-#>  Fagus sylvatica            87.5 
-#>  Prenanthes purpurea         3.0 
-#>  Abies alba                  0.5 
-#>  Acer pseudoplatanus         0.5 
-#>  Athyrium filix-femina       0.5 
-#>  Dryopteris filix-mas aggr.  0.5 
-#>  Hieracium murorum           0.5 
-#>  Solidago virgaurea          0.5 
-#>  Sorbus aucuparia            0.5 
-#>  Veronica urticifolia        0.5 
-#>  Cicerbita muralis           0.1 
-#>  Luzula nivea                0.1 
+#>  species                         cover
+#>  Fagus sylvatica                 87.5 
+#>  Prenanthes purpurea              3.0 
+#>  Abies alba                       0.5 
+#>  Acer pseudoplatanus              0.5 
+#>  Athyrium filix-femina (L.) Roth  0.5 
+#>  Dryopteris filix-mas agg.        0.5 
+#>  Hieracium murorum                0.5 
+#>  Solidago virgaurea               0.5 
+#>  Sorbus aucuparia                 0.5 
+#>  Veronica urticifolia             0.5 
+#>  Cicerbita muralis                0.1 
+#>  Luzula nivea                     0.1 
 #> 
 #> T17 has no lower levels.
 #> 
@@ -464,9 +466,9 @@ resy_eval_plot(res, p = "AM30") # p = PlotObservationID
 #>       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)
 #>                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5
 #>       [4] not met  number of species of Acidophilous-forest-species is 2, needs more than the number of species of Eutrophic-deciduous-forest-species (3)
-#>                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
+#>                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
 #>       [5] not met  total cover of Eutrophic-deciduous-forest-species is 4%, needs more than 25%
-#>                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Veronica urticifolia 0.5
+#>                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Veronica urticifolia 0.5
 #>       [6] not met  Country is Italy, needs Ireland
 #>       [7] not met  Country is Italy, needs United Kingdom
 #>       [8] not met  DEG_LAT is 44.1, needs more than 53
@@ -486,19 +488,19 @@ resy_eval_plot(res, p = "AM30", type = "T17")
 #> Classified as T17 (Fagus forest on non-acid soils), the type with the highest priority.
 #> 
 #> Plot AM30: 12 species
-#>  species                    cover
-#>  Fagus sylvatica            87.5 
-#>  Prenanthes purpurea         3.0 
-#>  Abies alba                  0.5 
-#>  Acer pseudoplatanus         0.5 
-#>  Athyrium filix-femina       0.5 
-#>  Dryopteris filix-mas aggr.  0.5 
-#>  Hieracium murorum           0.5 
-#>  Solidago virgaurea          0.5 
-#>  Sorbus aucuparia            0.5 
-#>  Veronica urticifolia        0.5 
-#>  Cicerbita muralis           0.1 
-#>  Luzula nivea                0.1 
+#>  species                         cover
+#>  Fagus sylvatica                 87.5 
+#>  Prenanthes purpurea              3.0 
+#>  Abies alba                       0.5 
+#>  Acer pseudoplatanus              0.5 
+#>  Athyrium filix-femina (L.) Roth  0.5 
+#>  Dryopteris filix-mas agg.        0.5 
+#>  Hieracium murorum                0.5 
+#>  Solidago virgaurea               0.5 
+#>  Sorbus aucuparia                 0.5 
+#>  Veronica urticifolia             0.5 
+#>  Cicerbita muralis                0.1 
+#>  Luzula nivea                     0.1 
 #> 
 #> T17 has no lower levels.
 #> 
@@ -531,9 +533,9 @@ resy_eval_plot(res, p = "AM30", type = "T17")
 #>       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)
 #>                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5
 #>       [4] not met  number of species of Acidophilous-forest-species is 2, needs more than the number of species of Eutrophic-deciduous-forest-species (3)
-#>                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
+#>                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
 #>       [5] not met  total cover of Eutrophic-deciduous-forest-species is 4%, needs more than 25%
-#>                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Veronica urticifolia 0.5
+#>                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Veronica urticifolia 0.5
 #>       [6] not met  Country is Italy, needs Ireland
 #>       [7] not met  Country is Italy, needs United Kingdom
 #>       [8] not met  DEG_LAT is 44.1, needs more than 53
@@ -553,7 +555,7 @@ resy_eval_plot(res, p = "AM30", type = "T17")
 #>       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)
 #>                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5
 #>       [4] met      number of species of Eutrophic-deciduous-forest-species is 3, needs more than the number of species of Acidophilous-forest-species (2)
-#>                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
+#>                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1
 #>       [5] not met  total cover of Acidophilous-forest-species is 0.6%, needs more than 25%
 #>                    Hieracium murorum 0.5, Luzula nivea 0.1
 #>       [6] not met  Country is Italy, needs Ireland

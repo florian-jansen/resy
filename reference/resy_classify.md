@@ -1,24 +1,23 @@
 # Classify vegetation plots with the expert system
 
 **\[experimental\]** Loads an expert system (by file or by
-scheme/version), aggregates taxa, evaluates the membership conditions,
-and returns plot classifications.
+scheme/version), matches the species of the plots to it, evaluates the
+membership conditions, and returns plot classifications.
 
-The classifier is taxonomy-agnostic: it classifies the species names in
-`obs` as they are given. Names should already match the expert system's
-vocabulary. If your plot data uses names from a general backbone (GBIF,
-WFO, POWO, Euro+Med, a national checklist), harmonise them first as an
-explicit step with
-[resy_resolve_taxa](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-and inspect the result with its
-[`summary()`](https://rdrr.io/r/base/summary.html) before classifying,
-so the taxonomic choices stay visible (see the taxonomy vignette).
-Setting `resolve_taxa = TRUE` runs that resolution inside
-`resy_classify()` as a convenience: names already in the expert system
-pass through untouched, unknown names are looked up in the synonym table
-and then matched by spelling, and names that resolve to nothing keep
-their original value. What was resolved is then reported in the result's
-`taxon_resolution`.
+How species names are matched depends on Section 1 of the expert system:
+
+- An expert system with a taxonomic backbone (the bundled defaults, e.g.
+  EUNIS `2025-10-03-EuroSL` with EuroSL) resolves the plot names to
+  taxon concepts of the backbone (see
+  [`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md)).
+  A plot taxon counts for an expert taxon if the backbone places it at
+  or below that taxon. Names that cannot be used are reported in the
+  result's `taxon_resolution`, split into potentially important and
+  probably unimportant ones (see the taxonomy vignette).
+
+- An expert system with species aggregations in Section 1 (the published
+  EUNIS-ESy releases) classifies the names as they are given, after
+  merging the names each aggregation lists.
 
 ## Usage
 
@@ -32,8 +31,7 @@ resy_classify(
   location = c("user", "package"),
   id_col = NULL,
   species_col = NULL,
-  resolve_taxa = FALSE,
-  synonyms = NULL,
+  fuzzy_context = FALSE,
   mc = max(1L, floor(parallel::detectCores() * 0.75)),
   expert = NULL
 )
@@ -86,23 +84,19 @@ resy_classify(
 - species_col:
 
   Name of the column in `obs` holding the species name. If `NULL`
-  (default), uses `TaxonName`, then Darwin Core `scientificName`.
-  Resolved names are written back to `TaxonName`.
+  (default), uses `TaxonName`, then Darwin Core `scientificName`. The
+  matched names are written to `TaxonName`.
 
-- resolve_taxa:
+- fuzzy_context:
 
-  Logical; if `FALSE` (default) the classifier is taxonomy-agnostic and
-  uses the names in `obs` as given. If `TRUE`, species names are
-  resolved to the expert's vocabulary via
-  [resy_resolve_taxa](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  before classification (see Description).
-
-- synonyms:
-
-  Synonym-table override passed to
-  [resy_resolve_taxa](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  when `resolve_taxa = TRUE`; `NULL` uses the shipped synonym layer
-  anchored on the expert system used for the classification.
+  Logical; for an expert system with a taxonomic backbone, `TRUE` lets
+  the spelling step use the other records of `obs`: how often each
+  candidate name occurs among the records matched without spelling, and
+  how well it fits the other species of the plots where the misspelled
+  name occurs. On misspelled names of the European Vegetation Archive,
+  matched against the species names of an expert system, this added 3%
+  more correct matches and cut the wrong ones by a third. Matching then
+  depends on the rest of the data.
 
 - mc:
 
@@ -118,18 +112,20 @@ resy_classify(
 
 ## Value
 
-An object of class `resy_result`. When `resolve_taxa = TRUE` it also
-carries the [`summary()`](https://rdrr.io/r/base/summary.html) of the
-[resy_resolve_taxa](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-result as `taxon_resolution`; otherwise `taxon_resolution` is `NULL`.
-The expert-system release and, when the bundled synonym layer was used,
-its build are reported by
+An object of class `resy_result`. For an expert system with a taxonomic
+backbone, `taxon_resolution` is the table of plot taxon names matched
+against the backbone (as from
+[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md));
+its [`summary()`](https://rdrr.io/r/base/summary.html) lists the names
+not matched, split into potentially important and probably unimportant
+ones, and `backbone_version` is the version of the backbone used;
+otherwise both are `NULL`. The expert-system release is reported by
 [`resy_provenance()`](https://florian-jansen.github.io/resy/reference/resy_provenance.md).
 
 ## See also
 
-[resy_resolve_taxa](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md),
-[resy_check_taxonomy](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md),
+[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md),
+[`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md),
 [`resy_provenance()`](https://florian-jansen.github.io/resy/reference/resy_provenance.md)
 
 ## Examples
@@ -144,7 +140,7 @@ species <- utils::read.csv(
 # A one-row-per-plot header is required even without geographic conditions.
 header <- as.data.frame(unique(species["PlotObservationID"]))
 
-res <- resy_classify(species, header, scheme = "Apennine-test",
+res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-06-27",
                      species_col = "scientificName")
 #> Step 5.1  Number of conditions with number of species of a group: 0
 #> Step 5.2  Number of conditions with minimum number of species: 0
@@ -160,8 +156,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test",
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-09 15:26:23.736031
-#> classification from here on 2026-12-09 15:26:23.736494
+#> adapt conditions 2026-12-15 16:11:17.086423
+#> classification from here on 2026-12-15 16:11:17.087293
 head(res$result.classification)
 #> HU32 KW76 YB18 NX70 OL48 YL40 
 #>  "F"  "F"  "F"  "F"  "F"  "F" 

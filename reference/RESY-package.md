@@ -20,9 +20,10 @@ added.
 
 2.  Prepare the plot data:
     [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-    checks species names against the expert system,
-    [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-    harmonises names from other taxonomic backbones, and
+    matches the species names to the taxonomic backbone of the expert
+    system
+    ([`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md)),
+    and
     [`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
     adds the header columns EUNIS-ESy needs.
 
@@ -77,17 +78,34 @@ Authors:
 
 ``` r
 resy_available_classifications()[, c("scheme", "version")]
-#>          scheme    version
-#> 1 Apennine-test 2026-06-27
-#> 2         EUNIS 2020-06-08
-#> 3         EUNIS 2021-06-01
-#> 4         EUNIS 2025-10-03
+#>          scheme           version
+#> 1 Apennine-test        2026-06-27
+#> 2 Apennine-test 2026-06-27-EuroSL
+#> 3 Apennine-test        2026-11-25
+#> 4         EUNIS        2020-06-08
+#> 5         EUNIS        2021-06-01
+#> 6         EUNIS        2025-10-03
+#> 7         EUNIS 2025-10-03-EuroSL
 
 parsed <- resy_load_expert(scheme = "Apennine-test")
 parsed$vegtype.formula.names
-#> [1] "F     Forest"                              
-#> [2] "FB    Beech-fir montane forest"            
-#> [3] "N     Non-forest"                          
-#> [4] "NG    Nardus acidic grassland"             
-#> [5] "NS    Sub-Mediterranean scrub and woodland"
+#>  [1] "F     Forest"                              
+#>  [2] "W     Wetland and water"                   
+#>  [3] "N     Non-forest"                          
+#>  [4] "FB    Beech-fir montane forest"            
+#>  [5] "FF    Beech and fir forest"                
+#>  [6] "FC    Chestnut forest"                     
+#>  [7] "FQ    Thermophilous deciduous forest"      
+#>  [8] "FI    Holm oak forest"                     
+#>  [9] "FR    Riparian forest"                     
+#> [10] "NG    Nardus acidic grassland"             
+#> [11] "NS    Sub-Mediterranean scrub and woodland"
+#> [12] "NA    Ampelodesmos grassland"              
+#> [13] "NB    Dry grassland"                       
+#> [14] "NT    Mediterranean annual grassland"      
+#> [15] "NH    Heath and maquis"                    
+#> [16] "ND    Coastal dunes"                       
+#> [17] "WA    Open water"                          
+#> [18] "WM    Marsh and tall herb vegetation"      
+#> [19] "WS    Saltmarsh"                           
 ```

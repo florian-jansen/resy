@@ -31,23 +31,18 @@ system](https://florian-jansen.github.io/resy/articles/RESY.html) with
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
 to your vegetation relevés.
 
-Each expert system uses its own list of species names. The EUNIS expert
-system, for example, uses the names of [Euro+Med
-PlantBase](https://europlusmed.org/), the taxonomy used in data from the
-[European Vegetation Archive (EVA)](https://euroveg.org/eva-database/).
-Species names in plot data that follow another taxonomy, such as
-[GBIF](https://www.gbif.org/) or [World Flora
-Online](https://www.worldfloraonline.org/), must first be matched to the
-names of the expert system.
-[`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-does this for any expert system: it removes author names and looks up
-synonyms. RESY ships the synonyms of six taxonomies (Euro+Med, World
-Flora Online, GBIF, Catalogue of Life, ITIS and NCBI) and fits them to
-the species names of the expert system you use, so each release of the
-EUNIS expert system gets its own synonym table. For the newest release,
-it links about 67,000 synonyms to EUNIS species names. For an expert
-system with other species names, you can supply your own synonym table,
-as shown in [Match species
+Each expert system declares the taxonomic backbone its species names
+refer to. The EUNIS expert system uses
+[EuroSL](https://eurosl.infinitenature.org), the European species list
+built on [Euro+Med PlantBase](https://europlusmed.org/). RESY matches
+the species names of your plots to the taxon concepts of the backbone,
+accepting synonyms, author citations and spelling variants but keeping
+taxa of different extent apart. A plot taxon counts for an expert taxon
+when the backbone places it at or below that taxon, for example a
+subspecies for its species.
+[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+lists the names that cannot be used, split into potentially important
+and probably unimportant ones; see [Match species
 names](https://florian-jansen.github.io/resy/articles/taxonomy.html).
 
 The [RESY App](https://florian-jansen.github.io/resy/articles/app.html)
@@ -95,6 +90,9 @@ site data. The header table therefore contains only plot IDs, but
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
 still requires it.
 
+RESY matches the species names to the taxonomic backbone of the expert
+system, EuroSL, which ships with the package.
+
 ``` r
 
 library(RESY)
@@ -107,15 +105,15 @@ res <- resy_classify(species, header, scheme = "Apennine-test")
 cand <- resy_candidates(res, top_n = 3, wide = TRUE)
 table(cand$classification)
 #> 
-#>  ?  F FB  N NG NS 
-#> 92 33  8  6 20 41
+#>  F FB FC FF FQ FR  N NA NB ND NG NH NS NT WA WM WS 
+#>  1  8  5 33 16  3 20 11 19  4 20 13 24  9  4  8  2
 ```
 
-`F`, `FB`, `N`, `NG` and `NS` are the five vegetation types of
-`Apennine-test`. A plot marked `?` meets no type’s rule and is not
-classified. Here, 92 of the 200 plots remain unclassified. In these
-plots, all four indicator groups have at most 4% cover, below the lowest
-threshold in the rules (5%).
+`Apennine-test` has three broad types, forest (`F`), non-forest (`N`)
+and wetland (`W`), with sixteen types below them, for example beech-fir
+forest (`FB`), chestnut forest (`FC`), dry grassland (`NB`) or open
+water (`WA`). A plot that meets the rule of no type would be marked `?`;
+in the example data every plot gets a type.
 
 Each type has a priority in the expert system. When a plot meets the
 rules of several types, it is assigned to the one with the highest
@@ -127,9 +125,9 @@ its parent type `F` (forest, priority 2), and is assigned to `FB`:
 ``` r
 
 subset(cand, plot_id == "CX45")
-#>    plot_id classification type_1 priority_1 type_2 priority_2
-#>     <char>         <char> <char>      <ord> <char>      <ord>
-#> 1:    CX45             FB     FB          5      F          2
+#>    plot_id classification type_1 priority_1 type_2 priority_2 type_3 priority_3
+#>     <char>         <char> <char>      <ord> <char>      <ord> <char>      <ord>
+#> 1:    CX45             FB     FB          5     FF          4      F          2
 ```
 
 `resy_eval_plot(res, p = "CX45")` shows the species and conditions
@@ -169,8 +167,8 @@ These vignettes show how to use RESY:
   get the altitude column which some EUNIS rules use
 - [Match species
   names](https://florian-jansen.github.io/resy/articles/taxonomy.html):
-  matching the species names in your data to the names the expert system
-  uses
+  matching the species names in your data to the taxonomic backbone of
+  the expert system
 
 ## 🖥️ Functions
 
@@ -183,8 +181,9 @@ These are the main functions:
 - [`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
   adds the site data EUNIS needs (ecoregion, country, coast, dunes) from
   the plot coordinates
-  [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-  matches names from other taxonomies to them
+- [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+  matches the species names to the taxonomic backbone of the expert
+  system and reports those that cannot be used
 
 An overview of all functions and data is given in the tab
 [**Reference**](https://florian-jansen.github.io/resy/reference/).

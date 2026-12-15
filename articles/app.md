@@ -18,9 +18,9 @@ Expert system
 [RESY Maker](https://florian-jansen.github.io/resy/articles/maker.md)
 
 EUNIS-ESy European habitat types (Chytrý et al. 2020), shipped with
-RESY. Apennine example system A small system with five types for the
-example data, shipped with RESY. Your own expert system Expert system
-file, `.json` or `.txt`
+RESY. Apennine example system A small system with three broad and
+sixteen further types for the example data, shipped with RESY. Your own
+expert system Expert system file, `.json` or `.txt`
 
 [Open this system in the RESY
 Maker](https://florian-jansen.github.io/resy/articles/maker.md) to

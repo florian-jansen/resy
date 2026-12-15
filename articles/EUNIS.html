@@ -82,12 +82,12 @@ Mariasole Calbi &amp; Gilles Colling</h4>
 et al. (<a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>). Habitat
 descriptions are available on <a href="https://floraveg.eu/habitat/" class="external-link">FloraVeg.EU</a> (Chytrý et al. <a href="https://doi.org/10.1111/avsc.12798" class="external-link">2024</a>) and the <a href="https://www.eea.europa.eu/en/datahub/datahubitem-view/123d0c9a-a6fa-4f2d-b887-5d8e5468faed" class="external-link">EEA
 EUNIS website</a>.</p>
-<p>First, <code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> prepares the plot data. It
+<p>First, <code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> prepares the site data. It
 adds geographic information such as country, ecoregion and coastal
-position, and checks and adjusts the coordinate format and species names
-to meet the expert system’s requirements. Then,
+position, and checks and adjusts the coordinate format. Then,
 <code><a href="../reference/resy_classify.html">resy_classify()</a></code> assigns the relevés to habitat types using
-their species composition and site data.</p>
+their species composition and site data. The species names are matched
+to the taxonomic backbone of the expert system, <a href="https://eurosl.infinitenature.org" class="external-link">EuroSL</a>, on the way.</p>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
@@ -99,6 +99,8 @@ vignette:</p>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-spatial.github.io/sf/" class="external-link">sf</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://florian-jansen.github.io/resy/">RESY</a></span><span class="op">)</span></span></code></pre></div>
+<p>RESY ships the EuroSL release the EUNIS expert system declares;
+<code>resy_download_backbone("EuroSL")</code> downloads a newer one.</p>
 <div class="section level3">
 <h3 id="load-the-example-data">Load the example data<a class="anchor" aria-label="anchor" href="#load-the-example-data"></a>
 </h3>
@@ -125,15 +127,10 @@ of each relevé.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> HU32                     3   Abies alba Mill.                                </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> HU32                     3   Oxalis acetosella L.                            </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 3,570 more rows</span></span></span></code></pre></div>
-<p><code><a href="../reference/resy_clean_names.html">resy_clean_names()</a></code> removes the author names from the
-species names and keeps rank markers such as <code>subsp.</code> and
-<code>var.</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">data_species</span><span class="op">$</span><span class="va">scientificName</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_clean_names.html">resy_clean_names</a></span><span class="op">(</span></span>
-<span>  <span class="va">data_species</span><span class="op">$</span><span class="va">scientificName</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
+<p>The species names carry author citations; they can stay, the names
+are matched to EuroSL as they are.</p>
 <p>Second, load the header table:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data_sites</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span></span>
 <span>   <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"data_example_sites.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span></span>
 <span>   <span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -177,22 +174,29 @@ islands.</p>
 <h3 id="load-the-expert-system">Load the expert system<a class="anchor" aria-label="anchor" href="#load-the-expert-system"></a>
 </h3>
 <p><code><a href="../reference/resy_load_expert.html">resy_load_expert()</a></code> reads the EUNIS expert system.
-<code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> uses it to check the species
-names.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">parsed_expert_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_load_expert.html">resy_load_expert</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span><span class="op">)</span></span></code></pre></div>
+Without <code>version</code>, it reads the newest version,
+<code>2025-10-03-EuroSL</code>: the EUNIS-ESy release of 2025-10-03 with
+EuroSL as its taxonomic backbone. The published release itself is
+<code>version = "2025-10-03"</code>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">parsed_expert_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_load_expert.html">resy_load_expert</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span><span class="op">)</span></span>
+<span><span class="va">parsed_expert_file</span><span class="op">$</span><span class="va">backbone</span></span>
+<span><span class="co">#&gt; $name</span></span>
+<span><span class="co">#&gt; [1] "EuroSL"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $url</span></span>
+<span><span class="co">#&gt; [1] "https://eurosl.infinitenature.org"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $version</span></span>
+<span><span class="co">#&gt; [1] "2026-11-24"</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="apply-resy_harmonize_eunis">Apply <code>resy_harmonize_eunis()</code><a class="anchor" aria-label="anchor" href="#apply-resy_harmonize_eunis"></a>
 </h3>
-<p><code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> prepares the header table and the
-species table:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> prepares the header table:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outcome</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis</a></span><span class="op">(</span></span>
 <span>   data <span class="op">=</span> <span class="va">data_sites</span>,</span>
-<span>   run_taxonomy <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>   species_data <span class="op">=</span> <span class="va">data_species</span>,</span>
-<span>   parsed <span class="op">=</span> <span class="va">parsed_expert_file</span>,</span>
 <span>   run_coast_dunes <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>   coast_buffer <span class="op">=</span> <span class="fl">5000</span></span>
 <span>   <span class="op">)</span></span>
@@ -212,7 +216,7 @@ second says that the ecoregion column (<code>Ecoreg</code>) contains
 </h3>
 <p>Here is the header table with the ecoregions and countries that
 <code><a href="../reference/resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code> added:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outcome</span><span class="op">$</span><span class="va">sites</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 200 × 11</span></span></span>
 <span><span class="co">#&gt;    PlotObservationID Coast_EEA Dunes_Bohn Ecoreg Ecoreg_name  Country Country_ID</span></span>
@@ -235,7 +239,7 @@ second says that the ecoregion column (<code>Ecoreg</code>) contains
 <h3 id="missing-info">Missing info<a class="anchor" aria-label="anchor" href="#missing-info"></a>
 </h3>
 <p>These vegetation relevés did not get an ecoregion:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outcome</span><span class="op">$</span><span class="va">sites</span> <span class="op">|&gt;</span></span>
 <span>   <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">Ecoreg</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 23 × 11</span></span></span>
@@ -264,82 +268,76 @@ warns.</p>
 <p><img src="EUNIS_files/figure-html/map-2-1.png" class="r-plt" alt="" width="700"></p>
 </div>
 <div class="section level3">
-<h3 id="checked-species-names">Checked species names<a class="anchor" aria-label="anchor" href="#checked-species-names"></a>
+<h3 id="check-species-names">Check species names<a class="anchor" aria-label="anchor" href="#check-species-names"></a>
 </h3>
-<p><code>outcome$species_checked</code> has one row per species name:
-the name in the data (<code>scientificName</code>), the name the expert
-system uses (<code>TaxonName</code>) and whether it matched
-(<code>matched</code>):</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">outcome</span><span class="op">$</span><span class="va">species_checked</span></span>
-<span><span class="co">#&gt; &lt;resy_taxa&gt; 1006 name(s) from column `scientificName` checked against 21844 species names of the expert system</span></span>
+<p><code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> matches the species names to
+EuroSL and shows, for each name, the EUNIS taxon it counts for
+(<code>TaxonName</code>). A species counts for an expert taxon when
+EuroSL places it at or below that taxon, for example a subspecies under
+its species or a species under its aggregate:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">checked</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span><span class="va">data_species</span>, <span class="va">parsed_expert_file</span><span class="op">)</span></span>
+<span><span class="va">checked</span></span>
+<span><span class="co">#&gt; &lt;resy_taxa&gt; 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24</span></span>
 <span><span class="co">#&gt;   scientificName  Name as submitted</span></span>
-<span><span class="co">#&gt;   TaxonName       Canonical name used by resy_classify(); NA when unmatched</span></span>
-<span><span class="co">#&gt;   matched         TRUE if found among the species names of the expert system</span></span>
-<span><span class="co">#&gt; 959 matched (95.3%), 47 unmatched; summary() lists them</span></span>
+<span><span class="co">#&gt;   TaxonName       Expert taxon it counts as; NA if none</span></span>
+<span><span class="co">#&gt;   matched         FALSE if the name could not be matched in a usable way</span></span>
+<span><span class="co">#&gt;   status          matched, not_used (not in the expert system) or why not matched</span></span>
+<span><span class="co">#&gt;   importance      For names not matched: potentially important or probably unimportant</span></span>
+<span><span class="co">#&gt;   (3 other column(s) not shown: backbone_name, match, reason)</span></span>
+<span><span class="co">#&gt; 970 matched (96.1%), 39 unmatched; summary() lists them</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;                              scientificName                   TaxonName matched</span></span>
-<span><span class="co">#&gt; 1                      Dryopteris filix-mas  Dryopteris filix-mas aggr.    TRUE</span></span>
-<span><span class="co">#&gt; 2                  Cephalanthera longifolia    Cephalanthera longifolia    TRUE</span></span>
-<span><span class="co">#&gt; 3                       Prenanthes purpurea         Prenanthes purpurea    TRUE</span></span>
-<span><span class="co">#&gt; 4                          Anemone nemorosa            Anemone nemorosa    TRUE</span></span>
-<span><span class="co">#&gt; 5  Epipactis helleborine subsp. helleborine Epipactis helleborine aggr.    TRUE</span></span>
-<span><span class="co">#&gt; 6         Sorbus aucuparia subsp. aucuparia            Sorbus aucuparia    TRUE</span></span>
-<span><span class="co">#&gt; 7                           Fagus sylvatica             Fagus sylvatica    TRUE</span></span>
-<span><span class="co">#&gt; 8                              Rubus hirtus      Rubus fruticosus aggr.    TRUE</span></span>
-<span><span class="co">#&gt; 9                                Abies alba                  Abies alba    TRUE</span></span>
-<span><span class="co">#&gt; 10                        Oxalis acetosella           Oxalis acetosella    TRUE</span></span>
-<span><span class="co">#&gt; # ... 996 more row(s)</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">$</span><span class="va">species_checked</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 1006 names checked: 959 matched (95.3%), 47 not matched (4.7%).</span></span>
+<span><span class="co">#&gt;                                          scientificName</span></span>
+<span><span class="co">#&gt; 1                      Dryopteris filix-mas (L.) Schott</span></span>
+<span><span class="co">#&gt; 2                 Cephalanthera longifolia (L.) Fritsch</span></span>
+<span><span class="co">#&gt; 3                                Prenanthes purpurea L.</span></span>
+<span><span class="co">#&gt; 4                                   Anemone nemorosa L.</span></span>
+<span><span class="co">#&gt; 5  Epipactis helleborine (L.) Crantz subsp. helleborine</span></span>
+<span><span class="co">#&gt; 6                  Sorbus aucuparia L. subsp. aucuparia</span></span>
+<span><span class="co">#&gt; 7                                    Fagus sylvatica L.</span></span>
+<span><span class="co">#&gt; 8                           Rubus hirtus Waldst. &amp; Kit.</span></span>
+<span><span class="co">#&gt; 9                                      Abies alba Mill.</span></span>
+<span><span class="co">#&gt; 10                                 Oxalis acetosella L.</span></span>
+<span><span class="co">#&gt;                     TaxonName matched  status importance</span></span>
+<span><span class="co">#&gt; 1   Dryopteris filix-mas agg.    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2    Cephalanthera longifolia    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3         Prenanthes purpurea    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 4            Anemone nemorosa    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5  Epipactis helleborine agg.    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6            Sorbus aucuparia    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 7             Fagus sylvatica    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 8           Rubus sect. Rubus    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 9                  Abies alba    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 10          Oxalis acetosella    TRUE matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; # ... 999 more row(s)</span></span></code></pre></div>
+<p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> lists the names that cannot be used, split
+into potentially important and probably unimportant ones (see
+<code><a href="../articles/taxonomy.html">vignette("taxonomy")</a></code>):</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">checked</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 1009 names checked: 970 matched (96.1%), 39 not matched (3.9%).</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Not matched:</span></span>
-<span><span class="co">#&gt;   genus only (25): Allium, Anthoxanthum, Asparagus, Carex, Cirsium, Crocus,</span></span>
-<span><span class="co">#&gt;     Cuscuta, Dianthus, Festuca, Galium, Hieracium, Linaria, Medicago, Odontites,</span></span>
-<span><span class="co">#&gt;     Orchis, Potentilla, Ranunculus, Rosa, Rubus, Taraxacum, Tragopogon,</span></span>
-<span><span class="co">#&gt;     Trifolium, Usnea, Vicia, Viola</span></span>
-<span><span class="co">#&gt;   below species level (6): Artemisia caerulescens var. palmata,</span></span>
-<span><span class="co">#&gt;     Cerastium arvense var. etruscum, Festuca arundinacea subsp. arundinacea,</span></span>
-<span><span class="co">#&gt;     Juniperus communis subsp. saxatilis, Melica minuta var. arrecta,</span></span>
-<span><span class="co">#&gt;     Tanacetum corymbosum var. tenuifolium</span></span>
-<span><span class="co">#&gt;   species (16): Cardamine chelidonia, Cardamine monteluccii,</span></span>
-<span><span class="co">#&gt;     Centaurea triumfetti, Crocus neglectus, Festuca riccerii,</span></span>
-<span><span class="co">#&gt;     Flavoparmelia caperata, Narcissus poëticus, Odontites rubra,</span></span>
-<span><span class="co">#&gt;     Ononis variegata, Oreojuncus trifidus, Phyteuma italicum,</span></span>
-<span><span class="co">#&gt;     Scleropodium tourretti, Silene pichiana, Stipellula capensis,</span></span>
-<span><span class="co">#&gt;     Taraxacum erythrosperma, Viola ferrarinii</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="finalize-species-data">Finalize species data<a class="anchor" aria-label="anchor" href="#finalize-species-data"></a>
-</h3>
-<p><code><a href="../reference/resy_classify.html">resy_classify()</a></code> needs the checked names together with
-the cover of each species, so the species table is joined to the checked
-names:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">outcome_species</span> <span class="op">&lt;-</span> <span class="va">data_species</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">$</span><span class="va">species_checked</span>, by <span class="op">=</span> <span class="st">"scientificName"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PlotObservationID</span>, <span class="va">TaxonName</span>, <span class="va">Cover_Perc</span><span class="op">)</span></span>
-<span><span class="va">outcome_species</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PlotObservationID</span> <span class="op">==</span> <span class="st">"AE28"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html" class="external-link">desc</a></span><span class="op">(</span><span class="va">Cover_Perc</span><span class="op">)</span>, <span class="va">TaxonName</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 3</span></span></span>
-<span><span class="co">#&gt;    PlotObservationID TaxonName                 Cover_Perc</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> AE28              Mentha requienii                87.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> AE28              Vulpia myuros                   15  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> AE28              Cicendia filiformis              3  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> AE28              Polypogon maritimus              3  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> AE28              Radiola linoides                 3  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> AE28              Vincetoxicum hirundinaria        3  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> AE28              Vulpia ciliata                   3  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> AE28              Anisantha madritensis            0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> AE28              Lotus subbiflorus                0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> AE28              Plantago coronopus aggr.         0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> AE28              Pohlia elongata                  0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> AE28              Sagina apetala                   0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> AE28              Sagina subulata                  0.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> AE28              Trifolium micranthum             0.5</span></span></code></pre></div>
+<span><span class="co">#&gt; Potentially important (16):</span></span>
+<span><span class="co">#&gt;   broader than expert taxon (1): Salix cinerea L.</span></span>
+<span><span class="co">#&gt;   expert taxon not in backbone (4): Bupleurum baldense Turra,</span></span>
+<span><span class="co">#&gt;     Centaurea triumfetti All., Centaurea triumfettii All.,</span></span>
+<span><span class="co">#&gt;     Polygala nicaeensis Risso ex W.D.J.Koch</span></span>
+<span><span class="co">#&gt;   fuzzy unconfirmed (3): Hieracium sylvaticum (L.) L., Narcissus poëticus L.,</span></span>
+<span><span class="co">#&gt;     Populus canescens (Aiton) Sm.</span></span>
+<span><span class="co">#&gt;   level unclear (1): Alchemilla saxatilis (group)</span></span>
+<span><span class="co">#&gt;   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.</span></span>
+<span><span class="co">#&gt;   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
+<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,</span></span>
+<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,</span></span>
+<span><span class="co">#&gt;     Taraxacum erythrosperma (group),</span></span>
+<span><span class="co">#&gt;     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Probably unimportant (23):</span></span>
+<span><span class="co">#&gt;   coarse rank (23): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,</span></span>
+<span><span class="co">#&gt;     Cirsium sp., Crocus sp., Cuscuta sp., Dianthus sp., Festuca sp., Galium sp.,</span></span>
+<span><span class="co">#&gt;     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,</span></span>
+<span><span class="co">#&gt;     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,</span></span>
+<span><span class="co">#&gt;     Trifolium sp., Vicia sp., Viola sp.</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -348,16 +346,17 @@ names:</p>
 <p><code><a href="../reference/resy_classify.html">resy_classify()</a></code> classifies the vegetation relevés
 (<code>obs</code>) using the site data in the header table
 (<code>header</code>):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span></span>
-<span>  obs <span class="op">=</span> <span class="va">outcome_species</span>,</span>
+<span>  obs <span class="op">=</span> <span class="va">data_species</span>,</span>
 <span>  header <span class="op">=</span> <span class="va">outcome</span><span class="op">$</span><span class="va">sites</span>,</span>
-<span>  scheme <span class="op">=</span> <span class="st">"EUNIS"</span></span>
+<span>  expert <span class="op">=</span> <span class="va">parsed_expert_file</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: `header` is missing columns used by the expert system: Dataset,</span></span>
 <span><span class="co">#&gt; Altitude (m). Rules using these columns are evaluated with a value of 0.</span></span>
 <span><span class="co">#&gt; Warning: Header columns used by the expert system have missing values: Ecoreg</span></span>
 <span><span class="co">#&gt; (23 plots). Conditions on them are evaluated as if the value were 0.</span></span>
+<span><span class="co">#&gt; 39 plot taxon name(s) not matched to the backbone in a way the expert system can use: 16 potentially important, 23 probably unimportant. See `taxon_resolution` of the result or resy_check_taxonomy().</span></span>
 <span><span class="co">#&gt; Step 5.1  Number of conditions with number of species of a group: 15</span></span>
 <span><span class="co">#&gt; Step 5.2  Number of conditions with minimum number of species: 127</span></span>
 <span><span class="co">#&gt; Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: 140</span></span>
@@ -372,12 +371,14 @@ names:</p>
 <span><span class="co">#&gt; Step 5.9  Number of T$ NON conditions: 140</span></span>
 <span><span class="co">#&gt; Step 5.10  Header conditions with numeric values: 4</span></span>
 <span><span class="co">#&gt;   Header conditions with character values: 4</span></span>
-<span><span class="co">#&gt; adapt conditions 2026-12-09 15:26:45.475267</span></span>
-<span><span class="co">#&gt; classification from here on 2026-12-09 15:26:45.499313</span></span></code></pre></div>
+<span><span class="co">#&gt; adapt conditions 2026-12-15 16:11:54.526424</span></span>
+<span><span class="co">#&gt; classification from here on 2026-12-15 16:11:54.592434</span></span></code></pre></div>
 <p><code><a href="../reference/resy_classify.html">resy_classify()</a></code> warns about the site data that is
 missing: the header has no <code>Altitude (m)</code> and no
 <code>Dataset</code> column (one EUNIS rule excludes the Swedish
-National Forest Inventory), and 23 plots have no ecoregion.</p>
+National Forest Inventory), and 23 plots have no ecoregion. Its message
+on the species names repeats the check above; the same table is in
+<code>res$taxon_resolution</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="inspect-results">Inspect results<a class="anchor" aria-label="anchor" href="#inspect-results"></a>
@@ -387,7 +388,7 @@ National Forest Inventory), and 23 plots have no ecoregion.</p>
 </h3>
 <p>Plot AM30 meets the rules of two EUNIS habitat types, T17 and its
 parent T. It is assigned to T17, which has the higher priority.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cand</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_candidates.html">resy_candidates</a></span><span class="op">(</span><span class="va">res</span>, top_n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">cand</span></span>
 <span><span class="co">#&gt;      plot_id   type priority priority_rank</span></span>
@@ -398,15 +399,15 @@ parent T. It is assigned to T17, which has the higher priority.</p>
 <span><span class="co">#&gt;   4:    AN57      T        3             3</span></span>
 <span><span class="co">#&gt;   5:    BE71      T        3             3</span></span>
 <span><span class="co">#&gt;  ---                                      </span></span>
-<span><span class="co">#&gt; 311:    ZS46      R        1             1</span></span>
-<span><span class="co">#&gt; 312:    ZX20    T32        4             4</span></span>
-<span><span class="co">#&gt; 313:    ZX20      T        3             3</span></span>
-<span><span class="co">#&gt; 314:    ZX92    T17        4             4</span></span>
-<span><span class="co">#&gt; 315:    ZX92      T        3             3</span></span></code></pre></div>
+<span><span class="co">#&gt; 309:    ZS46      R        1             1</span></span>
+<span><span class="co">#&gt; 310:    ZX20    T32        4             4</span></span>
+<span><span class="co">#&gt; 311:    ZX20      T        3             3</span></span>
+<span><span class="co">#&gt; 312:    ZX92    T17        4             4</span></span>
+<span><span class="co">#&gt; 313:    ZX92      T        3             3</span></span></code></pre></div>
 <p><code>wide = TRUE</code> gives one row per plot: the type it is
 classified as, then its candidate types with their priorities, highest
 priority first:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_candidates.html">resy_candidates</a></span><span class="op">(</span><span class="va">res</span>, top_n <span class="op">=</span> <span class="fl">3</span>, wide <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      plot_id classification type_1 priority_1 type_2 priority_2 type_3</span></span>
 <span><span class="co">#&gt;       &lt;char&gt;         &lt;char&gt; &lt;char&gt;      &lt;ord&gt; &lt;char&gt;      &lt;ord&gt; &lt;char&gt;</span></span>
@@ -444,25 +445,25 @@ its species, which vegetation-type formulas evaluated to
 lower-level types the plot did not reach, with the result of each of
 their conditions, which shows why the classification stopped at this
 level.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_eval_plot.html">resy_eval_plot</a></span><span class="op">(</span><span class="va">res</span>, p <span class="op">=</span> <span class="st">"AM30"</span><span class="op">)</span> <span class="co"># p = PlotObservationID</span></span>
 <span><span class="co">#&gt; Types whose rule holds: T17 (priority 4), T (priority 3)</span></span>
 <span><span class="co">#&gt; Classified as T17 (Fagus forest on non-acid soils), the type with the highest priority.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Plot AM30: 12 species</span></span>
-<span><span class="co">#&gt;  species                    cover</span></span>
-<span><span class="co">#&gt;  Fagus sylvatica            87.5 </span></span>
-<span><span class="co">#&gt;  Prenanthes purpurea         3.0 </span></span>
-<span><span class="co">#&gt;  Abies alba                  0.5 </span></span>
-<span><span class="co">#&gt;  Acer pseudoplatanus         0.5 </span></span>
-<span><span class="co">#&gt;  Athyrium filix-femina       0.5 </span></span>
-<span><span class="co">#&gt;  Dryopteris filix-mas aggr.  0.5 </span></span>
-<span><span class="co">#&gt;  Hieracium murorum           0.5 </span></span>
-<span><span class="co">#&gt;  Solidago virgaurea          0.5 </span></span>
-<span><span class="co">#&gt;  Sorbus aucuparia            0.5 </span></span>
-<span><span class="co">#&gt;  Veronica urticifolia        0.5 </span></span>
-<span><span class="co">#&gt;  Cicerbita muralis           0.1 </span></span>
-<span><span class="co">#&gt;  Luzula nivea                0.1 </span></span>
+<span><span class="co">#&gt;  species                         cover</span></span>
+<span><span class="co">#&gt;  Fagus sylvatica                 87.5 </span></span>
+<span><span class="co">#&gt;  Prenanthes purpurea              3.0 </span></span>
+<span><span class="co">#&gt;  Abies alba                       0.5 </span></span>
+<span><span class="co">#&gt;  Acer pseudoplatanus              0.5 </span></span>
+<span><span class="co">#&gt;  Athyrium filix-femina (L.) Roth  0.5 </span></span>
+<span><span class="co">#&gt;  Dryopteris filix-mas agg.        0.5 </span></span>
+<span><span class="co">#&gt;  Hieracium murorum                0.5 </span></span>
+<span><span class="co">#&gt;  Solidago virgaurea               0.5 </span></span>
+<span><span class="co">#&gt;  Sorbus aucuparia                 0.5 </span></span>
+<span><span class="co">#&gt;  Veronica urticifolia             0.5 </span></span>
+<span><span class="co">#&gt;  Cicerbita muralis                0.1 </span></span>
+<span><span class="co">#&gt;  Luzula nivea                     0.1 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; T17 has no lower levels.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -495,9 +496,9 @@ level.</p>
 <span><span class="co">#&gt;       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)</span></span>
 <span><span class="co">#&gt;                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5</span></span>
 <span><span class="co">#&gt;       [4] not met  number of species of Acidophilous-forest-species is 2, needs more than the number of species of Eutrophic-deciduous-forest-species (3)</span></span>
-<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
+<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
 <span><span class="co">#&gt;       [5] not met  total cover of Eutrophic-deciduous-forest-species is 4%, needs more than 25%</span></span>
-<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Veronica urticifolia 0.5</span></span>
+<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Veronica urticifolia 0.5</span></span>
 <span><span class="co">#&gt;       [6] not met  Country is Italy, needs Ireland</span></span>
 <span><span class="co">#&gt;       [7] not met  Country is Italy, needs United Kingdom</span></span>
 <span><span class="co">#&gt;       [8] not met  DEG_LAT is 44.1, needs more than 53</span></span>
@@ -507,25 +508,25 @@ level.</p>
 <span><span class="co">#&gt;       [12] not met  DEG_LON is 10.7, needs more than 19</span></span></code></pre></div>
 <p>Passing <code>type</code> explains any other type in the same way,
 whether or not its rule holds for the plot:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_eval_plot.html">resy_eval_plot</a></span><span class="op">(</span><span class="va">res</span>, p <span class="op">=</span> <span class="st">"AM30"</span>, type <span class="op">=</span> <span class="st">"T17"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Types whose rule holds: T17 (priority 4), T (priority 3)</span></span>
 <span><span class="co">#&gt; Classified as T17 (Fagus forest on non-acid soils), the type with the highest priority.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Plot AM30: 12 species</span></span>
-<span><span class="co">#&gt;  species                    cover</span></span>
-<span><span class="co">#&gt;  Fagus sylvatica            87.5 </span></span>
-<span><span class="co">#&gt;  Prenanthes purpurea         3.0 </span></span>
-<span><span class="co">#&gt;  Abies alba                  0.5 </span></span>
-<span><span class="co">#&gt;  Acer pseudoplatanus         0.5 </span></span>
-<span><span class="co">#&gt;  Athyrium filix-femina       0.5 </span></span>
-<span><span class="co">#&gt;  Dryopteris filix-mas aggr.  0.5 </span></span>
-<span><span class="co">#&gt;  Hieracium murorum           0.5 </span></span>
-<span><span class="co">#&gt;  Solidago virgaurea          0.5 </span></span>
-<span><span class="co">#&gt;  Sorbus aucuparia            0.5 </span></span>
-<span><span class="co">#&gt;  Veronica urticifolia        0.5 </span></span>
-<span><span class="co">#&gt;  Cicerbita muralis           0.1 </span></span>
-<span><span class="co">#&gt;  Luzula nivea                0.1 </span></span>
+<span><span class="co">#&gt;  species                         cover</span></span>
+<span><span class="co">#&gt;  Fagus sylvatica                 87.5 </span></span>
+<span><span class="co">#&gt;  Prenanthes purpurea              3.0 </span></span>
+<span><span class="co">#&gt;  Abies alba                       0.5 </span></span>
+<span><span class="co">#&gt;  Acer pseudoplatanus              0.5 </span></span>
+<span><span class="co">#&gt;  Athyrium filix-femina (L.) Roth  0.5 </span></span>
+<span><span class="co">#&gt;  Dryopteris filix-mas agg.        0.5 </span></span>
+<span><span class="co">#&gt;  Hieracium murorum                0.5 </span></span>
+<span><span class="co">#&gt;  Solidago virgaurea               0.5 </span></span>
+<span><span class="co">#&gt;  Sorbus aucuparia                 0.5 </span></span>
+<span><span class="co">#&gt;  Veronica urticifolia             0.5 </span></span>
+<span><span class="co">#&gt;  Cicerbita muralis                0.1 </span></span>
+<span><span class="co">#&gt;  Luzula nivea                     0.1 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; T17 has no lower levels.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -558,9 +559,9 @@ whether or not its rule holds for the plot:</p>
 <span><span class="co">#&gt;       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)</span></span>
 <span><span class="co">#&gt;                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5</span></span>
 <span><span class="co">#&gt;       [4] not met  number of species of Acidophilous-forest-species is 2, needs more than the number of species of Eutrophic-deciduous-forest-species (3)</span></span>
-<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
+<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
 <span><span class="co">#&gt;       [5] not met  total cover of Eutrophic-deciduous-forest-species is 4%, needs more than 25%</span></span>
-<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Veronica urticifolia 0.5</span></span>
+<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Veronica urticifolia 0.5</span></span>
 <span><span class="co">#&gt;       [6] not met  Country is Italy, needs Ireland</span></span>
 <span><span class="co">#&gt;       [7] not met  Country is Italy, needs United Kingdom</span></span>
 <span><span class="co">#&gt;       [8] not met  DEG_LAT is 44.1, needs more than 53</span></span>
@@ -580,7 +581,7 @@ whether or not its rule holds for the plot:</p>
 <span><span class="co">#&gt;       [3] not met  cover of Fagus orientalis is 0%, needs more than the highest cover of a single species of Trees not counting Fagus orientalis (87.5%)</span></span>
 <span><span class="co">#&gt;                    Fagus sylvatica 87.5, Abies alba 0.5, Acer pseudoplatanus 0.5, Sorbus aucuparia 0.5</span></span>
 <span><span class="co">#&gt;       [4] met      number of species of Eutrophic-deciduous-forest-species is 3, needs more than the number of species of Acidophilous-forest-species (2)</span></span>
-<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas aggr. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
+<span><span class="co">#&gt;                    Prenanthes purpurea 3, Dryopteris filix-mas agg. 0.5, Hieracium murorum 0.5, Veronica urticifolia 0.5, Luzula nivea 0.1</span></span>
 <span><span class="co">#&gt;       [5] not met  total cover of Acidophilous-forest-species is 0.6%, needs more than 25%</span></span>
 <span><span class="co">#&gt;                    Hieracium murorum 0.5, Luzula nivea 0.1</span></span>
 <span><span class="co">#&gt;       [6] not met  Country is Italy, needs Ireland</span></span>
@@ -601,7 +602,7 @@ occur in your data. <code>fill = TRUE</code> adds the group levels that
 the type codes imply but the expert system does not list, here
 <code>MA2</code> and <code>MA22</code>. The output is cut to the first
 10 types. Descriptions of all EUNIS habitat types are on <a href="https://floraveg.eu/habitat/" class="external-link">FloraVeg.EU</a>.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_expert_tree.html">resy_expert_tree</a></span><span class="op">(</span><span class="va">parsed_expert_file</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;resy_expert_tree&gt; 10 node(s), 1 top-level, 2 synthesised group(s)</span></span>

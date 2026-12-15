@@ -6,6 +6,29 @@ Section 1 with the names they include, and the species that a species
 group or a membership condition names. Returns a per-taxon table of
 matches and canonical name mappings.
 
+For an expert system with a taxonomic backbone (Section 1 names e.g.
+EuroSL), names are matched against the backbone instead (see
+[`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md)):
+a name counts for an expert taxon if the backbone places it at or below
+that taxon. Names with cf., aff. or ? are ignored. Names that cannot be
+used are marked as potentially important (their genus is used by the
+expert system, or they are broader than an expert taxon) or probably
+unimportant; [`summary()`](https://rdrr.io/r/base/summary.html) lists
+both.
+
+A name matched neither as written nor without its author citation is
+compared with the backbone names by spelling. A model fitted on
+misspelled names of the European Vegetation Archive gives the
+probability that the closest taxon is the one meant; it keeps a genus
+the backbone has as written, treats gender endings, Greek and Latin
+spellings, letter case in epithets, hyphens and final -ii/-i as close,
+and names of one taxon compete as one. At a probability of 0.9 or more
+the name counts as `"fuzzy"`; below, `status` is `"fuzzy_unconfirmed"`,
+`reason` gives the closest accepted name, and the record counts for no
+expert taxon. Names written as alternatives (`Betula pendula/pubescens`)
+count for the lowest backbone taxon that holds all of them. Names marked
+`(cult.)` count only for an expert taxon written the same way.
+
 This is a purely offline check; no external name-resolution service is
 called.
 
@@ -63,7 +86,7 @@ A `resy_taxa` data frame with one row per unique taxon name in `obs`:
 ## Examples
 
 ``` r
-parsed <- resy_load_expert(scheme = "Apennine-test")
+parsed <- resy_load_expert(scheme = "Apennine-test", version = "2026-06-27")
 
 obs <- data.frame(
   PlotObservationID = c("p1", "p1", "p2"),

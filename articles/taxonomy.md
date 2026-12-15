@@ -1,442 +1,266 @@
 # Match species names
 
-This vignette shows how to match species names before classifying
-vegetation plots with
-[`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md).
-Each expert system uses a particular set of species names, and the names
-in your plot data need to match.
+This vignette explains how RESY matches the species names of vegetation
+plots to the species of an expert system. An expert system names species
+in its species groups and rules; a plot record counts for such a species
+when it refers to the same taxon or to a taxon within it. RESY decides
+this with a **taxonomic backbone**: a reference list of taxon concepts
+with their synonyms and their place in the taxonomic hierarchy. The
+expert systems bundled with RESY use
+[EuroSL](https://eurosl.infinitenature.org), the European species list
+built on Euro+Med PlantBase.
 
-The EUNIS expert system (Chytrý et al.
-[2020](https://doi.org/10.1111/avsc.12519)), for example, uses the same
-species names as the European Vegetation Archive (Chytrý et
-al. [2016](https://doi.org/10.1111/avsc.12191)), so data from there can
-be used directly. Data following other taxonomic sources, such as
-[GBIF](https://www.gbif.org/), [World Flora
-Online](https://www.worldfloraonline.org/),
-[POWO](https://powo.science.kew.org/) or a national checklist, may use
-synonyms, different author citations or spelling variants. RESY matches
-these names in a separate step so you can review the matches before
-classification.
-
-1.  **Resolve** the species names with
-    [`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md).
-2.  **Inspect** the matches with
-    [`summary()`](https://rdrr.io/r/base/summary.html).
-3.  **Classify** the vegetation surveys with the resolved data with
-    [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md).
-
-## Example
-
-The following R packages are required to run the example of this
-vignette:
+Plant names are ambiguous: the same name can stand for taxa of different
+extent, and one taxon can have many names (Jansen & Dengler
+[2010](https://doi.org/10.1111/j.1654-1103.2010.01209.x)). Matching
+names as character strings, or through tables of synonyms, therefore
+either misses records or merges taxa that differ. Matching along a
+backbone keeps taxon concepts apart.
 
 ``` r
 
 library(RESY)
-library(ggplot2)
-library(readr)
 ```
 
-### Resolve names
+## The backbone of an expert system
 
-[`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-maps a column of names to the species names of an expert system. By
-default, this is the newest release of the EUNIS expert system that
-ships with RESY; the argument `expert` takes any other expert system
-read with
-[`resy_load_expert()`](https://florian-jansen.github.io/resy/reference/resy_load_expert.md).
-The names come from the expert system itself, not from a taxonomic
-database. The canonical names are the names its classifier evaluates:
-the species aggregates of Section 1 of the expert system, and the
-species that a species group or a rule names and that no aggregate
-includes.
-[`resy_canonical_species()`](https://florian-jansen.github.io/resy/reference/resy_canonical_species.md)
-returns them.
-
-Each name is looked up in up to five steps, and the first step that
-finds it sets the match type:
-
-1.  The name is a species name the expert system uses, a canonical name
-    or a name it lists in an aggregate (“exact”).
-2.  The name is in the synonym table (“synonym”), described in [The
-    shipped synonym table](#the-shipped-synonym-table).
-3.  With its author citation removed by
-    [`resy_clean_names()`](https://florian-jansen.github.io/resy/reference/resy_clean_names.md),
-    the name is a species name the expert system uses (“cleaned_exact”).
-4.  With its author citation removed, the name is in the synonym table
-    (“cleaned_synonym”).
-5.  The name is a misspelling of one of these names (“fuzzy”).
-
-The name without author citation is used only for the lookup; the name
-column in your data keeps the name as submitted. A name that none of the
-five steps finds stays `NA` and is flagged “unresolved”.
-
-The fifth step compares the spelling of a name with the names of the
-first four steps. Its candidates are names in genera at most two letters
-away whose epithet differ in a few letters, in a Latin gender ending
-(*sylvaticus*, *sylvatica*), in a Greek or Latin spelling variant (*ae*
-and *e*, *y* and *i*, *-ii* and *-i*, doubled letters), or only in the
-infraspecific rank word. A model fitted on misspelled names of the
-European Vegetation Archive gives each candidate a probability, and
-keeps some probability for the case that the intended species is none of
-them. The closest name is accepted when its probability is at least 0.9;
-column `fuzzy_p` holds the probability, and column `possible` shows the
-closest name of a name that was not accepted. Candidates the expert
-system evaluates as the same species count as one, so a name that lies
-between two species stays unresolved. `fuzzy = FALSE` switches the step
-off. With `context = TRUE` the step also uses your other records: how
-often each candidate occurs in your plots, and how well it fits the
-other species of the plots where the misspelled name occurs.
+Section 1 of an expert system declares its backbone, with the name, the
+address and the version of the list:
 
 ``` r
 
-plots <- data.frame(
-  TaxonName = c(
-    "Hibiscus praecox",        # a synonym in the shipped table
-    "Abelmoschus longifolius",  # another synonym
-    "Fagus sylvatica",          # already a canonical name
-    "Anemone nemorosa L.",      # canonical name with an author citation
-    "Fagus sylvaticus",         # a misspelling
-    "Not a real species 123"    # resolves to nothing
-  ),
-  stringsAsFactors = FALSE
-)
-
-resolved <- resy_resolve_taxa(plots, species_col = "TaxonName")
-resolved
-#> <resy_taxa> 6 name(s) from column `TaxonName` resolved against 122535 reference names
-#>   TaxonName         name as submitted
-#>   canonical         resolved canonical name; NA when unresolved
-#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved
-#>   matched           TRUE if the name resolved
-#>   fuzzy_p           probability of the closest name for names the fuzzy step saw
-#>   possible          closest name when its probability is below 0.9
-#> 5 matched (83.3%), 1 unmatched; summary() lists them
+eunis <- resy_load_expert(scheme = "EUNIS")
+eunis$backbone
+#> $name
+#> [1] "EuroSL"
 #> 
-#>                 TaxonName              canonical taxon_confidence matched
-#> 1        Hibiscus praecox Abelmoschus esculentus          synonym    TRUE
-#> 2 Abelmoschus longifolius Abelmoschus esculentus          synonym    TRUE
-#> 3         Fagus sylvatica        Fagus sylvatica            exact    TRUE
-#> 4     Anemone nemorosa L.       Anemone nemorosa    cleaned_exact    TRUE
-#> 5        Fagus sylvaticus        Fagus sylvatica            fuzzy    TRUE
-#> 6  Not a real species 123                   <NA>       unresolved   FALSE
-#>     fuzzy_p possible
-#> 1        NA     <NA>
-#> 2        NA     <NA>
-#> 3        NA     <NA>
-#> 4        NA     <NA>
-#> 5 0.9862788     <NA>
-#> 6        NA     <NA>
+#> $url
+#> [1] "https://eurosl.infinitenature.org"
+#> 
+#> $version
+#> [1] "2026-11-24"
 ```
 
-The result is a `resy_taxa` table, the same kind
+In an expert file this is
+
+    SECTION 1: Taxonomic backbone
+    EuroSL https://eurosl.infinitenature.org 2026-11-24
+    SECTION 1: End
+
+or, in a JSON expert file, a `backbone` object with the same three
+fields. The published EUNIS-ESy releases (versions `2020-06-08`,
+`2021-06-01`, `2025-10-03`) list species aggregations in Section 1
+instead; see [Older expert systems](#older-expert-systems) below.
+
+RESY ships the EuroSL release its expert systems declare, so nothing
+needs to be installed. A newer release is downloaded with
+
+``` r
+
+resy_download_backbone("EuroSL")
+```
+
+and RESY uses it from then on. A list in another place is named with
+`options(resy.backbone = <path>)`, either an SQLite file (read with the
+RSQLite package) or a CSV file.
+
+[`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md)
+returns the list itself:
+
+``` r
+
+bb <- resy_backbone(eunis)
+nrow(bb)
+#> [1] 158173
+head(bb[, c("TaxonName", "SYNONYM", "taxonRank", "TaxonConceptID")])
+#>                                  TaxonName SYNONYM  taxonRank TaxonConceptID
+#>                                     <char>  <lgcl>     <char>         <char>
+#> 1:                             Sempervivum   FALSE      Genus             64
+#> 2:                Petrocoptis montsicciana   FALSE    Species           64R0
+#> 3:                     Gentiana scilloides    TRUE    Species           74T0
+#> 4:       Erucaria hispanica var. hispanica    TRUE    Variety          74WK4
+#> 5: Cymbalaria aequitriloba subsp. fragilis   FALSE Subspecies       64R30C1G
+#> 6:                     Thymus leucotrichus   FALSE    Species     64R30C1G60
+```
+
+## How names are matched
+
 [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-returns.
+matches the names of a species table and reports, for each name, how it
+was matched and which expert taxon it counts for. The following names
+show the cases:
+
+``` r
+
+names <- data.frame(TaxonName = c(
+  "Fagus sylvatica L.",       # with author citation
+  "Fagus sylvatca",           # spelling variant
+  "Abies pectinata",          # synonym
+  "Festuca rubra agg.",       # an aggregate
+  "Betula pendula/pubescens", # two species the recorder could not tell apart
+  "Quercus cf. robur",        # uncertain determination
+  "Quercus sp.",              # genus only, EUNIS names the genus
+  "Planta inventa"            # not in the backbone
+))
+checked <- resy_check_taxonomy(names, eunis)
+checked[, c("scientificName", "TaxonName", "backbone_name", "match", "status")]
+#>             scientificName           TaxonName       backbone_name        match
+#> 1       Fagus sylvatica L.     Fagus sylvatica     Fagus sylvatica        exact
+#> 2           Fagus sylvatca     Fagus sylvatica     Fagus sylvatica        fuzzy
+#> 3          Abies pectinata          Abies alba          Abies alba        exact
+#> 4       Festuca rubra agg.  Festuca rubra agg.  Festuca rubra agg.    aggregate
+#> 5 Betula pendula/pubescens Betula pendula agg. Betula pendula agg. alternatives
+#> 6        Quercus cf. robur                <NA>                <NA>         none
+#> 7              Quercus sp.             Quercus             Quercus        exact
+#> 8           Planta inventa                <NA>                <NA>         none
+#>                    status
+#> 1                 matched
+#> 2                 matched
+#> 3                 matched
+#> 4                 matched
+#> 5                 matched
+#> 6 uncertain_determination
+#> 7                 matched
+#> 8               not_found
+```
+
+RESY matches the names itself, with steps that keep the taxon concept:
+
+| Name in the data | Matched? |
+|----|----|
+| with an author citation, e.g. `Fagus sylvatica L.` | yes, the author is removed |
+| a spelling variant, e.g. `Fagus sylvatca` | yes, when the closest taxon of the backbone has a probability of at least 0.9; otherwise the closest name is reported (`fuzzy unconfirmed`) |
+| a synonym, e.g. `Abies pectinata` | yes, to the accepted taxon |
+| an aggregate, `agg.`, `aggr.`, `s. l.`, `sens. lat.` | only to an aggregate (or section) of the backbone, never to the species of the same name |
+| several species written as alternatives, e.g. `Betula pendula/pubescens` | yes, to the lowest taxon of the backbone that holds all of them |
+| a planted taxon, e.g. `Fagus sylvatica (cult.)` | no: it counts only for an expert taxon written the same way |
+| `s. str.` | no: whether it means the species of the backbone is left to you |
+| a misapplied name (`auct.`) | no: it does not name the concept of the plain name |
+| an uncertain determination (`cf.`, `aff.`, `?`) | no: what it represents is unknown, so it is ignored |
+
+The probability of a spelling variant comes from a model fitted on
+misspelled names of the European Vegetation Archive, each with the name
+the archive’s taxonomic editors linked it to. It compares the genus and
+the epithets letter by letter, keeps a genus the backbone has as written
+(*Malus pumila* is not read as *Mazus pumilus*), treats Latin gender
+endings (*sylvaticus*, *sylvatica*) and Greek or Latin spellings (*ae*
+and *e*, *y* and *i*, *-ii* and *-i*) as close, and keeps some
+probability for the case that the intended taxon is not in the backbone.
+Names of one taxon compete as one, so a name between two taxa is not
+matched. With `resy_classify(fuzzy_context = TRUE)`, the model also uses
+the other records of the data: how often each candidate occurs, and how
+well it fits the other species of the plots where the misspelled name
+occurs.
+
+## Which expert taxon a plot taxon counts for
+
+A plot taxon counts for an expert taxon when the backbone places it at
+or below that taxon: a synonym counts for its accepted taxon, a
+subspecies for its species, a species for its aggregate, and a species
+for its genus where the expert system names a genus. When the expert
+system names several taxa above a plot taxon, for example a species and
+its aggregate, the plot taxon counts as the closest one, and a species
+group that holds the aggregate also counts the species. Each plot record
+therefore counts once in each species group.
+
+A record of a broader taxon does not count for a narrower expert taxon:
+a plot record of `Festuca ovina agg.` says nothing about `Festuca ovina`
+in the narrow sense.
+
+The classification of the example plots (Calbi et al. in prep.) shows
+the matching in `res$taxon_resolution`:
+
+``` r
+
+species <- utils::read.csv(
+  system.file("extdata", "data_example_species.csv", package = "RESY")
+)
+header <- data.frame(PlotObservationID = unique(species$PlotObservationID))
+res <- resy_classify(species, header, expert = eunis, mc = 1L)
+head(res$taxon_resolution[, c("scientificName", "TaxonName", "status")])
+#>                                         scientificName
+#> 1                     Dryopteris filix-mas (L.) Schott
+#> 2                Cephalanthera longifolia (L.) Fritsch
+#> 3                               Prenanthes purpurea L.
+#> 4                                  Anemone nemorosa L.
+#> 5 Epipactis helleborine (L.) Crantz subsp. helleborine
+#> 6                 Sorbus aucuparia L. subsp. aucuparia
+#>                    TaxonName  status
+#> 1  Dryopteris filix-mas agg. matched
+#> 2   Cephalanthera longifolia matched
+#> 3        Prenanthes purpurea matched
+#> 4           Anemone nemorosa matched
+#> 5 Epipactis helleborine agg. matched
+#> 6           Sorbus aucuparia matched
+```
+
+## Names that cannot be used
+
 [`summary()`](https://rspatial.github.io/terra/reference/summary.html)
-reports how many names and records resolved, the records by match type,
-and the distinct names that stayed unresolved.
+lists the names that do not count for any expert taxon although they
+might, in two parts:
 
 ``` r
 
-summary(resolved)
-#> 6 names checked: 5 matched (83.3%), 1 not matched (16.7%).
+summary(res$taxon_resolution)
+#> 1009 names checked: 970 matched (96.1%), 39 not matched (3.9%).
 #> 
-#> Records by match type:
-#>   cleaned_exact  1  (16.7%)
-#>   exact          1  (16.7%)
-#>   fuzzy          1  (16.7%)
-#>   synonym        2  (33.3%)
-#>   unresolved     1  (16.7%)
+#> Potentially important (16):
+#>   broader than expert taxon (1): Salix cinerea L.
+#>   expert taxon not in backbone (4): Bupleurum baldense Turra,
+#>     Centaurea triumfetti All., Centaurea triumfettii All.,
+#>     Polygala nicaeensis Risso ex W.D.J.Koch
+#>   fuzzy unconfirmed (3): Hieracium sylvaticum (L.) L., Narcissus poëticus L.,
+#>     Populus canescens (Aiton) Sm.
+#>   level unclear (1): Alchemilla saxatilis (group)
+#>   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.
+#>   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,
+#>     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,
+#>     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,
+#>     Taraxacum erythrosperma (group),
+#>     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori
 #> 
-#> Not matched:
-#>   species (1): Not a real species 123
+#> Probably unimportant (23):
+#>   coarse rank (23): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,
+#>     Cirsium sp., Crocus sp., Cuscuta sp., Dianthus sp., Festuca sp., Galium sp.,
+#>     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,
+#>     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,
+#>     Trifolium sp., Vicia sp., Viola sp.
 ```
 
-Unresolved names can be fixed by accepting the name in `possible`,
-adding a row to your own crosswalk (see [Bring your own
-crosswalk](#bring-your-own-crosswalk)), or leaving them out.
+**Potentially important** names may change a classification:
 
-### The shipped synonym table
+- `not found` with a genus the expert system uses: check the spelling,
+  or whether the taxon is in the backbone under another name.
+- `broader than expert taxon`: the record is of a taxon broader than the
+  one the expert system names; determine it more precisely if possible.
+- `expert taxon not in backbone`: the expert system names a taxon that
+  the backbone lacks (for example an aggregate it does not distinguish),
+  so the records of this species cannot count for it. This is for the
+  authors of the expert system and of the backbone to resolve.
+- `level unclear`: an aggregate or `s. str.` name that the backbone
+  cannot place.
 
-RESY ships one set of synonyms for all expert systems and all their
-releases. It pools the synonyms of six taxonomic backbones, the
-reference lists of accepted names and their synonyms that taxonomic
-databases publish (Euro+Med (europlusmed.org),
-[WFO](https://www.worldfloraonline.org/), [GBIF](https://www.gbif.org/),
-[Catalogue of Life](https://www.catalogueoflife.org/),
-[ITIS](https://www.itis.gov/),
-[NCBI](https://www.ncbi.nlm.nih.gov/datasets/taxonomy/)), so a name
-coming from any of them can resolve without you having to say which
-backbone it came from. These 194,611 synonym pairs point to Euro+Med
-names and to the canonical names of the expert systems that ship with
-RESY.
+**Probably unimportant** names cannot affect the rules: records
+determined only to genus or a higher rank, uncertain determinations, and
+names of genera the expert system does not use.
 
-When synonyms are needed, RESY turns this set into a synonym table for
-the expert system in use, so each release of an expert system gets a
-table that fits its own species names:
+Names the backbone knows but the expert system does not use (`not_used`)
+are no problem: like all records, they count for the total cover and the
+number of species of a plot.
 
-- A synonym pair is kept when the name it points to is a canonical name
-  of the expert system.
-- A synonym that points to two names the expert system evaluates
-  differently is resolved by Euro+Med, the taxonomy that the EUNIS
-  expert system follows. When Euro+Med gives a single answer it is kept;
-  otherwise the synonym stays unresolved.
-- A name the expert system already uses is never remapped.
-- A synonym that Euro+Med accepts as a species of its own is kept only
-  when Euro+Med treats it as the same taxon as the name it points to,
-  such as a spelling variant.
+## Older expert systems
 
-With an expert system whose species names follow another taxonomy, the
-table resolves only names that point to a name the expert system uses;
-for the other names, use your own synonym table (see [Bring your own
-crosswalk](#bring-your-own-crosswalk)).
-
-The synonym pairs were collected on 2026-11-28 from the backbone
-releases below. `data-raw/build_synonyms.R` in the source repository
-collects them again with taxify 0.7.1 (Colling
-[2026](https://doi.org/10.32614/CRAN.package.taxify)).
-
-| Backbone | Upstream data |
-|:---------|:--------------|
-| euromed  | 2026-07-11    |
-| wfo      | 2026-06-21    |
-| gbif     | 2023-08-28    |
-| col      | 2026-09-11    |
-| itis     | 2026-08-27    |
-| ncbi     | 2026-09       |
-
-The synonyms are binomials (genus and species epithet). Infraspecific
-names, hybrid formulas, and bare genera are not in the table, so a name
-of that kind is not resolved through it.
-
-[`resy_read_synonyms()`](https://florian-jansen.github.io/resy/reference/resy_read_synonyms.md)
-without arguments returns the synonym table of the newest EUNIS release;
-its argument `expert` takes any other expert system:
+The published EUNIS-ESy releases list species aggregations in Section 1:
+each aggregate name with the names it includes. For these expert systems
+the names in the plot data must be written as in the expert system; RESY
+merges the names each aggregation lists and classifies them as they are.
 
 ``` r
 
-syn <- resy_read_synonyms()
-nrow(syn)
-#> [1] 66974
-head(syn)
-#>                    synonym          esy_canonical       source accepted_in
-#> 1       Abelmoschus bammia Abelmoschus esculentus col;gbif;wfo        <NA>
-#> 2  Abelmoschus longifolius Abelmoschus esculentus col;gbif;wfo        <NA>
-#> 3      Abelmoschus praecox Abelmoschus esculentus col;gbif;wfo        <NA>
-#> 4 Abelmoschus tuberculatus Abelmoschus esculentus col;gbif;wfo        <NA>
-#> 5          Hibiscus bammia Abelmoschus esculentus col;gbif;wfo        <NA>
-#> 6      Hibiscus ficifolius Abelmoschus esculentus col;gbif;wfo        <NA>
+res_2025 <- resy_classify(species, header, scheme = "EUNIS",
+                          version = "2025-10-03")
 ```
-
-Each row of the table is a synonym pair: an alternate spelling
-(`synonym`) and the EUNIS name it resolves to (`esy_canonical`), with
-the backbone(s) that list the synonym under that name (`source`). The
-column `accepted_in` names the backbones that list the same synonym as
-an accepted name of its own, by the same author as in the backbones of
-`source` (an accepted name by another author is a different taxon with
-the same name and is not counted). A backbone appears in both `source`
-and `accepted_in` when it holds an accepted row and a synonym row for
-the name.
-
-The column is empty for 89% of the synonym pairs: no backbone accepts
-these synonyms as species of their own, so every backbone that lists the
-name agrees that it is a synonym. A filled `accepted_in` marks a name
-that one backbone treats as a synonym and another as a separate species:
-
-``` r
-
-head(syn[!is.na(syn$accepted_in), ], 4)
-#>                 synonym     esy_canonical       source accepted_in
-#> 31       Abies hudsonia    Abies balsamea      col;wfo         wfo
-#> 39     Abies panachaica Abies cephalonica col;gbif;wfo        gbif
-#> 40 Abies peloponnesiaca Abies cephalonica col;gbif;wfo        gbif
-#> 44    Picea cephalonica Abies cephalonica col;gbif;wfo         wfo
-```
-
-A synonym pair with several backbones in `source` is counted once for
-each of them, so the counts per backbone add up to more than the number
-of rows.
-
-``` r
-
-per_backbone <- table(unlist(strsplit(syn$source, ";", fixed = TRUE)))
-support <- data.frame(
-  backbone = names(per_backbone),
-  pairs    = as.integer(per_backbone),
-  share    = round(100 * as.integer(per_backbone) / nrow(syn), 1)
-)
-support <- support[order(-support$pairs), ]
-
-knitr::kable(
-  support,
-  row.names   = FALSE,
-  col.names   = c("Backbone", "Synonym pairs", "% of table"),
-  format.args = list(big.mark = ",")
-)
-```
-
-| Backbone | Synonym pairs | % of table |
-|:---------|--------------:|-----------:|
-| gbif     |        55,716 |       83.2 |
-| wfo      |        48,438 |       72.3 |
-| col      |        48,015 |       71.7 |
-| itis     |         4,121 |        6.2 |
-| ncbi     |           946 |        1.4 |
-| euromed  |           386 |        0.6 |
-
-The backbones also differ in size: in the releases above, the GBIF
-backbone holds 3,034,449 synonym rows and the Euro+Med backbone 85,335.
-Euro+Med synonyms are also often names that the EUNIS expert system
-lists in its own species aggregates; the classifier already counts
-those, so the table leaves them out.
-
-Most synonym pairs are supported by more than one backbone:
-
-``` r
-
-per_pair <- table(lengths(strsplit(syn$source, ";", fixed = TRUE)))
-support_n <- data.frame(
-  n_backbones = names(per_pair),
-  pairs       = as.integer(per_pair)
-)
-
-ggplot(support_n, aes(x = n_backbones, y = pairs)) +
-  geom_col() +
-  scale_y_continuous(labels = function(x) format(x, big.mark = ",")) +
-  labs(x = "Number of backbones supporting a synonym pair", y = "Synonym pairs") +
-  theme_classic()
-```
-
-![](taxonomy_files/figure-html/support-plot-1.png)
-
-### Bring your own crosswalk
-
-A crosswalk is a table that maps each name of one name list to the
-matching name in another, here from the names in your data to the
-canonical names of the expert system. The synonym table of RESY is one;
-[`resy_resolve_taxa()`](https://florian-jansen.github.io/resy/reference/resy_resolve_taxa.md)
-also accepts your own, with three columns: `synonym`, `esy_canonical`,
-and `source`. It can come from a national checklist, a Turboveg species
-list, or a name-matching package such as
-[taxify](https://github.com/gcol33/taxify) or
-[taxize](https://doi.org/10.32614/CRAN.package.taxize) (Chamberlain &
-Szocs [2013](https://f1000research.com/articles/2-191/v2)). A small
-example ships with the package.
-
-``` r
-
-cw_path <- system.file("extdata", "example_crosswalk.csv", package = "RESY")
-crosswalk <- resy_read_synonyms(cw_path)
-crosswalk
-#>               synonym    esy_canonical               source
-#> 1     Fagus silvatica  Fagus sylvatica orthographic variant
-#> 2    Pinus silvestris Pinus sylvestris orthographic variant
-#> 3     Abies pectinata       Abies alba    taxonomic synonym
-#> 4   Nardus stricta L.   Nardus stricta      author citation
-#> 5 Anemone nemorosa L. Anemone nemorosa      author citation
-```
-
-Pass it to `synonyms=`, and give the target names to `canonical=` so
-resolution uses your table alone:
-
-``` r
-
-my_plots <- data.frame(
-  TaxonName = c("Fagus silvatica", "Abies pectinata", "Quercus robur"),
-  stringsAsFactors = FALSE
-)
-
-resy_resolve_taxa(
-  my_plots,
-  species_col = "TaxonName",
-  synonyms    = crosswalk,
-  canonical   = unique(crosswalk$esy_canonical)
-)
-#> <resy_taxa> 3 name(s) from column `TaxonName` resolved against 5 reference names
-#>   TaxonName         name as submitted
-#>   canonical         resolved canonical name; NA when unresolved
-#>   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved
-#>   matched           TRUE if the name resolved
-#>   fuzzy_p           probability of the closest name for names the fuzzy step saw
-#>   possible          closest name when its probability is below 0.9
-#> 2 matched (66.7%), 1 unmatched; summary() lists them
-#> 
-#>         TaxonName       canonical taxon_confidence matched fuzzy_p possible
-#> 1 Fagus silvatica Fagus sylvatica          synonym    TRUE      NA     <NA>
-#> 2 Abies pectinata      Abies alba          synonym    TRUE      NA     <NA>
-#> 3   Quercus robur            <NA>       unresolved   FALSE      NA     <NA>
-```
-
-If your crosswalk lives in an Excel sheet, read it yourself and pass the
-data frame. RESY validates the columns and uses it directly, so it needs
-no Excel package as a dependency:
-
-``` r
-
-crosswalk <- readxl::read_excel("my_crosswalk.xlsx")
-resy_resolve_taxa(my_plots, synonyms = crosswalk,
-                  canonical = unique(crosswalk$esy_canonical))
-```
-
-A synonym that maps to more than one canonical name is dropped, so an
-ambiguous table cannot produce a silent substitution.
-
-### Classify the resolved data
-
-Once the names match the species list of the expert system, classify as
-in [Get
-started](https://florian-jansen.github.io/resy/articles/RESY.md).
-Resolve them against the species list of the expert system you classify
-with (here `Apennine-test`, Calbi et al. in prep.), write the resolved
-name back to the name column, keeping the original where a name did not
-resolve, and pass the result to
-[`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md).
-The species list is taken from `expert$aggs`, which holds the taxa of
-the expert system: each name is a taxon the rules use, and its elements
-are the names counted as that taxon.
-
-``` r
-
-species <- read_csv(
-  system.file("extdata", "data_example_species.csv", package = "RESY"),
-  show_col_types = FALSE
-)
-species <- head(species, 200)   # keep the example quick
-
-obs <- data.frame(
-  PlotObservationID = species$PlotObservationID,
-  TaxonName         = species$scientificName,
-  Cover_Perc        = species$Cover_Perc,
-  stringsAsFactors  = FALSE
-)
-expert <- resy_load_expert(scheme = "Apennine-test")
-expert_vocab <- unique(c(names(expert$aggs), unlist(expert$aggs, use.names = FALSE)))
-
-resolved_obs <- resy_resolve_taxa(
-  obs, species_col = "TaxonName", canonical = expert_vocab
-)
-table(resolved_obs$taxon_confidence)
-#> 
-#> exact 
-#>   200
-
-resolved_obs$TaxonName <- ifelse(
-  is.na(resolved_obs$canonical), resolved_obs$TaxonName, resolved_obs$canonical
-)
-obs <- resolved_obs[c("PlotObservationID", "TaxonName", "Cover_Perc")]
-header <- as.data.frame(unique(obs["PlotObservationID"]))
-
-res <- resy_classify(obs, header, scheme = "Apennine-test")
-head(res$result.classification)
-#> HU32 KW76 YB18 NX70 OL48 YL40 
-#>  "F"  "F"  "F"  "F"  "F"  "F"
-```
-
-For a quick pass, `resy_classify(..., resolve_taxa = TRUE)` runs the
-resolution against the species list of the expert system and then
-classifies in a single call, and reports what it did in
-`res$taxon_resolution`. The two-step route above is recommended, since
-it lets you check the unresolved names before they reach the classifier.
 
 ## References
 
@@ -444,17 +268,17 @@ Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
 and habitat type drive species pool completeness in a Mediterranean
 biodiversity hotspot.
 
-Chamberlain S, Szocs E
-([2013](https://f1000research.com/articles/2-191/v2)) taxize: taxonomic
-search and retrieval in R. – *F1000Research* 2, 191.
-<https://f1000research.com/articles/2-191/v2>
-
 Chytrý M, Tichý L, Hennekens SM, Knollová I et
 al. ([2020](https://doi.org/10.1111/avsc.12519)) EUNIS Habitat
 Classification: expert system, characteristic species combinations and
 distribution maps of European habitats. – *Applied Vegetation Science*
 23, 648–675. <https://doi.org/10.1111/avsc.12519>
 
-Colling G ([2026](https://doi.org/10.32614/CRAN.package.taxify)) taxify:
-Offline Taxonomic Name Matching Against Darwin Core Backbones. – R
-package version 0.7.1. <https://doi.org/10.32614/CRAN.package.taxify>
+Euro+Med (2006+) Euro+Med PlantBase – the information resource for
+Euro-Mediterranean plant diversity. <https://europlusmed.org>
+
+Jansen F, Dengler J
+([2010](https://doi.org/10.1111/j.1654-1103.2010.01209.x)) Plant names
+in vegetation databases – a neglected source of bias. – *Journal of
+Vegetation Science* 21, 1179–1186.
+<https://doi.org/10.1111/j.1654-1103.2010.01209.x>

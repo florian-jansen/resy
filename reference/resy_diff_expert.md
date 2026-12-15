@@ -34,8 +34,9 @@ columns
 
 - `section`:
 
-  `"aggregate"` (Section 1 aggregation of taxa), `"group"` (Section 2
-  species group) or `"type"` (Section 3 definition).
+  `"backbone"` (taxonomic backbone declared in Section 1), `"aggregate"`
+  (Section 1 aggregation of taxa), `"group"` (Section 2 species group)
+  or `"type"` (Section 3 definition).
 
 - `key`:
 

@@ -29,10 +29,10 @@ Upload your plots
 Open another system
 
 An empty system You add the types, their groups and the species. The
-Apennine example A small system with four species groups and five types
-that fits the example plots. EUNIS-ESy European habitat types (Chytrý et
-al. 2020), to adapt to your region or data. An expert system file
-`.json` or `.txt`, to continue or change it.
+Apennine example A small system with fifteen species groups and nineteen
+types that fits the example plots. EUNIS-ESy European habitat types
+(Chytrý et al. 2020), to adapt to your region or data. An expert system
+file `.json` or `.txt`, to continue or change it.
 
 Open
 
@@ -103,6 +103,16 @@ Species
 Plots
 
 New group
+
+The system matches species along a taxonomic backbone: a plot taxon
+counts for a species of the system when the backbone places it at or
+below that species, as a synonym, a subspecies or a member of an
+aggregate.
+
+Backbone Address Version
+
+This system lists its species and their synonyms itself. Match its
+species along EuroSL instead
 
 Add species…
 

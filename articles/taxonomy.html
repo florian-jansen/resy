@@ -67,8 +67,8 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Match species names</h1>
-                        <h4 data-toc-skip class="author">Gilles
-Colling</h4>
+                        <h4 data-toc-skip class="author">Florian
+Jansen</h4>
             
       
       <small class="dont-index">Source: <a href="https://github.com/florian-jansen/resy/blob/main/vignettes/taxonomy.Rmd" class="external-link"><code>vignettes/taxonomy.Rmd</code></a></small>
@@ -77,438 +77,290 @@ Colling</h4>
 
     
     
-<p>This vignette shows how to match species names before classifying
-vegetation plots with <code><a href="../reference/resy_classify.html">resy_classify()</a></code>. Each expert system
-uses a particular set of species names, and the names in your plot data
-need to match.</p>
-<p>The EUNIS expert system (Chytrý et al. <a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>), for example, uses
-the same species names as the European Vegetation Archive (Chytrý et
-al. <a href="https://doi.org/10.1111/avsc.12191" class="external-link">2016</a>), so data from
-there can be used directly. Data following other taxonomic sources, such
-as <a href="https://www.gbif.org/" class="external-link">GBIF</a>, <a href="https://www.worldfloraonline.org/" class="external-link">World Flora Online</a>, <a href="https://powo.science.kew.org/" class="external-link">POWO</a> or a national checklist,
-may use synonyms, different author citations or spelling variants. RESY
-matches these names in a separate step so you can review the matches
-before classification.</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Resolve</strong> the species names with
-<code><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa()</a></code>.</li>
-<li>
-<strong>Inspect</strong> the matches with <a href="https://rdrr.io/r/base/summary.html" class="external-link"><code>summary()</code></a>.</li>
-<li>
-<strong>Classify</strong> the vegetation surveys with the resolved
-data with <code><a href="../reference/resy_classify.html">resy_classify()</a></code>.</li>
-</ol>
-<div class="section level2">
-<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
-</h2>
-<p>The following R packages are required to run the example of this
-vignette:</p>
+<p>This vignette explains how RESY matches the species names of
+vegetation plots to the species of an expert system. An expert system
+names species in its species groups and rules; a plot record counts for
+such a species when it refers to the same taxon or to a taxon within it.
+RESY decides this with a <strong>taxonomic backbone</strong>: a
+reference list of taxon concepts with their synonyms and their place in
+the taxonomic hierarchy. The expert systems bundled with RESY use <a href="https://eurosl.infinitenature.org" class="external-link">EuroSL</a>, the European
+species list built on Euro+Med PlantBase.</p>
+<p>Plant names are ambiguous: the same name can stand for taxa of
+different extent, and one taxon can have many names (Jansen &amp;
+Dengler <a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">2010</a>).
+Matching names as character strings, or through tables of synonyms,
+therefore either misses records or merges taxa that differ. Matching
+along a backbone keeps taxon concepts apart.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://florian-jansen.github.io/resy/">RESY</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://readr.tidyverse.org" class="external-link">readr</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="resolve-names">Resolve names<a class="anchor" aria-label="anchor" href="#resolve-names"></a>
-</h3>
-<p><code><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa()</a></code> maps a column of names to the
-species names of an expert system. By default, this is the newest
-release of the EUNIS expert system that ships with RESY; the argument
-<code>expert</code> takes any other expert system read with
-<code><a href="../reference/resy_load_expert.html">resy_load_expert()</a></code>. The names come from the expert system
-itself, not from a taxonomic database. The canonical names are the names
-its classifier evaluates: the species aggregates of Section 1 of the
-expert system, and the species that a species group or a rule names and
-that no aggregate includes. <code><a href="../reference/resy_canonical_species.html">resy_canonical_species()</a></code>
-returns them.</p>
-<p>Each name is looked up in up to five steps, and the first step that
-finds it sets the match type:</p>
-<ol style="list-style-type: decimal">
-<li>The name is a species name the expert system uses, a canonical name
-or a name it lists in an aggregate (“exact”).</li>
-<li>The name is in the synonym table (“synonym”), described in <a href="#the-shipped-synonym-table">The shipped synonym table</a>.</li>
-<li>With its author citation removed by <code><a href="../reference/resy_clean_names.html">resy_clean_names()</a></code>,
-the name is a species name the expert system uses
-(“cleaned_exact”).</li>
-<li>With its author citation removed, the name is in the synonym table
-(“cleaned_synonym”).</li>
-<li>The name is a misspelling of one of these names (“fuzzy”).</li>
-</ol>
-<p>The name without author citation is used only for the lookup; the
-name column in your data keeps the name as submitted. A name that none
-of the five steps finds stays <code>NA</code> and is flagged
-“unresolved”.</p>
-<p>The fifth step compares the spelling of a name with the names of the
-first four steps. Its candidates are names in genera at most two letters
-away whose epithet differ in a few letters, in a Latin gender ending
-(<em>sylvaticus</em>, <em>sylvatica</em>), in a Greek or Latin spelling
-variant (<em>ae</em> and <em>e</em>, <em>y</em> and <em>i</em>,
-<em>-ii</em> and <em>-i</em>, doubled letters), or only in the
-infraspecific rank word. A model fitted on misspelled names of the
-European Vegetation Archive gives each candidate a probability, and
-keeps some probability for the case that the intended species is none of
-them. The closest name is accepted when its probability is at least 0.9;
-column <code>fuzzy_p</code> holds the probability, and column
-<code>possible</code> shows the closest name of a name that was not
-accepted. Candidates the expert system evaluates as the same species
-count as one, so a name that lies between two species stays unresolved.
-<code>fuzzy = FALSE</code> switches the step off. With
-<code>context = TRUE</code> the step also uses your other records: how
-often each candidate occurs in your plots, and how well it fits the
-other species of the plots where the misspelled name occurs.</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://florian-jansen.github.io/resy/">RESY</a></span><span class="op">)</span></span></code></pre></div>
+<div class="section level2">
+<h2 id="the-backbone-of-an-expert-system">The backbone of an expert system<a class="anchor" aria-label="anchor" href="#the-backbone-of-an-expert-system"></a>
+</h2>
+<p>Section 1 of an expert system declares its backbone, with the name,
+the address and the version of the list:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>    <span class="st">"Hibiscus praecox"</span>,        <span class="co"># a synonym in the shipped table</span></span>
-<span>    <span class="st">"Abelmoschus longifolius"</span>,  <span class="co"># another synonym</span></span>
-<span>    <span class="st">"Fagus sylvatica"</span>,          <span class="co"># already a canonical name</span></span>
-<span>    <span class="st">"Anemone nemorosa L."</span>,      <span class="co"># canonical name with an author citation</span></span>
-<span>    <span class="st">"Fagus sylvaticus"</span>,         <span class="co"># a misspelling</span></span>
-<span>    <span class="st">"Not a real species 123"</span>    <span class="co"># resolves to nothing</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">resolved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa</a></span><span class="op">(</span><span class="va">plots</span>, species_col <span class="op">=</span> <span class="st">"TaxonName"</span><span class="op">)</span></span>
-<span><span class="va">resolved</span></span>
-<span><span class="co">#&gt; &lt;resy_taxa&gt; 6 name(s) from column `TaxonName` resolved against 122535 reference names</span></span>
-<span><span class="co">#&gt;   TaxonName         name as submitted</span></span>
-<span><span class="co">#&gt;   canonical         resolved canonical name; NA when unresolved</span></span>
-<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved</span></span>
-<span><span class="co">#&gt;   matched           TRUE if the name resolved</span></span>
-<span><span class="co">#&gt;   fuzzy_p           probability of the closest name for names the fuzzy step saw</span></span>
-<span><span class="co">#&gt;   possible          closest name when its probability is below 0.9</span></span>
-<span><span class="co">#&gt; 5 matched (83.3%), 1 unmatched; summary() lists them</span></span>
+<code class="sourceCode R"><span><span class="va">eunis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_load_expert.html">resy_load_expert</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span><span class="op">)</span></span>
+<span><span class="va">eunis</span><span class="op">$</span><span class="va">backbone</span></span>
+<span><span class="co">#&gt; $name</span></span>
+<span><span class="co">#&gt; [1] "EuroSL"</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;                 TaxonName              canonical taxon_confidence matched</span></span>
-<span><span class="co">#&gt; 1        Hibiscus praecox Abelmoschus esculentus          synonym    TRUE</span></span>
-<span><span class="co">#&gt; 2 Abelmoschus longifolius Abelmoschus esculentus          synonym    TRUE</span></span>
-<span><span class="co">#&gt; 3         Fagus sylvatica        Fagus sylvatica            exact    TRUE</span></span>
-<span><span class="co">#&gt; 4     Anemone nemorosa L.       Anemone nemorosa    cleaned_exact    TRUE</span></span>
-<span><span class="co">#&gt; 5        Fagus sylvaticus        Fagus sylvatica            fuzzy    TRUE</span></span>
-<span><span class="co">#&gt; 6  Not a real species 123                   &lt;NA&gt;       unresolved   FALSE</span></span>
-<span><span class="co">#&gt;     fuzzy_p possible</span></span>
-<span><span class="co">#&gt; 1        NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2        NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3        NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4        NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5 0.9862788     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6        NA     &lt;NA&gt;</span></span></code></pre></div>
-<p>The result is a <code>resy_taxa</code> table, the same kind
-<code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> returns. <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code>
-reports how many names and records resolved, the records by match type,
-and the distinct names that stayed unresolved.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">resolved</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 6 names checked: 5 matched (83.3%), 1 not matched (16.7%).</span></span>
+<span><span class="co">#&gt; $url</span></span>
+<span><span class="co">#&gt; [1] "https://eurosl.infinitenature.org"</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Records by match type:</span></span>
-<span><span class="co">#&gt;   cleaned_exact  1  (16.7%)</span></span>
-<span><span class="co">#&gt;   exact          1  (16.7%)</span></span>
-<span><span class="co">#&gt;   fuzzy          1  (16.7%)</span></span>
-<span><span class="co">#&gt;   synonym        2  (33.3%)</span></span>
-<span><span class="co">#&gt;   unresolved     1  (16.7%)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Not matched:</span></span>
-<span><span class="co">#&gt;   species (1): Not a real species 123</span></span></code></pre></div>
-<p>Unresolved names can be fixed by accepting the name in
-<code>possible</code>, adding a row to your own crosswalk (see <a href="#bring-your-own-crosswalk">Bring your own crosswalk</a>), or
-leaving them out.</p>
-</div>
-<div class="section level3">
-<h3 id="the-shipped-synonym-table">The shipped synonym table<a class="anchor" aria-label="anchor" href="#the-shipped-synonym-table"></a>
-</h3>
-<p>RESY ships one set of synonyms for all expert systems and all their
-releases. It pools the synonyms of six taxonomic backbones, the
-reference lists of accepted names and their synonyms that taxonomic
-databases publish (Euro+Med (europlusmed.org), <a href="https://www.worldfloraonline.org/" class="external-link">WFO</a>, <a href="https://www.gbif.org/" class="external-link">GBIF</a>, <a href="https://www.catalogueoflife.org/" class="external-link">Catalogue of Life</a>, <a href="https://www.itis.gov/" class="external-link">ITIS</a>, <a href="https://www.ncbi.nlm.nih.gov/datasets/taxonomy/" class="external-link">NCBI</a>), so a
-name coming from any of them can resolve without you having to say which
-backbone it came from. These 194,611 synonym pairs point to Euro+Med
-names and to the canonical names of the expert systems that ship with
-RESY.</p>
-<p>When synonyms are needed, RESY turns this set into a synonym table
-for the expert system in use, so each release of an expert system gets a
-table that fits its own species names:</p>
-<ul>
-<li>A synonym pair is kept when the name it points to is a canonical
-name of the expert system.</li>
-<li>A synonym that points to two names the expert system evaluates
-differently is resolved by Euro+Med, the taxonomy that the EUNIS expert
-system follows. When Euro+Med gives a single answer it is kept;
-otherwise the synonym stays unresolved.</li>
-<li>A name the expert system already uses is never remapped.</li>
-<li>A synonym that Euro+Med accepts as a species of its own is kept only
-when Euro+Med treats it as the same taxon as the name it points to, such
-as a spelling variant.</li>
-</ul>
-<p>With an expert system whose species names follow another taxonomy,
-the table resolves only names that point to a name the expert system
-uses; for the other names, use your own synonym table (see <a href="#bring-your-own-crosswalk">Bring your own crosswalk</a>).</p>
-<p>The synonym pairs were collected on 2026-11-28 from the backbone
-releases below. <code>data-raw/build_synonyms.R</code> in the source
-repository collects them again with taxify 0.7.1 (Colling <a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">2026</a>).</p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">Backbone</th>
-<th align="left">Upstream data</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">euromed</td>
-<td align="left">2026-07-11</td>
-</tr>
-<tr class="even">
-<td align="left">wfo</td>
-<td align="left">2026-06-21</td>
-</tr>
-<tr class="odd">
-<td align="left">gbif</td>
-<td align="left">2023-08-28</td>
-</tr>
-<tr class="even">
-<td align="left">col</td>
-<td align="left">2026-09-11</td>
-</tr>
-<tr class="odd">
-<td align="left">itis</td>
-<td align="left">2026-08-27</td>
-</tr>
-<tr class="even">
-<td align="left">ncbi</td>
-<td align="left">2026-09</td>
-</tr>
-</tbody>
-</table>
-<p>The synonyms are binomials (genus and species epithet). Infraspecific
-names, hybrid formulas, and bare genera are not in the table, so a name
-of that kind is not resolved through it.</p>
-<p><code><a href="../reference/resy_read_synonyms.html">resy_read_synonyms()</a></code> without arguments returns the
-synonym table of the newest EUNIS release; its argument
-<code>expert</code> takes any other expert system:</p>
+<span><span class="co">#&gt; $version</span></span>
+<span><span class="co">#&gt; [1] "2026-11-24"</span></span></code></pre></div>
+<p>In an expert file this is</p>
+<pre><code>SECTION 1: Taxonomic backbone
+EuroSL https://eurosl.infinitenature.org 2026-11-24
+SECTION 1: End</code></pre>
+<p>or, in a JSON expert file, a <code>backbone</code> object with the
+same three fields. The published EUNIS-ESy releases (versions
+<code>2020-06-08</code>, <code>2021-06-01</code>,
+<code>2025-10-03</code>) list species aggregations in Section 1 instead;
+see <a href="#older-expert-systems">Older expert systems</a> below.</p>
+<p>RESY ships the EuroSL release its expert systems declare, so nothing
+needs to be installed. A newer release is downloaded with</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">syn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_read_synonyms.html">resy_read_synonyms</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 66974</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                    synonym          esy_canonical       source accepted_in</span></span>
-<span><span class="co">#&gt; 1       Abelmoschus bammia Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2  Abelmoschus longifolius Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3      Abelmoschus praecox Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4 Abelmoschus tuberculatus Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5          Hibiscus bammia Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6      Hibiscus ficifolius Abelmoschus esculentus col;gbif;wfo        &lt;NA&gt;</span></span></code></pre></div>
-<p>Each row of the table is a synonym pair: an alternate spelling
-(<code>synonym</code>) and the EUNIS name it resolves to
-(<code>esy_canonical</code>), with the backbone(s) that list the synonym
-under that name (<code>source</code>). The column
-<code>accepted_in</code> names the backbones that list the same synonym
-as an accepted name of its own, by the same author as in the backbones
-of <code>source</code> (an accepted name by another author is a
-different taxon with the same name and is not counted). A backbone
-appears in both <code>source</code> and <code>accepted_in</code> when it
-holds an accepted row and a synonym row for the name.</p>
-<p>The column is empty for 89% of the synonym pairs: no backbone accepts
-these synonyms as species of their own, so every backbone that lists the
-name agrees that it is a synonym. A filled <code>accepted_in</code>
-marks a name that one backbone treats as a synonym and another as a
-separate species:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_download_backbone.html">resy_download_backbone</a></span><span class="op">(</span><span class="st">"EuroSL"</span><span class="op">)</span></span></code></pre></div>
+<p>and RESY uses it from then on. A list in another place is named with
+<code>options(resy.backbone = &lt;path&gt;)</code>, either an SQLite
+file (read with the RSQLite package) or a CSV file.</p>
+<p><code><a href="../reference/resy_backbone.html">resy_backbone()</a></code> returns the list itself:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">syn</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">syn</span><span class="op">$</span><span class="va">accepted_in</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                 synonym     esy_canonical       source accepted_in</span></span>
-<span><span class="co">#&gt; 31       Abies hudsonia    Abies balsamea      col;wfo         wfo</span></span>
-<span><span class="co">#&gt; 39     Abies panachaica Abies cephalonica col;gbif;wfo        gbif</span></span>
-<span><span class="co">#&gt; 40 Abies peloponnesiaca Abies cephalonica col;gbif;wfo        gbif</span></span>
-<span><span class="co">#&gt; 44    Picea cephalonica Abies cephalonica col;gbif;wfo         wfo</span></span></code></pre></div>
-<p>A synonym pair with several backbones in <code>source</code> is
-counted once for each of them, so the counts per backbone add up to more
-than the number of rows.</p>
+<code class="sourceCode R"><span><span class="va">bb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_backbone.html">resy_backbone</a></span><span class="op">(</span><span class="va">eunis</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">bb</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 158173</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TaxonName"</span>, <span class="st">"SYNONYM"</span>, <span class="st">"taxonRank"</span>, <span class="st">"TaxonConceptID"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                                  TaxonName SYNONYM  taxonRank TaxonConceptID</span></span>
+<span><span class="co">#&gt;                                     &lt;char&gt;  &lt;lgcl&gt;     &lt;char&gt;         &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:                             Sempervivum   FALSE      Genus             64</span></span>
+<span><span class="co">#&gt; 2:                Petrocoptis montsicciana   FALSE    Species           64R0</span></span>
+<span><span class="co">#&gt; 3:                     Gentiana scilloides    TRUE    Species           74T0</span></span>
+<span><span class="co">#&gt; 4:       Erucaria hispanica var. hispanica    TRUE    Variety          74WK4</span></span>
+<span><span class="co">#&gt; 5: Cymbalaria aequitriloba subsp. fragilis   FALSE Subspecies       64R30C1G</span></span>
+<span><span class="co">#&gt; 6:                     Thymus leucotrichus   FALSE    Species     64R30C1G60</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="how-names-are-matched">How names are matched<a class="anchor" aria-label="anchor" href="#how-names-are-matched"></a>
+</h2>
+<p><code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> matches the names of a species
+table and reports, for each name, how it was matched and which expert
+taxon it counts for. The following names show the cases:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">per_backbone</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">syn</span><span class="op">$</span><span class="va">source</span>, <span class="st">";"</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">support</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  backbone <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">per_backbone</span><span class="op">)</span>,</span>
-<span>  pairs    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">per_backbone</span><span class="op">)</span>,</span>
-<span>  share    <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">per_backbone</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">support</span> <span class="op">&lt;-</span> <span class="va">support</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">support</span><span class="op">$</span><span class="va">pairs</span><span class="op">)</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
-<span>  <span class="va">support</span>,</span>
-<span>  row.names   <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  col.names   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Backbone"</span>, <span class="st">"Synonym pairs"</span>, <span class="st">"% of table"</span><span class="op">)</span>,</span>
-<span>  format.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>big.mark <span class="op">=</span> <span class="st">","</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Fagus sylvatica L."</span>,       <span class="co"># with author citation</span></span>
+<span>  <span class="st">"Fagus sylvatca"</span>,           <span class="co"># spelling variant</span></span>
+<span>  <span class="st">"Abies pectinata"</span>,          <span class="co"># synonym</span></span>
+<span>  <span class="st">"Festuca rubra agg."</span>,       <span class="co"># an aggregate</span></span>
+<span>  <span class="st">"Betula pendula/pubescens"</span>, <span class="co"># two species the recorder could not tell apart</span></span>
+<span>  <span class="st">"Quercus cf. robur"</span>,        <span class="co"># uncertain determination</span></span>
+<span>  <span class="st">"Quercus sp."</span>,              <span class="co"># genus only, EUNIS names the genus</span></span>
+<span>  <span class="st">"Planta inventa"</span>            <span class="co"># not in the backbone</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">checked</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span><span class="va">names</span>, <span class="va">eunis</span><span class="op">)</span></span>
+<span><span class="va">checked</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"TaxonName"</span>, <span class="st">"backbone_name"</span>, <span class="st">"match"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             scientificName           TaxonName       backbone_name        match</span></span>
+<span><span class="co">#&gt; 1       Fagus sylvatica L.     Fagus sylvatica     Fagus sylvatica        exact</span></span>
+<span><span class="co">#&gt; 2           Fagus sylvatca     Fagus sylvatica     Fagus sylvatica        fuzzy</span></span>
+<span><span class="co">#&gt; 3          Abies pectinata          Abies alba          Abies alba        exact</span></span>
+<span><span class="co">#&gt; 4       Festuca rubra agg.  Festuca rubra agg.  Festuca rubra agg.    aggregate</span></span>
+<span><span class="co">#&gt; 5 Betula pendula/pubescens Betula pendula agg. Betula pendula agg. alternatives</span></span>
+<span><span class="co">#&gt; 6        Quercus cf. robur                &lt;NA&gt;                &lt;NA&gt;         none</span></span>
+<span><span class="co">#&gt; 7              Quercus sp.             Quercus             Quercus        exact</span></span>
+<span><span class="co">#&gt; 8           Planta inventa                &lt;NA&gt;                &lt;NA&gt;         none</span></span>
+<span><span class="co">#&gt;                    status</span></span>
+<span><span class="co">#&gt; 1                 matched</span></span>
+<span><span class="co">#&gt; 2                 matched</span></span>
+<span><span class="co">#&gt; 3                 matched</span></span>
+<span><span class="co">#&gt; 4                 matched</span></span>
+<span><span class="co">#&gt; 5                 matched</span></span>
+<span><span class="co">#&gt; 6 uncertain_determination</span></span>
+<span><span class="co">#&gt; 7                 matched</span></span>
+<span><span class="co">#&gt; 8               not_found</span></span></code></pre></div>
+<p>RESY matches the names itself, with steps that keep the taxon
+concept:</p>
 <table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
 <thead><tr class="header">
-<th align="left">Backbone</th>
-<th align="right">Synonym pairs</th>
-<th align="right">% of table</th>
+<th>Name in the data</th>
+<th>Matched?</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">gbif</td>
-<td align="right">55,716</td>
-<td align="right">83.2</td>
+<td>with an author citation, e.g. <code>Fagus sylvatica L.</code>
+</td>
+<td>yes, the author is removed</td>
 </tr>
 <tr class="even">
-<td align="left">wfo</td>
-<td align="right">48,438</td>
-<td align="right">72.3</td>
+<td>a spelling variant, e.g. <code>Fagus sylvatca</code>
+</td>
+<td>yes, when the closest taxon of the backbone has a probability of at
+least 0.9; otherwise the closest name is reported
+(<code>fuzzy unconfirmed</code>)</td>
 </tr>
 <tr class="odd">
-<td align="left">col</td>
-<td align="right">48,015</td>
-<td align="right">71.7</td>
+<td>a synonym, e.g. <code>Abies pectinata</code>
+</td>
+<td>yes, to the accepted taxon</td>
 </tr>
 <tr class="even">
-<td align="left">itis</td>
-<td align="right">4,121</td>
-<td align="right">6.2</td>
+<td>an aggregate, <code>agg.</code>, <code>aggr.</code>,
+<code>s. l.</code>, <code>sens. lat.</code>
+</td>
+<td>only to an aggregate (or section) of the backbone, never to the
+species of the same name</td>
 </tr>
 <tr class="odd">
-<td align="left">ncbi</td>
-<td align="right">946</td>
-<td align="right">1.4</td>
+<td>several species written as alternatives,
+e.g. <code>Betula pendula/pubescens</code>
+</td>
+<td>yes, to the lowest taxon of the backbone that holds all of them</td>
 </tr>
 <tr class="even">
-<td align="left">euromed</td>
-<td align="right">386</td>
-<td align="right">0.6</td>
+<td>a planted taxon, e.g. <code>Fagus sylvatica (cult.)</code>
+</td>
+<td>no: it counts only for an expert taxon written the same way</td>
+</tr>
+<tr class="odd">
+<td><code>s. str.</code></td>
+<td>no: whether it means the species of the backbone is left to you</td>
+</tr>
+<tr class="even">
+<td>a misapplied name (<code>auct.</code>)</td>
+<td>no: it does not name the concept of the plain name</td>
+</tr>
+<tr class="odd">
+<td>an uncertain determination (<code>cf.</code>, <code>aff.</code>,
+<code>?</code>)</td>
+<td>no: what it represents is unknown, so it is ignored</td>
 </tr>
 </tbody>
 </table>
-<p>The backbones also differ in size: in the releases above, the GBIF
-backbone holds 3,034,449 synonym rows and the Euro+Med backbone 85,335.
-Euro+Med synonyms are also often names that the EUNIS expert system
-lists in its own species aggregates; the classifier already counts
-those, so the table leaves them out.</p>
-<p>Most synonym pairs are supported by more than one backbone:</p>
+<p>The probability of a spelling variant comes from a model fitted on
+misspelled names of the European Vegetation Archive, each with the name
+the archive’s taxonomic editors linked it to. It compares the genus and
+the epithets letter by letter, keeps a genus the backbone has as written
+(<em>Malus pumila</em> is not read as <em>Mazus pumilus</em>), treats
+Latin gender endings (<em>sylvaticus</em>, <em>sylvatica</em>) and Greek
+or Latin spellings (<em>ae</em> and <em>e</em>, <em>y</em> and
+<em>i</em>, <em>-ii</em> and <em>-i</em>) as close, and keeps some
+probability for the case that the intended taxon is not in the backbone.
+Names of one taxon compete as one, so a name between two taxa is not
+matched. With <code>resy_classify(fuzzy_context = TRUE)</code>, the
+model also uses the other records of the data: how often each candidate
+occurs, and how well it fits the other species of the plots where the
+misspelled name occurs.</p>
+</div>
+<div class="section level2">
+<h2 id="which-expert-taxon-a-plot-taxon-counts-for">Which expert taxon a plot taxon counts for<a class="anchor" aria-label="anchor" href="#which-expert-taxon-a-plot-taxon-counts-for"></a>
+</h2>
+<p>A plot taxon counts for an expert taxon when the backbone places it
+at or below that taxon: a synonym counts for its accepted taxon, a
+subspecies for its species, a species for its aggregate, and a species
+for its genus where the expert system names a genus. When the expert
+system names several taxa above a plot taxon, for example a species and
+its aggregate, the plot taxon counts as the closest one, and a species
+group that holds the aggregate also counts the species. Each plot record
+therefore counts once in each species group.</p>
+<p>A record of a broader taxon does not count for a narrower expert
+taxon: a plot record of <code>Festuca ovina agg.</code> says nothing
+about <code>Festuca ovina</code> in the narrow sense.</p>
+<p>The classification of the example plots (Calbi et al. in prep.) shows
+the matching in <code>res$taxon_resolution</code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">per_pair</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">syn</span><span class="op">$</span><span class="va">source</span>, <span class="st">";"</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">support_n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  n_backbones <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">per_pair</span><span class="op">)</span>,</span>
-<span>  pairs       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">per_pair</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"data_example_species.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">support_n</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">n_backbones</span>, y <span class="op">=</span> <span class="va">pairs</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span>, big.mark <span class="op">=</span> <span class="st">","</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Number of backbones supporting a synonym pair"</span>, y <span class="op">=</span> <span class="st">"Synonym pairs"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="taxonomy_files/figure-html/support-plot-1.png" class="r-plt" alt="" width="576"></p>
+<span><span class="va">header</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>PlotObservationID <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">species</span><span class="op">$</span><span class="va">PlotObservationID</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, expert <span class="op">=</span> <span class="va">eunis</span>, mc <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"TaxonName"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                                         scientificName</span></span>
+<span><span class="co">#&gt; 1                     Dryopteris filix-mas (L.) Schott</span></span>
+<span><span class="co">#&gt; 2                Cephalanthera longifolia (L.) Fritsch</span></span>
+<span><span class="co">#&gt; 3                               Prenanthes purpurea L.</span></span>
+<span><span class="co">#&gt; 4                                  Anemone nemorosa L.</span></span>
+<span><span class="co">#&gt; 5 Epipactis helleborine (L.) Crantz subsp. helleborine</span></span>
+<span><span class="co">#&gt; 6                 Sorbus aucuparia L. subsp. aucuparia</span></span>
+<span><span class="co">#&gt;                    TaxonName  status</span></span>
+<span><span class="co">#&gt; 1  Dryopteris filix-mas agg. matched</span></span>
+<span><span class="co">#&gt; 2   Cephalanthera longifolia matched</span></span>
+<span><span class="co">#&gt; 3        Prenanthes purpurea matched</span></span>
+<span><span class="co">#&gt; 4           Anemone nemorosa matched</span></span>
+<span><span class="co">#&gt; 5 Epipactis helleborine agg. matched</span></span>
+<span><span class="co">#&gt; 6           Sorbus aucuparia matched</span></span></code></pre></div>
 </div>
-<div class="section level3">
-<h3 id="bring-your-own-crosswalk">Bring your own crosswalk<a class="anchor" aria-label="anchor" href="#bring-your-own-crosswalk"></a>
-</h3>
-<p>A crosswalk is a table that maps each name of one name list to the
-matching name in another, here from the names in your data to the
-canonical names of the expert system. The synonym table of RESY is one;
-<code><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa()</a></code> also accepts your own, with three
-columns: <code>synonym</code>, <code>esy_canonical</code>, and
-<code>source</code>. It can come from a national checklist, a Turboveg
-species list, or a name-matching package such as <a href="https://github.com/gcol33/taxify" class="external-link">taxify</a> or <a href="https://doi.org/10.32614/CRAN.package.taxize" class="external-link">taxize</a>
-(Chamberlain &amp; Szocs <a href="https://f1000research.com/articles/2-191/v2" class="external-link">2013</a>). A small
-example ships with the package.</p>
+<div class="section level2">
+<h2 id="names-that-cannot-be-used">Names that cannot be used<a class="anchor" aria-label="anchor" href="#names-that-cannot-be-used"></a>
+</h2>
+<p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> lists the names that do not count for any
+expert taxon although they might, in two parts:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cw_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"example_crosswalk.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span></span>
-<span><span class="va">crosswalk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_read_synonyms.html">resy_read_synonyms</a></span><span class="op">(</span><span class="va">cw_path</span><span class="op">)</span></span>
-<span><span class="va">crosswalk</span></span>
-<span><span class="co">#&gt;               synonym    esy_canonical               source</span></span>
-<span><span class="co">#&gt; 1     Fagus silvatica  Fagus sylvatica orthographic variant</span></span>
-<span><span class="co">#&gt; 2    Pinus silvestris Pinus sylvestris orthographic variant</span></span>
-<span><span class="co">#&gt; 3     Abies pectinata       Abies alba    taxonomic synonym</span></span>
-<span><span class="co">#&gt; 4   Nardus stricta L.   Nardus stricta      author citation</span></span>
-<span><span class="co">#&gt; 5 Anemone nemorosa L. Anemone nemorosa      author citation</span></span></code></pre></div>
-<p>Pass it to <code>synonyms=</code>, and give the target names to
-<code>canonical=</code> so resolution uses your table alone:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 1009 names checked: 970 matched (96.1%), 39 not matched (3.9%).</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Potentially important (16):</span></span>
+<span><span class="co">#&gt;   broader than expert taxon (1): Salix cinerea L.</span></span>
+<span><span class="co">#&gt;   expert taxon not in backbone (4): Bupleurum baldense Turra,</span></span>
+<span><span class="co">#&gt;     Centaurea triumfetti All., Centaurea triumfettii All.,</span></span>
+<span><span class="co">#&gt;     Polygala nicaeensis Risso ex W.D.J.Koch</span></span>
+<span><span class="co">#&gt;   fuzzy unconfirmed (3): Hieracium sylvaticum (L.) L., Narcissus poëticus L.,</span></span>
+<span><span class="co">#&gt;     Populus canescens (Aiton) Sm.</span></span>
+<span><span class="co">#&gt;   level unclear (1): Alchemilla saxatilis (group)</span></span>
+<span><span class="co">#&gt;   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.</span></span>
+<span><span class="co">#&gt;   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
+<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,</span></span>
+<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,</span></span>
+<span><span class="co">#&gt;     Taraxacum erythrosperma (group),</span></span>
+<span><span class="co">#&gt;     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Probably unimportant (23):</span></span>
+<span><span class="co">#&gt;   coarse rank (23): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,</span></span>
+<span><span class="co">#&gt;     Cirsium sp., Crocus sp., Cuscuta sp., Dianthus sp., Festuca sp., Galium sp.,</span></span>
+<span><span class="co">#&gt;     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,</span></span>
+<span><span class="co">#&gt;     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,</span></span>
+<span><span class="co">#&gt;     Trifolium sp., Vicia sp., Viola sp.</span></span></code></pre></div>
+<p><strong>Potentially important</strong> names may change a
+classification:</p>
+<ul>
+<li>
+<code>not found</code> with a genus the expert system uses: check
+the spelling, or whether the taxon is in the backbone under another
+name.</li>
+<li>
+<code>broader than expert taxon</code>: the record is of a taxon
+broader than the one the expert system names; determine it more
+precisely if possible.</li>
+<li>
+<code>expert taxon not in backbone</code>: the expert system names a
+taxon that the backbone lacks (for example an aggregate it does not
+distinguish), so the records of this species cannot count for it. This
+is for the authors of the expert system and of the backbone to
+resolve.</li>
+<li>
+<code>level unclear</code>: an aggregate or <code>s. str.</code>
+name that the backbone cannot place.</li>
+</ul>
+<p><strong>Probably unimportant</strong> names cannot affect the rules:
+records determined only to genus or a higher rank, uncertain
+determinations, and names of genera the expert system does not use.</p>
+<p>Names the backbone knows but the expert system does not use
+(<code>not_used</code>) are no problem: like all records, they count for
+the total cover and the number of species of a plot.</p>
+</div>
+<div class="section level2">
+<h2 id="older-expert-systems">Older expert systems<a class="anchor" aria-label="anchor" href="#older-expert-systems"></a>
+</h2>
+<p>The published EUNIS-ESy releases list species aggregations in Section
+1: each aggregate name with the names it includes. For these expert
+systems the names in the plot data must be written as in the expert
+system; RESY merges the names each aggregation lists and classifies them
+as they are.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">my_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fagus silvatica"</span>, <span class="st">"Abies pectinata"</span>, <span class="st">"Quercus robur"</span><span class="op">)</span>,</span>
-<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa</a></span><span class="op">(</span></span>
-<span>  <span class="va">my_plots</span>,</span>
-<span>  species_col <span class="op">=</span> <span class="st">"TaxonName"</span>,</span>
-<span>  synonyms    <span class="op">=</span> <span class="va">crosswalk</span>,</span>
-<span>  canonical   <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">crosswalk</span><span class="op">$</span><span class="va">esy_canonical</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;resy_taxa&gt; 3 name(s) from column `TaxonName` resolved against 5 reference names</span></span>
-<span><span class="co">#&gt;   TaxonName         name as submitted</span></span>
-<span><span class="co">#&gt;   canonical         resolved canonical name; NA when unresolved</span></span>
-<span><span class="co">#&gt;   taxon_confidence  exact, synonym, cleaned_exact, cleaned_synonym, fuzzy or unresolved</span></span>
-<span><span class="co">#&gt;   matched           TRUE if the name resolved</span></span>
-<span><span class="co">#&gt;   fuzzy_p           probability of the closest name for names the fuzzy step saw</span></span>
-<span><span class="co">#&gt;   possible          closest name when its probability is below 0.9</span></span>
-<span><span class="co">#&gt; 2 matched (66.7%), 1 unmatched; summary() lists them</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;         TaxonName       canonical taxon_confidence matched fuzzy_p possible</span></span>
-<span><span class="co">#&gt; 1 Fagus silvatica Fagus sylvatica          synonym    TRUE      NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2 Abies pectinata      Abies alba          synonym    TRUE      NA     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3   Quercus robur            &lt;NA&gt;       unresolved   FALSE      NA     &lt;NA&gt;</span></span></code></pre></div>
-<p>If your crosswalk lives in an Excel sheet, read it yourself and pass
-the data frame. RESY validates the columns and uses it directly, so it
-needs no Excel package as a dependency:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">crosswalk</span> <span class="op">&lt;-</span> <span class="fu">readxl</span><span class="fu">::</span><span class="fu">read_excel</span><span class="op">(</span><span class="st">"my_crosswalk.xlsx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa</a></span><span class="op">(</span><span class="va">my_plots</span>, synonyms <span class="op">=</span> <span class="va">crosswalk</span>,</span>
-<span>                  canonical <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">crosswalk</span><span class="op">$</span><span class="va">esy_canonical</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>A synonym that maps to more than one canonical name is dropped, so an
-ambiguous table cannot produce a silent substitution.</p>
-</div>
-<div class="section level3">
-<h3 id="classify-the-resolved-data">Classify the resolved data<a class="anchor" aria-label="anchor" href="#classify-the-resolved-data"></a>
-</h3>
-<p>Once the names match the species list of the expert system, classify
-as in <a href="RESY.html">Get started</a>. Resolve them against the
-species list of the expert system you classify with (here
-<code>Apennine-test</code>, Calbi et al. in prep.), write the resolved
-name back to the name column, keeping the original where a name did not
-resolve, and pass the result to <code><a href="../reference/resy_classify.html">resy_classify()</a></code>. The
-species list is taken from <code>expert$aggs</code>, which holds the
-taxa of the expert system: each name is a taxon the rules use, and its
-elements are the names counted as that taxon.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"data_example_species.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span>,</span>
-<span>  show_col_types <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">species</span>, <span class="fl">200</span><span class="op">)</span>   <span class="co"># keep the example quick</span></span>
-<span></span>
-<span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  PlotObservationID <span class="op">=</span> <span class="va">species</span><span class="op">$</span><span class="va">PlotObservationID</span>,</span>
-<span>  TaxonName         <span class="op">=</span> <span class="va">species</span><span class="op">$</span><span class="va">scientificName</span>,</span>
-<span>  Cover_Perc        <span class="op">=</span> <span class="va">species</span><span class="op">$</span><span class="va">Cover_Perc</span>,</span>
-<span>  stringsAsFactors  <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">expert</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_load_expert.html">resy_load_expert</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"Apennine-test"</span><span class="op">)</span></span>
-<span><span class="va">expert_vocab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">expert</span><span class="op">$</span><span class="va">aggs</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">expert</span><span class="op">$</span><span class="va">aggs</span>, use.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">resolved_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_resolve_taxa.html">resy_resolve_taxa</a></span><span class="op">(</span></span>
-<span>  <span class="va">obs</span>, species_col <span class="op">=</span> <span class="st">"TaxonName"</span>, canonical <span class="op">=</span> <span class="va">expert_vocab</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">resolved_obs</span><span class="op">$</span><span class="va">taxon_confidence</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; exact </span></span>
-<span><span class="co">#&gt;   200</span></span>
-<span></span>
-<span><span class="va">resolved_obs</span><span class="op">$</span><span class="va">TaxonName</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">resolved_obs</span><span class="op">$</span><span class="va">canonical</span><span class="op">)</span>, <span class="va">resolved_obs</span><span class="op">$</span><span class="va">TaxonName</span>, <span class="va">resolved_obs</span><span class="op">$</span><span class="va">canonical</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="va">resolved_obs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PlotObservationID"</span>, <span class="st">"TaxonName"</span>, <span class="st">"Cover_Perc"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">header</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">obs</span><span class="op">[</span><span class="st">"PlotObservationID"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">obs</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"Apennine-test"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">result.classification</span><span class="op">)</span></span>
-<span><span class="co">#&gt; HU32 KW76 YB18 NX70 OL48 YL40 </span></span>
-<span><span class="co">#&gt;  "F"  "F"  "F"  "F"  "F"  "F"</span></span></code></pre></div>
-<p>For a quick pass,
-<code>resy_classify(..., resolve_taxa = TRUE)</code> runs the resolution
-against the species list of the expert system and then classifies in a
-single call, and reports what it did in
-<code>res$taxon_resolution</code>. The two-step route above is
-recommended, since it lets you check the unresolved names before they
-reach the classifier.</p>
-</div>
+<code class="sourceCode R"><span><span class="va">res_2025</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"EUNIS"</span>,</span>
+<span>                          version <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -516,15 +368,15 @@ reach the classifier.</p>
 <p>Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
 and habitat type drive species pool completeness in a Mediterranean
 biodiversity hotspot.</p>
-<p>Chamberlain S, Szocs E (<a href="https://f1000research.com/articles/2-191/v2" class="external-link">2013</a>) taxize:
-taxonomic search and retrieval in R. – <em>F1000Research</em> 2, 191. <a href="https://f1000research.com/articles/2-191/v2" class="external-link">https://f1000research.com/articles/2-191/v2</a></p>
 <p>Chytrý M, Tichý L, Hennekens SM, Knollová I et al. (<a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>) EUNIS Habitat
 Classification: expert system, characteristic species combinations and
 distribution maps of European habitats. – <em>Applied Vegetation
 Science</em> 23, 648–675. <a href="https://doi.org/10.1111/avsc.12519" class="external-link">https://doi.org/10.1111/avsc.12519</a></p>
-<p>Colling G (<a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">2026</a>) taxify:
-Offline Taxonomic Name Matching Against Darwin Core Backbones. – R
-package version 0.7.1. <a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">https://doi.org/10.32614/CRAN.package.taxify</a></p>
+<p>Euro+Med (2006+) Euro+Med PlantBase – the information resource for
+Euro-Mediterranean plant diversity. <a href="https://europlusmed.org" class="external-link">https://europlusmed.org</a></p>
+<p>Jansen F, Dengler J (<a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">2010</a>) Plant
+names in vegetation databases – a neglected source of bias. –
+<em>Journal of Vegetation Science</em> 21, 1179–1186. <a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">https://doi.org/10.1111/j.1654-1103.2010.01209.x</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

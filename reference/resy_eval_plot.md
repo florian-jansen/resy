@@ -74,7 +74,7 @@ header <- unique(species["PlotObservationID"])
 res <- resy_classify(
   species,
   header,
-  scheme = "Apennine-test"
+  scheme = "Apennine-test", version = "2026-06-27"
 )
 #> Step 5.1  Number of conditions with number of species of a group: 0
 #> Step 5.2  Number of conditions with minimum number of species: 0
@@ -90,8 +90,8 @@ res <- resy_classify(
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-09 15:26:25.238403
-#> classification from here on 2026-12-09 15:26:25.23889
+#> adapt conditions 2026-12-15 16:11:21.570869
+#> classification from here on 2026-12-15 16:11:21.571769
 
 resy_eval_plot(res, p = as.character(header$PlotObservationID[1]))
 #> Types whose rule holds: F (priority 2)

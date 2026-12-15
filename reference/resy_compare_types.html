@@ -153,7 +153,7 @@ between two expert systems.</p></div>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"data_example_species.csv"</span>, package <span class="op">=</span> <span class="st">"RESY"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">header</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">species</span><span class="op">[</span><span class="st">"PlotObservationID"</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"Apennine-test"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"Apennine-test"</span>, version <span class="op">=</span> <span class="st">"2026-06-27"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.1  Number of conditions with number of species of a group: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.2  Number of conditions with minimum number of species: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.3  Number of conditions with sum of square rooted Cover_Perc of species: 0</span>
@@ -168,8 +168,8 @@ between two expert systems.</p></div>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.9  Number of T$ NON conditions: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.10  Header conditions with numeric values: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   Header conditions with character values: 0</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-09 15:26:24.015702</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-09 15:26:24.016177</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-15 16:11:17.39616</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-15 16:11:17.419422</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">resy_compare_types</span><span class="op">(</span><span class="va">res</span>, <span class="st">"NG"</span>, <span class="st">"NS"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> A  NG Nardus acidic grassland</span>

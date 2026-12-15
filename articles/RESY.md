@@ -10,8 +10,10 @@ RESY assigns plots to vegetation or habitat types with an expert system
 et al. [2021](https://doi.org/10.1111/avsc.12562)), a text file of rules
 with three sections:
 
-1.  **Taxonomy**: which species names count as one taxon, for example a
-    species and its subspecies.
+1.  **Taxonomy**: the taxonomic backbone the species names refer to, for
+    example [EuroSL](https://eurosl.infinitenature.org). A species
+    counts together with everything the backbone places below it, such
+    as its subspecies and synonyms.
 2.  **Species groups**: sets of indicator species, such as beech-forest
     herbs, that the rules refer to.
 3.  **Vegetation types**: for each type, a rule on the cover of the
@@ -32,6 +34,15 @@ library(readr)
 library(dplyr)
 library(RESY)
 ```
+
+### The taxonomic backbone
+
+RESY ships the release of EuroSL that its expert systems declare, so
+species names are matched without further setup.
+`resy_download_backbone("EuroSL")` downloads a newer release, which RESY
+then uses;
+[`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)
+explains how names are matched.
 
 ## Load and prepare species data
 
@@ -88,11 +99,14 @@ lists the schemes and versions bundled with the package.
 ``` r
 
 resy_available_classifications() |> select(scheme, version)
-#>          scheme    version
-#> 1 Apennine-test 2026-06-27
-#> 2         EUNIS 2020-06-08
-#> 3         EUNIS 2021-06-01
-#> 4         EUNIS 2025-10-03
+#>          scheme           version
+#> 1 Apennine-test        2026-06-27
+#> 2 Apennine-test 2026-06-27-EuroSL
+#> 3 Apennine-test        2026-11-25
+#> 4         EUNIS        2020-06-08
+#> 5         EUNIS        2021-06-01
+#> 6         EUNIS        2025-10-03
+#> 7         EUNIS 2025-10-03-EuroSL
 ```
 
 To add your own expert system, use
@@ -103,11 +117,22 @@ reads a bundled expert system into a `resy_parsed_expert` object, which
 the taxonomy check below uses.
 [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
 does not need this object: it loads the expert system itself from
-`scheme` and `version`.
+`scheme` and `version`. Without `version`, the newest version is used;
+for `Apennine-test` that is `2026-11-25`, which declares EuroSL as its
+backbone:
 
 ``` r
 
 parsed_apennine <- resy_load_expert(scheme = "Apennine-test")
+parsed_apennine$backbone
+#> $name
+#> [1] "EuroSL"
+#> 
+#> $url
+#> [1] "https://eurosl.infinitenature.org"
+#> 
+#> $version
+#> [1] "2026-11-24"
 ```
 
 The types of an expert system form a hierarchy.
@@ -119,39 +144,58 @@ but the expert system does not list:
 
 tree_filled <- resy_expert_tree(parsed_apennine, fill = TRUE)
 print(tree_filled)
-#> <resy_expert_tree> 5 node(s), 2 top-level
+#> <resy_expert_tree> 19 node(s), 3 top-level
 #> F Forest
 #>   FB Beech-fir montane forest
+#>   FC Chestnut forest
+#>   FF Beech and fir forest
+#>   FI Holm oak forest
+#>   FQ Thermophilous deciduous forest
+#>   FR Riparian forest
 #> N Non-forest
+#>   NA Ampelodesmos grassland
+#>   NB Dry grassland
+#>   ND Coastal dunes
 #>   NG Nardus acidic grassland
+#>   NH Heath and maquis
 #>   NS Sub-Mediterranean scrub and woodland
+#>   NT Mediterranean annual grassland
+#> W Wetland and water
+#>   WA Open water
+#>   WM Marsh and tall herb vegetation
+#>   WS Saltmarsh
 ```
 
-`Apennine-test` has two top-level types, forest (`F`) and non-forest
-(`N`), each with lower-level types. To browse the hierarchy in the
-browser, use
+`Apennine-test` has three top-level types, forest (`F`), non-forest
+(`N`) and wetland (`W`), each with lower-level types. Some of its
+species groups name a genus, such as `Quercus` in the group of trees:
+along the backbone, a genus stands for all its species. To browse the
+hierarchy in the browser, use
 [`resy_view_expert()`](https://florian-jansen.github.io/resy/reference/resy_view_expert.md).
 
 ## Check taxonomy
 
 [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-checks the species names of the species table against the species list
-of the expert system, including its synonyms. Each expert system has its
-own list, so a name can match in one system and not in another. The
-result has one row per distinct name: `scientificName` is the name as
-submitted, `TaxonName` the name the expert system uses for it (`NA` when
-unmatched), and `matched` whether it was found. Printing it lists what
-each column holds and how many names matched.
+matches the species names of the species table to the taxon concepts of
+the backbone and finds, for each name, the taxon of the expert system it
+counts for. Author citations may stay in the names. The result has one
+row per distinct name: `scientificName` is the name as submitted,
+`TaxonName` the expert taxon it counts for (`NA` when none), `status`
+how it was matched, and `importance`, for names that could not be used,
+whether that may matter. Printing it lists what each column holds.
 
 ``` r
 
 tax_apennine <- resy_check_taxonomy(obs = data_species, parsed = parsed_apennine)
 tax_apennine
-#> <resy_taxa> 1009 name(s) from column `scientificName` checked against 950 species names of the expert system
+#> <resy_taxa> 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24
 #>   scientificName  Name as submitted
-#>   TaxonName       Canonical name used by resy_classify(); NA when unmatched
-#>   matched         TRUE if found among the species names of the expert system
-#> 1009 matched (100.0%), 0 unmatched
+#>   TaxonName       Expert taxon it counts as; NA if none
+#>   matched         FALSE if the name could not be matched in a usable way
+#>   status          matched, not_used (not in the expert system) or why not matched
+#>   importance      For names not matched: potentially important or probably unimportant
+#>   (3 other column(s) not shown: backbone_name, match, reason)
+#> 993 matched (98.4%), 16 unmatched; summary() lists them
 #> 
 #>                                          scientificName
 #> 1                      Dryopteris filix-mas (L.) Schott
@@ -164,28 +208,57 @@ tax_apennine
 #> 8                           Rubus hirtus Waldst. & Kit.
 #> 9                                      Abies alba Mill.
 #> 10                                 Oxalis acetosella L.
-#>                   TaxonName matched
-#> 1      Dryopteris filix-mas    TRUE
-#> 2  Cephalanthera longifolia    TRUE
-#> 3       Prenanthes purpurea    TRUE
-#> 4          Anemone nemorosa    TRUE
-#> 5     Epipactis helleborine    TRUE
-#> 6          Sorbus aucuparia    TRUE
-#> 7           Fagus sylvatica    TRUE
-#> 8              Rubus hirtus    TRUE
-#> 9                Abies alba    TRUE
-#> 10        Oxalis acetosella    TRUE
+#>                   TaxonName matched   status importance
+#> 1      Dryopteris filix-mas    TRUE  matched       <NA>
+#> 2  Cephalanthera longifolia    TRUE  matched       <NA>
+#> 3       Prenanthes purpurea    TRUE  matched       <NA>
+#> 4          Anemone nemorosa    TRUE  matched       <NA>
+#> 5                      <NA>    TRUE not_used       <NA>
+#> 6                      <NA>    TRUE not_used       <NA>
+#> 7           Fagus sylvatica    TRUE  matched       <NA>
+#> 8                      <NA>    TRUE not_used       <NA>
+#> 9                Abies alba    TRUE  matched       <NA>
+#> 10        Oxalis acetosella    TRUE  matched       <NA>
 #> # ... 999 more row(s)
 ```
 
 [`summary()`](https://rspatial.github.io/terra/reference/summary.html)
-gives the match counts and lists the names that did not match:
+lists the names that could not be used, in two parts:
 
 ``` r
 
 summary(tax_apennine)
-#> 1009 names checked: 1009 matched (100.0%), 0 not matched (0.0%).
+#> 1009 names checked: 993 matched (98.4%), 16 not matched (1.6%).
+#> 
+#> Potentially important (1):
+#>   fuzzy unconfirmed (1): Populus canescens (Aiton) Sm.
+#> 
+#> Probably unimportant (15):
+#>   coarse rank (5): Asparagus sp., Carex sp., Festuca sp., Potentilla sp.,
+#>     Trifolium sp.
+#>   fuzzy unconfirmed (2): Hieracium sylvaticum (L.) L., Narcissus poëticus L.
+#>   level unclear (1): Alchemilla saxatilis (group)
+#>   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.
+#>   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,
+#>     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,
+#>     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,
+#>     Taraxacum erythrosperma (group),
+#>     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori
 ```
+
+- **Potentially important** names may change a classification: names the
+  backbone does not know whose genus the expert system uses, names
+  broader than an expert taxon (a record of `Festuca ovina agg.` does
+  not count for an expert’s `Festuca ovina`), and species whose expert
+  taxon has no concept in the backbone. Check their spelling, or
+  determine them more precisely.
+- **Probably unimportant** names cannot affect the rules: records
+  determined only to genus, uncertain determinations (`cf.`, `aff.`,
+  `?`), and names of genera the expert system does not use.
+
+Names that the backbone knows but the expert system does not use (status
+`not_used`) are not a problem: they still count for the total cover and
+the number of species of a plot.
 
 ## Classify
 
@@ -212,14 +285,13 @@ column shows how many plots went to each type:
 cand_wide <- resy_candidates(res_apennine, wide = TRUE)
 table(cand_wide$classification)
 #> 
-#>  ?  F FB  N NG NS 
-#> 92 33  8  6 20 41
+#>  F FB FC FF FQ FR  N NA NB ND NG NH NS NT WA WM WS 
+#>  1  8  5 33 16  3 20 11 19  4 20 13 24  9  4  8  2
 ```
 
-A plot marked `?` meets no type’s rule and is not classified. Here, 92
-of the 200 plots remain unclassified. In these plots, all four indicator
-groups have at most 4% cover, below the lowest threshold in the rules
-(5%).
+A plot marked `?` would meet no type’s rule. In the example data every
+plot gets a type; a plot that meets only the rule of a broad type (`F`,
+`N`, `W`) keeps that type.
 
 ## Inspect results
 
@@ -240,12 +312,12 @@ cand_apennine <- resy_candidates(res_apennine, top_n = 3)
 head(cand_apennine)
 #>    plot_id   type priority priority_rank
 #>     <char> <char>    <ord>         <int>
-#> 1:    AM30      F        2             1
-#> 2:    AN57      F        2             1
-#> 3:    BE71     FB        5             3
-#> 4:    BE71      F        2             1
-#> 5:    BK34     NS        3             2
-#> 6:    BK34      N        2             1
+#> 1:    AE28     WM        4             3
+#> 2:    AE28     NT        3             2
+#> 3:    AE28      W        2             1
+#> 4:    AM30     FF        4             3
+#> 5:    AM30      F        2             1
+#> 6:    AN57     FF        4             3
 ```
 
 ### Plot-level details
@@ -261,24 +333,32 @@ classification stopped at this level.
 
 # Replace "AN57" with a PlotObservationID present in your data
 resy_eval_plot(res_apennine, p = "AN57")
-#> Types whose rule holds: F (priority 2)
-#> Classified as F (Forest).
+#> Types whose rule holds: F (priority 2), FF (priority 4)
+#> Classified as FF (Beech and fir forest), the type with the highest priority.
 #> 
 #> Plot AN57: 10 species
-#>  species                 cover
-#>  Fagus sylvatica         62.5 
-#>  Vaccinium myrtillus     37.5 
-#>  Abies alba               0.5 
-#>  Oxalis acetosella        0.5 
-#>  Sorbus aucuparia         0.5 
-#>  Athyrium filix-femina    0.1 
-#>  Dryopteris expansa       0.1 
-#>  Gymnocarpium dryopteris  0.1 
-#>  Polypodium vulgare       0.1 
-#>  Prenanthes purpurea      0.1 
+#>  species                                           cover
+#>  Fagus sylvatica                                   62.5 
+#>  Vaccinium myrtillus                               37.5 
+#>  Abies alba                                         0.5 
+#>  Oxalis acetosella                                  0.5 
+#>  Sorbus aucuparia L. subsp. aucuparia               0.5 
+#>  Athyrium filix-femina (L.) Roth                    0.1 
+#>  Dryopteris expansa (C.Presl) Fraser-Jenk. & Jermy  0.1 
+#>  Gymnocarpium dryopteris (L.) Newman                0.1 
+#>  Polypodium vulgare L.                              0.1 
+#>  Prenanthes purpurea                                0.1 
 #> 
-#> Why not a lower level of F:
+#> FF has no lower levels.
+#> 
+#> Why not another type under F: 5 types, closest first
 #>   FB    Beech-fir montane forest                           rule not met: 1 of 2 conditions satisfied
+#>   FI    Holm oak forest                                    rule not met: 1 of 2 conditions satisfied
+#>   FC    Chestnut forest                                    rule not met: 0 of 1 conditions satisfied
+#>   FQ    Thermophilous deciduous forest                     rule not met: 0 of 1 conditions satisfied
+#>   FR    Riparian forest                                    rule not met: 0 of 1 conditions satisfied
+#> 
+#> Closest, in full (show any other with `type = "FI"`):
 #> 
 #> FB    Beech-fir montane forest: rule not met
 #>       Rule: [1] and [2]
@@ -286,17 +366,6 @@ resy_eval_plot(res_apennine, p = "AN57")
 #>                    Fagus sylvatica 62.5, Abies alba 0.5
 #>       [2] not met  total cover of Beech-forest-herbs is 0.6%, needs more than 10%
 #>                    Oxalis acetosella 0.5, Prenanthes purpurea 0.1
-#> 
-#> Why not another top-level type:
-#>   N     Non-forest                                         rule not met: 1 of 3 conditions satisfied
-#> 
-#> N     Non-forest: rule not met
-#>       Rule: ([1] or [2]) and not [3]
-#>       [1] met      total cover of Nardus-grassland is 37.5%, needs more than 5%
-#>                    Vaccinium myrtillus 37.5
-#>       [2] not met  total cover of Sub-Mediterranean is 0%, needs more than 5%
-#>       [3] excludes total cover of Beech-forest-trees is 62.7%, needs more than 15%
-#>                    Fagus sylvatica 62.5, Abies alba 0.5
 ```
 
 Passing `type` explains any other type in the same way, whether or not
@@ -305,24 +374,32 @@ its rule holds for the plot:
 ``` r
 
 resy_eval_plot(res_apennine, p = "AN57", type = "FB")
-#> Types whose rule holds: F (priority 2)
-#> Classified as F (Forest).
+#> Types whose rule holds: F (priority 2), FF (priority 4)
+#> Classified as FF (Beech and fir forest), the type with the highest priority.
 #> 
 #> Plot AN57: 10 species
-#>  species                 cover
-#>  Fagus sylvatica         62.5 
-#>  Vaccinium myrtillus     37.5 
-#>  Abies alba               0.5 
-#>  Oxalis acetosella        0.5 
-#>  Sorbus aucuparia         0.5 
-#>  Athyrium filix-femina    0.1 
-#>  Dryopteris expansa       0.1 
-#>  Gymnocarpium dryopteris  0.1 
-#>  Polypodium vulgare       0.1 
-#>  Prenanthes purpurea      0.1 
+#>  species                                           cover
+#>  Fagus sylvatica                                   62.5 
+#>  Vaccinium myrtillus                               37.5 
+#>  Abies alba                                         0.5 
+#>  Oxalis acetosella                                  0.5 
+#>  Sorbus aucuparia L. subsp. aucuparia               0.5 
+#>  Athyrium filix-femina (L.) Roth                    0.1 
+#>  Dryopteris expansa (C.Presl) Fraser-Jenk. & Jermy  0.1 
+#>  Gymnocarpium dryopteris (L.) Newman                0.1 
+#>  Polypodium vulgare L.                              0.1 
+#>  Prenanthes purpurea                                0.1 
 #> 
-#> Why not a lower level of F:
+#> FF has no lower levels.
+#> 
+#> Why not another type under F: 5 types, closest first
 #>   FB    Beech-fir montane forest                           rule not met: 1 of 2 conditions satisfied
+#>   FI    Holm oak forest                                    rule not met: 1 of 2 conditions satisfied
+#>   FC    Chestnut forest                                    rule not met: 0 of 1 conditions satisfied
+#>   FQ    Thermophilous deciduous forest                     rule not met: 0 of 1 conditions satisfied
+#>   FR    Riparian forest                                    rule not met: 0 of 1 conditions satisfied
+#> 
+#> Closest, in full (show any other with `type = "FI"`):
 #> 
 #> FB    Beech-fir montane forest: rule not met
 #>       Rule: [1] and [2]
@@ -330,17 +407,6 @@ resy_eval_plot(res_apennine, p = "AN57", type = "FB")
 #>                    Fagus sylvatica 62.5, Abies alba 0.5
 #>       [2] not met  total cover of Beech-forest-herbs is 0.6%, needs more than 10%
 #>                    Oxalis acetosella 0.5, Prenanthes purpurea 0.1
-#> 
-#> Why not another top-level type:
-#>   N     Non-forest                                         rule not met: 1 of 3 conditions satisfied
-#> 
-#> N     Non-forest: rule not met
-#>       Rule: ([1] or [2]) and not [3]
-#>       [1] met      total cover of Nardus-grassland is 37.5%, needs more than 5%
-#>                    Vaccinium myrtillus 37.5
-#>       [2] not met  total cover of Sub-Mediterranean is 0%, needs more than 5%
-#>       [3] excludes total cover of Beech-forest-trees is 62.7%, needs more than 15%
-#>                    Fagus sylvatica 62.5, Abies alba 0.5
 #> 
 #> FB: rule not met: 1 of 2 conditions satisfied
 #> 
@@ -362,12 +428,10 @@ usually comes next:
   [`vignette("EUNIS")`](https://florian-jansen.github.io/resy/articles/EUNIS.md)
   adds the ecoregion, country and coastal position from the coordinates
   and classifies the plots.
-- **Your species names follow another taxonomy**, such as GBIF or World
-  Flora Online, and
-  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
-  reports many unmatched names:
-  [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)
-  matches them to the names of the expert system.
+- **[`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+  reports potentially important names**, or you want to know how names
+  are matched to the backbone:
+  [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md).
 - **Your plots have no altitude:**
   [`vignette("altitude-vignette")`](https://florian-jansen.github.io/resy/articles/altitude-vignette.md)
   takes the altitude that some EUNIS rules use from a separately
