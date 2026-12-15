@@ -82,8 +82,17 @@ head(bb[, c("TaxonName", "SYNONYM", "taxonRank", "TaxonConceptID")])
 ## How names are matched
 
 `resy_check_taxonomy()` matches the names of a species table and reports, for
-each name, how it was matched and which expert taxon it counts for. The
-following names show the cases:
+each name, how it was matched and which expert taxon it counts for. Three
+columns hold names:
+
+- `scientificName`: the name as written in the plot data.
+- `backbone_name`: the accepted name of the backbone taxon the name was
+  matched to (for a synonym, the accepted name; `NA` when not matched).
+- `TaxonName`: the expert taxon the record counts for, the name
+  `resy_classify()` uses (`NA` when the record counts for none).
+
+`match` says how the name was matched, `status` whether and why it counts.
+The following names show the cases:
 
 ```{r examples}
 names <- data.frame(TaxonName = c(
@@ -110,7 +119,7 @@ RESY matches the names itself, with steps that keep the taxon concept:
 | an aggregate, `agg.`, `aggr.`, `s. l.`, `sens. lat.` | only to an aggregate (or section) of the backbone, never to the species of the same name |
 | several species written as alternatives, e.g. `Betula pendula/pubescens` | yes, to the lowest taxon of the backbone that holds all of them |
 | a planted taxon, e.g. `Fagus sylvatica (cult.)` | no: it counts only for an expert taxon written the same way |
-| `s. str.` | no: whether it means the species of the backbone is left to you |
+| a species in the narrow sense, `s. str.`, e.g. `Festuca ovina s. str.` | no: the backbone does not say whether the narrow sense of the data is the same taxon as its species of that name, so the record is reported as `level unclear` |
 | a misapplied name (`auct.`) | no: it does not name the concept of the plain name |
 | an uncertain determination (`cf.`, `aff.`, `?`) | no: what it represents is unknown, so it is ignored |
 
@@ -135,6 +144,47 @@ expert system names a genus. When the expert system names several taxa above
 a plot taxon, for example a species and its aggregate, the plot taxon counts
 as the closest one, and a species group that holds the aggregate also counts
 the species. Each plot record therefore counts once in each species group.
+
+```{r hierarchy-figure, echo = FALSE, fig.width = 7, fig.height = 3.6, fig.alt = "Part of the EuroSL hierarchy of Festuca: the genus Festuca above the aggregate Festuca ovina agg. s. l., which holds the species Festuca ovina and Festuca valesiaca; Festuca ovina holds the subspecies Festuca ovina subsp. ovina and has the synonym Festuca vulgaris. Green arrows lead upward from each taxon to the taxa it counts for; a red dashed arrow from the aggregate down to Festuca ovina marks that a record of the aggregate does not count for the species."}
+op <- graphics::par(mar = c(0, 0, 0, 0), family = "sans")
+graphics::plot.new()
+graphics::plot.window(xlim = c(0, 10), ylim = c(0.4, 4.6))
+nodes <- data.frame(
+  x = c(5, 5, 5, 7.7, 5, 2.3),
+  y = c(4, 3, 2, 2, 1, 2),
+  label = c("Festuca", "Festuca ovina agg. s. l.", "Festuca ovina",
+            "Festuca valesiaca", "Festuca ovina subsp. ovina",
+            "Festuca vulgaris"),
+  rank = c("genus", "aggregate group", "species", "species", "subspecies",
+           "synonym"))
+nodes$w <- graphics::strwidth(nodes$label, font = 3) / 2 + 0.2
+h <- 0.27
+arrow <- function(from, to, col = "#2E7D32", lty = 1, shift = 0) {
+  a <- nodes[from, ]; b <- nodes[to, ]
+  if (a$y == b$y) {
+    s <- sign(b$x - a$x)
+    graphics::arrows(a$x + s * a$w, a$y, b$x - s * b$w, b$y, length = 0.08,
+                     col = col, lwd = 1.6, lty = lty)
+  } else {
+    s <- sign(b$y - a$y)
+    graphics::arrows(a$x + shift, a$y + s * h, b$x + shift, b$y - s * h,
+                     length = 0.08, col = col, lwd = 1.6, lty = lty)
+  }
+}
+arrow(2, 1); arrow(3, 2, shift = -0.25); arrow(4, 2); arrow(5, 3); arrow(6, 3)
+arrow(2, 3, col = "#C62828", lty = 2, shift = 0.25)
+for (i in seq_len(nrow(nodes))) {
+  n <- nodes[i, ]
+  graphics::rect(n$x - n$w, n$y - h, n$x + n$w, n$y + h, border = "grey40",
+                 col = "white")
+  graphics::text(n$x, n$y + 0.07, n$label, font = 3)
+  graphics::text(n$x, n$y - 0.15, n$rank, cex = 0.7, col = "grey35")
+}
+graphics::legend("topright", inset = c(0.01, 0.02), bty = "n", cex = 0.8,
+  lwd = 1.6, lty = c(1, 2), col = c("#2E7D32", "#C62828"),
+  legend = c("counts for", "does not count for"))
+graphics::par(op)
+```
 
 A record of a broader taxon does not count for a narrower expert taxon: a plot
 record of `Festuca ovina agg.` says nothing about `Festuca ovina` in the narrow
@@ -182,6 +232,25 @@ Names the backbone knows but the expert system does not use (`not_used`) are
 no problem: like all records, they count for the total cover and the number of
 species of a plot.
 
+## Other name-matching tools
+
+Several tools standardise plant names. The Taxonomic Name Resolution Service
+(TNRS; Boyle et al. [2013](https://doi.org/10.1186/1471-2105-14-16)),
+available in R through the
+[TNRS package](https://cran.r-project.org/package=TNRS), corrects spellings
+and resolves synonyms to the accepted names of a global source such as World
+Flora Online, through an online service. It answers the question "what is the
+accepted name of this name?".
+
+An expert system asks a further question: does a record count for a taxon the
+expert system names, which may be an aggregate, a section or a genus? This
+needs the hierarchy of taxon concepts, aggregates included, as EuroSL holds it
+(the *Festuca ovina* aggregate above). EuroSL is also the list the bundled
+expert systems declare, so their names and the backbone share one set of taxon
+concepts, and RESY ships it, so names are matched without a connection. Data
+that follow another list can be standardised with TNRS first; RESY then
+matches the accepted names along EuroSL.
+
 ## Older expert systems
 
 The published EUNIS-ESy releases list species aggregations in Section 1: each
@@ -196,6 +265,8 @@ res_2025 <- resy_classify(species, header, scheme = "EUNIS",
 
 
 ## References
+
+Boyle B, Hopkins N, Lu Z, Raygoza Garay JA et al. ([2013](https://doi.org/10.1186/1471-2105-14-16)) The taxonomic name resolution service: an online tool for automated standardization of plant names. &ndash; _BMC Bioinformatics_ 14, 16. [https://doi.org/10.1186/1471-2105-14-16](https://doi.org/10.1186/1471-2105-14-16)
 
 Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
