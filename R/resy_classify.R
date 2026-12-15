@@ -38,7 +38,10 @@
 #'   describing plot id, the species name (see `species_col`), and the cover
 #'   `Cover_Perc`. Darwin Core names are accepted: `eventID` for the plot id,
 #'   `scientificName` for the species, and `organismQuantity` for the cover when
-#'   `organismQuantityType` is a percent cover such as `"\% cover"`.
+#'   `organismQuantityType` is a percent cover such as `"\% cover"`. Rows of
+#'   the same plot and species name, such as one species recorded in several
+#'   layers, are merged into one record whose cover combines the layer covers
+#'   assuming random overlap (Fischer 2015, \doi{10.1111/avsc.12130}).
 #' @param header Plot header data frame with one row per plot; required for
 #'   evaluating $$C/$$N. Darwin Core `country` is accepted for `Country`, and
 #'   `Altitude` or Darwin Core
@@ -113,6 +116,10 @@ resy_classify <- function(obs,
   tmp <- .resy_standardize_plot_id(obs, header, id_col = id_col)
   obs <- tmp$obs
   header <- tmp$header
+
+  # A species recorded in several layers counts once, with the layer covers
+  # combined.
+  obs <- .resy_merge_layers(obs)
 
   # Header conditions ($$C, $$N) on a column the header lacks, and numeric
   # conditions ($$N) on a missing value, are evaluated as 0 by the solver, so

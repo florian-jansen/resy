@@ -23,7 +23,10 @@ resy_classify(
 describing plot id, the species name (see \code{species_col}), and the cover
 \code{Cover_Perc}. Darwin Core names are accepted: \code{eventID} for the plot id,
 \code{scientificName} for the species, and \code{organismQuantity} for the cover when
-\code{organismQuantityType} is a percent cover such as \code{"\\\% cover"}.}
+\code{organismQuantityType} is a percent cover such as \code{"\\\% cover"}. Rows of
+the same plot and species name, such as one species recorded in several
+layers, are merged into one record whose cover combines the layer covers
+assuming random overlap (Fischer 2015, \doi{10.1111/avsc.12130}).}
 
 \item{header}{Plot header data frame with one row per plot; required for
 evaluating $$C/$$N. Darwin Core \code{country} is accepted for \code{Country}, and
