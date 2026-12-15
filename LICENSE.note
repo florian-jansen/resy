@@ -38,7 +38,8 @@ data/coastline_regions_epsg25832.rda
   Regional seas around Europe (Marine Strategy Framework Directive regions),
   European Environment Agency, reprojected to EPSG:25832.
   Licence: CC BY 4.0, EEA reuse policy (https://www.eea.europa.eu/en/legal-notice).
-  Source: European Environment Agency (EEA).
+  Source: European Environment Agency (EEA), Europe's Seas, version 1,
+  December 2018, https://www.eea.europa.eu/en/datahub/datahubitem-view/7144675c-5c84-456f-92e0-8f832239d880
 
 data/europe_resolution_1_epsg25832.rda
 data/europe_resolution_60_epsg25832.rda

@@ -2,18 +2,18 @@ Package: RESY
 Type: Package
 Title: Vegetation Type Expert Classification System
 Version: 0.3
-Description: Classify vegetation relevés with formalised, rule based 
+Description: Classify vegetation relevés with formalised, rule-based
    "expert systems". The ideas for such rule-based assignments of plant species 
-   co-occurrence matrices go back to the 1990th but the
+   co-occurrence matrices go back to the 1990s, but the
    application has gained momentum with the development of an expert system for
-   the European Habitat Types (EUNIS, European Nature Information System, 
-   Chytrý et al. 2020). This package aims at a general
+   the European Habitat Types (EUNIS, European Nature Information System;
+   Chytrý et al. (2020) <doi:10.1111/avsc.12519>). This package aims at a general
    implementation of the expert-system logic, including tools to develop and
    check new expert systems. Expert systems use indicator species groups, their
    abundances, presence or the (relative) amount of species of an indicator 
    group. Furthermore, header data like the geographic location can be used to 
-   identify e.g. an ecoregion, the country or if the plot is located on the
-   coast, which is e.g. needed for the EUNIS expert system. The expert system
+   identify e.g. an ecoregion, the country or whether the plot lies on the
+   coast, as needed for the EUNIS expert system. The expert system
    for the plot assignment to EUNIS habitat types is used as an example 
    throughout the package and additional helper functions to prepare data for
    the EUNIS classification are included.

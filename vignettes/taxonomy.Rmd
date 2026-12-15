@@ -211,6 +211,13 @@ they might, in two parts:
 summary(res$taxon_resolution)
 ```
 
+The names the backbone does not hold at all have the status `not_found`:
+
+```{r not-found}
+tr <- res$taxon_resolution
+tr[tr$status == "not_found", c("scientificName", "reason")]
+```
+
 **Potentially important** names may change a classification:
 
 - `not found` with a genus the expert system uses: check the spelling, or
