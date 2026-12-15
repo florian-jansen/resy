@@ -58,6 +58,14 @@ biodiversity data:
 | `TaxonName` | `scientificName` | Species name |
 | `Cover_Perc` | `organismQuantity`, with `organismQuantityType` `"% cover"` | Cover of the species in percent |
 
+A species recorded in several layers of a plot (tree, shrub and herb
+layer) may have one row per layer.
+[`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
+merges these rows into one record, combining the layer covers on the
+assumption that the layers overlap at random (Fischer
+[2015](https://doi.org/10.1111/avsc.12130)): covers of 50% and 30% give
+1 - 0.5 x 0.7 = 65%. The species then counts once.
+
 For a species column with any other name, set `species_col`. The example
 data uses `scientificName`.
 
@@ -134,6 +142,63 @@ parsed_apennine$backbone
 #> $version
 #> [1] "2026-11-24"
 ```
+
+### Sections of an expert file
+
+An expert file is a plain text file in three sections, each opened by a
+line `SECTION <n>: <title>` and closed by `SECTION <n>: End` (Chytrý et
+al. [2020](https://doi.org/10.1111/avsc.12519)).
+
+**Section 1** declares the taxonomic backbone: its name, address and
+version (see
+[`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)).
+The published EUNIS-ESy releases use Section 1 for species aggregations
+instead: an aggregate name, marked `- 0`, followed by the indented names
+it includes:
+
+    Abies cilicica                                            -  0
+         Abies cilicica subsp. cilicica                          0
+         Abies cilicica subsp. isaurica                          0
+
+**Section 2** defines species groups: a header line with a prefix and
+the group name, followed by the indented species of the group:
+
+    ### Acidophilous-oak-forest-trees
+         Castanea sativa
+         Quercus petraea
+         Quercus pyrenaica
+         Quercus robur
+
+`###` opens an ordinary species group. `##D +01` opens a discriminating
+group: the groups that share a number (`+01`) form a set, and a
+condition `<##Q +01 ...>` on such a group holds when its species have a
+higher sum of square-rooted covers than those of every other group of
+the set.
+
+**Section 3** defines the types. Each type has a header line with its
+priority, its code and its name, followed by its rule:
+
+    7          N11  Atlantic, Baltic and Arctic sand beach
+    ((<#TC +01 N11-Atlantic-Baltic-and-Arctic-sand-beach GR #T$> AND <##Q +01 N11-...>) NOT <#TC Trees|#TC Shrubs GR 15>) AND (<$$C Coast_EEA EQ ATL_COAST> OR ...)
+
+A rule combines conditions in angle brackets with `AND`, `OR` and `NOT`.
+Each condition starts with a code for what it measures in a plot:
+
+| Code | Measure |
+|----|----|
+| `###` | number of species of the group |
+| `#01` to `#99` | at least this many species of the group |
+| `##Q` | square root of the summed covers of the group |
+| `##C`, `#TC` | total cover of the group |
+| `#T$` | total cover of the plot, or of all species outside the named groups |
+| `#SC` | cover of a single species or of any species of the group |
+| `#$$` | highest cover of any species |
+| `$$C`, `$$N` | site data, categorical (`Coast_EEA EQ ATL_COAST`) or numeric (`DEG_LAT GR 40`) |
+
+`GR` (greater than), `GE` (greater than or equal) and `EQ` (equal)
+compare a measure with a number, another measure or a value; `|` joins
+groups and `EXCEPT` removes species from them. Where several types hold
+for a plot, the type with the highest priority number is chosen.
 
 The types of an expert system form a hierarchy.
 [`resy_expert_tree()`](https://florian-jansen.github.io/resy/reference/resy_expert_tree.md)
@@ -464,3 +529,8 @@ al. ([2020](https://doi.org/10.1111/avsc.12519)) EUNIS Habitat
 Classification: expert system, characteristic species combinations and
 distribution maps of European habitats. – *Applied Vegetation Science*
 23, 648–675. <https://doi.org/10.1111/avsc.12519>
+
+Fischer HS ([2015](https://doi.org/10.1111/avsc.12130)) On the
+combination of species cover values from different vegetation layers. –
+*Applied Vegetation Science* 18, 169–170.
+<https://doi.org/10.1111/avsc.12130>

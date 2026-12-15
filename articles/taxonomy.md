@@ -87,8 +87,18 @@ head(bb[, c("TaxonName", "SYNONYM", "taxonRank", "TaxonConceptID")])
 
 [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
 matches the names of a species table and reports, for each name, how it
-was matched and which expert taxon it counts for. The following names
-show the cases:
+was matched and which expert taxon it counts for. Three columns hold
+names:
+
+- `scientificName`: the name as written in the plot data.
+- `backbone_name`: the accepted name of the backbone taxon the name was
+  matched to (for a synonym, the accepted name; `NA` when not matched).
+- `TaxonName`: the expert taxon the record counts for, the name
+  [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
+  uses (`NA` when the record counts for none).
+
+`match` says how the name was matched, `status` whether and why it
+counts. The following names show the cases:
 
 ``` r
 
@@ -134,7 +144,7 @@ RESY matches the names itself, with steps that keep the taxon concept:
 | an aggregate, `agg.`, `aggr.`, `s. l.`, `sens. lat.` | only to an aggregate (or section) of the backbone, never to the species of the same name |
 | several species written as alternatives, e.g. `Betula pendula/pubescens` | yes, to the lowest taxon of the backbone that holds all of them |
 | a planted taxon, e.g. `Fagus sylvatica (cult.)` | no: it counts only for an expert taxon written the same way |
-| `s. str.` | no: whether it means the species of the backbone is left to you |
+| a species in the narrow sense, `s. str.`, e.g. `Festuca ovina s. str.` | no: the backbone does not say whether the narrow sense of the data is the same taxon as its species of that name, so the record is reported as `level unclear` |
 | a misapplied name (`auct.`) | no: it does not name the concept of the plain name |
 | an uncertain determination (`cf.`, `aff.`, `?`) | no: what it represents is unknown, so it is ignored |
 
@@ -162,6 +172,15 @@ system names several taxa above a plot taxon, for example a species and
 its aggregate, the plot taxon counts as the closest one, and a species
 group that holds the aggregate also counts the species. Each plot record
 therefore counts once in each species group.
+
+![Part of the EuroSL hierarchy of Festuca: the genus Festuca above the
+aggregate Festuca ovina agg. s. l., which holds the species Festuca
+ovina and Festuca valesiaca; Festuca ovina holds the subspecies Festuca
+ovina subsp. ovina and has the synonym Festuca vulgaris. Green arrows
+lead upward from each taxon to the taxa it counts for; a red dashed
+arrow from the aggregate down to Festuca ovina marks that a record of
+the aggregate does not count for the
+species.](taxonomy_files/figure-html/hierarchy-figure-1.png)
 
 A record of a broader taxon does not count for a narrower expert taxon:
 a plot record of `Festuca ovina agg.` says nothing about `Festuca ovina`
@@ -228,6 +247,28 @@ summary(res$taxon_resolution)
 #>     Trifolium sp., Vicia sp., Viola sp.
 ```
 
+The names the backbone does not hold at all have the status `not_found`:
+
+``` r
+
+tr <- res$taxon_resolution
+tr[tr$status == "not_found", c("scientificName", "reason")]
+#>                                                                    scientificName
+#> 461                                      Cerastium arvense L. var. etruscum Fiori
+#> 652                                                 Odontites rubra (Baumg.) Opiz
+#> 664 Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.
+#> 704                           Thymus striatus Vahl var. ophioliticus (Lac.) Fiori
+#> 712                                               Taraxacum erythrosperma (group)
+#> 943                           Artemisia caerulescens L. var. palmata (Lam.) Fiori
+#>                                                   reason
+#> 461 not in the backbone; genus used by the expert system
+#> 652 not in the backbone; genus used by the expert system
+#> 664 not in the backbone; genus used by the expert system
+#> 704 not in the backbone; genus used by the expert system
+#> 712 not in the backbone; genus used by the expert system
+#> 943 not in the backbone; genus used by the expert system
+```
+
 **Potentially important** names may change a classification:
 
 - `not found` with a genus the expert system uses: check the spelling,
@@ -249,6 +290,26 @@ Names the backbone knows but the expert system does not use (`not_used`)
 are no problem: like all records, they count for the total cover and the
 number of species of a plot.
 
+## Other name-matching tools
+
+Several tools standardise plant names. The Taxonomic Name Resolution
+Service (TNRS; Boyle et
+al. [2013](https://doi.org/10.1186/1471-2105-14-16)), available in R
+through the [TNRS package](https://cran.r-project.org/package=TNRS),
+corrects spellings and resolves synonyms to the accepted names of a
+global source such as World Flora Online, through an online service. It
+answers the question “what is the accepted name of this name?”.
+
+An expert system asks a further question: does a record count for a
+taxon the expert system names, which may be an aggregate, a section or a
+genus? This needs the hierarchy of taxon concepts, aggregates included,
+as EuroSL holds it (the *Festuca ovina* aggregate above). EuroSL is also
+the list the bundled expert systems declare, so their names and the
+backbone share one set of taxon concepts, and RESY ships it, so names
+are matched without a connection. Data that follow another list can be
+standardised with TNRS first; RESY then matches the accepted names along
+EuroSL.
+
 ## Older expert systems
 
 The published EUNIS-ESy releases list species aggregations in Section 1:
@@ -263,6 +324,12 @@ res_2025 <- resy_classify(species, header, scheme = "EUNIS",
 ```
 
 ## References
+
+Boyle B, Hopkins N, Lu Z, Raygoza Garay JA et
+al. ([2013](https://doi.org/10.1186/1471-2105-14-16)) The taxonomic name
+resolution service: an online tool for automated standardization of
+plant names. – *BMC Bioinformatics* 14, 16.
+<https://doi.org/10.1186/1471-2105-14-16>
 
 Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
 and habitat type drive species pool completeness in a Mediterranean

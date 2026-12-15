@@ -145,7 +145,22 @@ file (read with the RSQLite package) or a CSV file.</p>
 </h2>
 <p><code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> matches the names of a species
 table and reports, for each name, how it was matched and which expert
-taxon it counts for. The following names show the cases:</p>
+taxon it counts for. Three columns hold names:</p>
+<ul>
+<li>
+<code>scientificName</code>: the name as written in the plot
+data.</li>
+<li>
+<code>backbone_name</code>: the accepted name of the backbone taxon
+the name was matched to (for a synonym, the accepted name;
+<code>NA</code> when not matched).</li>
+<li>
+<code>TaxonName</code>: the expert taxon the record counts for, the
+name <code><a href="../reference/resy_classify.html">resy_classify()</a></code> uses (<code>NA</code> when the record
+counts for none).</li>
+</ul>
+<p><code>match</code> says how the name was matched, <code>status</code>
+whether and why it counts. The following names show the cases:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Fagus sylvatica L."</span>,       <span class="co"># with author citation</span></span>
@@ -225,8 +240,13 @@ e.g. <code>Betula pendula/pubescens</code>
 <td>no: it counts only for an expert taxon written the same way</td>
 </tr>
 <tr class="odd">
-<td><code>s. str.</code></td>
-<td>no: whether it means the species of the backbone is left to you</td>
+<td>a species in the narrow sense, <code>s. str.</code>,
+e.g. <code>Festuca ovina s. str.</code>
+</td>
+<td>no: the backbone does not say whether the narrow sense of the data
+is the same taxon as its species of that name, so the record is reported
+as <code>level unclear</code>
+</td>
 </tr>
 <tr class="even">
 <td>a misapplied name (<code>auct.</code>)</td>
@@ -265,6 +285,7 @@ system names several taxa above a plot taxon, for example a species and
 its aggregate, the plot taxon counts as the closest one, and a species
 group that holds the aggregate also counts the species. Each plot record
 therefore counts once in each species group.</p>
+<p><img src="taxonomy_files/figure-html/hierarchy-figure-1.png" class="r-plt" alt="Part of the EuroSL hierarchy of Festuca: the genus Festuca above the aggregate Festuca ovina agg. s. l., which holds the species Festuca ovina and Festuca valesiaca; Festuca ovina holds the subspecies Festuca ovina subsp. ovina and has the synonym Festuca vulgaris. Green arrows lead upward from each taxon to the taxa it counts for; a red dashed arrow from the aggregate down to Festuca ovina marks that a record of the aggregate does not count for the species." width="672"></p>
 <p>A record of a broader taxon does not count for a narrower expert
 taxon: a plot record of <code>Festuca ovina agg.</code> says nothing
 about <code>Festuca ovina</code> in the narrow sense.</p>
@@ -322,6 +343,25 @@ expert taxon although they might, in two parts:</p>
 <span><span class="co">#&gt;     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,</span></span>
 <span><span class="co">#&gt;     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,</span></span>
 <span><span class="co">#&gt;     Trifolium sp., Vicia sp., Viola sp.</span></span></code></pre></div>
+<p>The names the backbone does not hold at all have the status
+<code>not_found</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span></span>
+<span><span class="va">tr</span><span class="op">[</span><span class="va">tr</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="st">"not_found"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"reason"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;                                                                    scientificName</span></span>
+<span><span class="co">#&gt; 461                                      Cerastium arvense L. var. etruscum Fiori</span></span>
+<span><span class="co">#&gt; 652                                                 Odontites rubra (Baumg.) Opiz</span></span>
+<span><span class="co">#&gt; 664 Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.</span></span>
+<span><span class="co">#&gt; 704                           Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span>
+<span><span class="co">#&gt; 712                                               Taraxacum erythrosperma (group)</span></span>
+<span><span class="co">#&gt; 943                           Artemisia caerulescens L. var. palmata (Lam.) Fiori</span></span>
+<span><span class="co">#&gt;                                                   reason</span></span>
+<span><span class="co">#&gt; 461 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 652 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 664 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 704 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 712 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 943 not in the backbone; genus used by the expert system</span></span></code></pre></div>
 <p><strong>Potentially important</strong> names may change a
 classification:</p>
 <ul>
@@ -351,6 +391,26 @@ determinations, and names of genera the expert system does not use.</p>
 the total cover and the number of species of a plot.</p>
 </div>
 <div class="section level2">
+<h2 id="other-name-matching-tools">Other name-matching tools<a class="anchor" aria-label="anchor" href="#other-name-matching-tools"></a>
+</h2>
+<p>Several tools standardise plant names. The Taxonomic Name Resolution
+Service (TNRS; Boyle et al. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>), available in R
+through the <a href="https://cran.r-project.org/package=TNRS" class="external-link">TNRS
+package</a>, corrects spellings and resolves synonyms to the accepted
+names of a global source such as World Flora Online, through an online
+service. It answers the question “what is the accepted name of this
+name?”.</p>
+<p>An expert system asks a further question: does a record count for a
+taxon the expert system names, which may be an aggregate, a section or a
+genus? This needs the hierarchy of taxon concepts, aggregates included,
+as EuroSL holds it (the <em>Festuca ovina</em> aggregate above). EuroSL
+is also the list the bundled expert systems declare, so their names and
+the backbone share one set of taxon concepts, and RESY ships it, so
+names are matched without a connection. Data that follow another list
+can be standardised with TNRS first; RESY then matches the accepted
+names along EuroSL.</p>
+</div>
+<div class="section level2">
 <h2 id="older-expert-systems">Older expert systems<a class="anchor" aria-label="anchor" href="#older-expert-systems"></a>
 </h2>
 <p>The published EUNIS-ESy releases list species aggregations in Section
@@ -358,13 +418,16 @@ the total cover and the number of species of a plot.</p>
 systems the names in the plot data must be written as in the expert
 system; RESY merges the names each aggregation lists and classifies them
 as they are.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_2025</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"EUNIS"</span>,</span>
 <span>                          version <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Boyle B, Hopkins N, Lu Z, Raygoza Garay JA et al. (<a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>) The taxonomic
+name resolution service: an online tool for automated standardization of
+plant names. – <em>BMC Bioinformatics</em> 14, 16. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">https://doi.org/10.1186/1471-2105-14-16</a></p>
 <p>Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
 and habitat type drive species pool completeness in a Mediterranean
 biodiversity hotspot.</p>

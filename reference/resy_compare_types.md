@@ -114,8 +114,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-15 16:11:17.39616
-#> classification from here on 2026-12-15 16:11:17.419422
+#> adapt conditions 2026-12-15 17:05:28.99969
+#> classification from here on 2026-12-15 17:05:29.00037
 
 resy_compare_types(res, "NG", "NS")
 #> A  NG Nardus acidic grassland

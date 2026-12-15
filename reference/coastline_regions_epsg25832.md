@@ -21,7 +21,10 @@ for the ring and attribute fields. `segments`, `segment_bbox` and
 
 ## Source
 
-European Environment Agency: Regional seas around Europe.
+European Environment Agency (2018): Europe's Seas, version 1, December
+2018.
+<https://www.eea.europa.eu/en/datahub/datahubitem-view/7144675c-5c84-456f-92e0-8f832239d880>,
+Licence CC-BY 4.0.
 
 ## Value
 

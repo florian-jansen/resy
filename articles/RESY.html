@@ -156,6 +156,11 @@ field names for biodiversity data:</p>
 </tr>
 </tbody>
 </table>
+<p>A species recorded in several layers of a plot (tree, shrub and herb
+layer) may have one row per layer. <code><a href="../reference/resy_classify.html">resy_classify()</a></code> merges
+these rows into one record, combining the layer covers on the assumption
+that the layers overlap at random (Fischer <a href="https://doi.org/10.1111/avsc.12130" class="external-link">2015</a>): covers of 50% and
+30% give 1 - 0.5 x 0.7 = 65%. The species then counts once.</p>
 <p>For a species column with any other name, set
 <code>species_col</code>. The example data uses
 <code>scientificName</code>.</p>
@@ -217,11 +222,103 @@ which declares EuroSL as its backbone:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $version</span></span>
 <span><span class="co">#&gt; [1] "2026-11-24"</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="sections-of-an-expert-file">Sections of an expert file<a class="anchor" aria-label="anchor" href="#sections-of-an-expert-file"></a>
+</h3>
+<p>An expert file is a plain text file in three sections, each opened by
+a line <code>SECTION &lt;n&gt;: &lt;title&gt;</code> and closed by
+<code>SECTION &lt;n&gt;: End</code> (Chytrý et al. <a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>).</p>
+<p><strong>Section 1</strong> declares the taxonomic backbone: its name,
+address and version (see <code><a href="../articles/taxonomy.html">vignette("taxonomy")</a></code>). The
+published EUNIS-ESy releases use Section 1 for species aggregations
+instead: an aggregate name, marked <code>-  0</code>, followed by the
+indented names it includes:</p>
+<pre><code>Abies cilicica                                            -  0
+     Abies cilicica subsp. cilicica                          0
+     Abies cilicica subsp. isaurica                          0</code></pre>
+<p><strong>Section 2</strong> defines species groups: a header line with
+a prefix and the group name, followed by the indented species of the
+group:</p>
+<pre><code>### Acidophilous-oak-forest-trees
+     Castanea sativa
+     Quercus petraea
+     Quercus pyrenaica
+     Quercus robur</code></pre>
+<p><code>###</code> opens an ordinary species group.
+<code>##D +01</code> opens a discriminating group: the groups that share
+a number (<code>+01</code>) form a set, and a condition
+<code>&lt;##Q +01 ...&gt;</code> on such a group holds when its species
+have a higher sum of square-rooted covers than those of every other
+group of the set.</p>
+<p><strong>Section 3</strong> defines the types. Each type has a header
+line with its priority, its code and its name, followed by its rule:</p>
+<pre><code>7          N11  Atlantic, Baltic and Arctic sand beach
+((&lt;#TC +01 N11-Atlantic-Baltic-and-Arctic-sand-beach GR #T$&gt; AND &lt;##Q +01 N11-...&gt;) NOT &lt;#TC Trees|#TC Shrubs GR 15&gt;) AND (&lt;$$C Coast_EEA EQ ATL_COAST&gt; OR ...)</code></pre>
+<p>A rule combines conditions in angle brackets with <code>AND</code>,
+<code>OR</code> and <code>NOT</code>. Each condition starts with a code
+for what it measures in a plot:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Code</th>
+<th>Measure</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>###</code></td>
+<td>number of species of the group</td>
+</tr>
+<tr class="even">
+<td>
+<code>#01</code> to <code>#99</code>
+</td>
+<td>at least this many species of the group</td>
+</tr>
+<tr class="odd">
+<td><code>##Q</code></td>
+<td>square root of the summed covers of the group</td>
+</tr>
+<tr class="even">
+<td>
+<code>##C</code>, <code>#TC</code>
+</td>
+<td>total cover of the group</td>
+</tr>
+<tr class="odd">
+<td><code>#T$</code></td>
+<td>total cover of the plot, or of all species outside the named
+groups</td>
+</tr>
+<tr class="even">
+<td><code>#SC</code></td>
+<td>cover of a single species or of any species of the group</td>
+</tr>
+<tr class="odd">
+<td><code>#$$</code></td>
+<td>highest cover of any species</td>
+</tr>
+<tr class="even">
+<td>
+<code>$$C</code>, <code>$$N</code>
+</td>
+<td>site data, categorical (<code>Coast_EEA EQ ATL_COAST</code>) or
+numeric (<code>DEG_LAT GR 40</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>GR</code> (greater than), <code>GE</code> (greater than or
+equal) and <code>EQ</code> (equal) compare a measure with a number,
+another measure or a value; <code>|</code> joins groups and
+<code>EXCEPT</code> removes species from them. Where several types hold
+for a plot, the type with the highest priority number is chosen.</p>
 <p>The types of an expert system form a hierarchy.
 <code><a href="../reference/resy_expert_tree.html">resy_expert_tree()</a></code> prints it; <code>fill = TRUE</code> adds
 the group levels that the type codes imply but the expert system does
 not list:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tree_filled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_expert_tree.html">resy_expert_tree</a></span><span class="op">(</span><span class="va">parsed_apennine</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tree_filled</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;resy_expert_tree&gt; 19 node(s), 3 top-level</span></span>
@@ -251,6 +348,7 @@ groups name a genus, such as <code>Quercus</code> in the group of trees:
 along the backbone, a genus stands for all its species. To browse the
 hierarchy in the browser, use <code><a href="../reference/resy_view_expert.html">resy_view_expert()</a></code>.</p>
 </div>
+</div>
 <div class="section level2">
 <h2 id="check-taxonomy">Check taxonomy<a class="anchor" aria-label="anchor" href="#check-taxonomy"></a>
 </h2>
@@ -263,7 +361,7 @@ stay in the names. The result has one row per distinct name:
 when none), <code>status</code> how it was matched, and
 <code>importance</code>, for names that could not be used, whether that
 may matter. Printing it lists what each column holds.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tax_apennine</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span>obs <span class="op">=</span> <span class="va">data_species</span>, parsed <span class="op">=</span> <span class="va">parsed_apennine</span><span class="op">)</span></span>
 <span><span class="va">tax_apennine</span></span>
 <span><span class="co">#&gt; &lt;resy_taxa&gt; 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24</span></span>
@@ -300,7 +398,7 @@ may matter. Printing it lists what each column holds.</p>
 <span><span class="co">#&gt; # ... 999 more row(s)</span></span></code></pre></div>
 <p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> lists the names that could not be used, in two
 parts:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">tax_apennine</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 1009 names checked: 993 matched (98.4%), 16 not matched (1.6%).</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -343,7 +441,7 @@ the total cover and the number of species of a plot.</p>
 <p><code><a href="../reference/resy_classify.html">resy_classify()</a></code> evaluates the rules of every type for
 every plot and returns a <code>resy_result</code> object.
 <code>scheme</code> selects the bundled expert system.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_apennine</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span></span>
 <span>  obs    <span class="op">=</span> <span class="va">data_species</span>,</span>
 <span>  header <span class="op">=</span> <span class="va">header</span>,</span>
@@ -353,7 +451,7 @@ every plot and returns a <code>resy_result</code> object.
 with <code>wide = TRUE</code> gives one row per plot; counting its
 <code>classification</code> column shows how many plots went to each
 type:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cand_wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_candidates.html">resy_candidates</a></span><span class="op">(</span><span class="va">res_apennine</span>, wide <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">cand_wide</span><span class="op">$</span><span class="va">classification</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -377,7 +475,7 @@ system, and the plot is assigned to the type with the highest priority.
 highest priority first. <code>priority_rank</code> is the priority level
 of the type: the higher the rank, the higher the priority. Use
 <code>top_n</code> to limit the number of types returned per plot.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cand_apennine</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_candidates.html">resy_candidates</a></span><span class="op">(</span><span class="va">res_apennine</span>, top_n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">cand_apennine</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    plot_id   type priority priority_rank</span></span>
@@ -398,7 +496,7 @@ its species, which vegetation-type formulas evaluated to
 lower-level types the plot did not reach, with the result of each of
 their conditions, which shows why the classification stopped at this
 level.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Replace "AN57" with a PlotObservationID present in your data</span></span>
 <span><span class="fu"><a href="../reference/resy_eval_plot.html">resy_eval_plot</a></span><span class="op">(</span><span class="va">res_apennine</span>, p <span class="op">=</span> <span class="st">"AN57"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Types whose rule holds: F (priority 2), FF (priority 4)</span></span>
@@ -436,7 +534,7 @@ level.</p>
 <span><span class="co">#&gt;                    Oxalis acetosella 0.5, Prenanthes purpurea 0.1</span></span></code></pre></div>
 <p>Passing <code>type</code> explains any other type in the same way,
 whether or not its rule holds for the plot:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resy_eval_plot.html">resy_eval_plot</a></span><span class="op">(</span><span class="va">res_apennine</span>, p <span class="op">=</span> <span class="st">"AN57"</span>, type <span class="op">=</span> <span class="st">"FB"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Types whose rule holds: F (priority 2), FF (priority 4)</span></span>
 <span><span class="co">#&gt; Classified as FF (Beech and fir forest), the type with the highest priority.</span></span>
@@ -526,6 +624,9 @@ biodiversity hotspot.</p>
 Classification: expert system, characteristic species combinations and
 distribution maps of European habitats. – <em>Applied Vegetation
 Science</em> 23, 648–675. <a href="https://doi.org/10.1111/avsc.12519" class="external-link">https://doi.org/10.1111/avsc.12519</a></p>
+<p>Fischer HS (<a href="https://doi.org/10.1111/avsc.12130" class="external-link">2015</a>) On
+the combination of species cover values from different vegetation
+layers. – <em>Applied Vegetation Science</em> 18, 169–170. <a href="https://doi.org/10.1111/avsc.12130" class="external-link">https://doi.org/10.1111/avsc.12130</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

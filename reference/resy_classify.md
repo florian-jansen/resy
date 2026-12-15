@@ -46,7 +46,10 @@ resy_classify(
   cover `Cover_Perc`. Darwin Core names are accepted: `eventID` for the
   plot id, `scientificName` for the species, and `organismQuantity` for
   the cover when `organismQuantityType` is a percent cover such as
-  `"\% cover"`.
+  `"\% cover"`. Rows of the same plot and species name, such as one
+  species recorded in several layers, are merged into one record whose
+  cover combines the layer covers assuming random overlap (Fischer 2015,
+  [doi:10.1111/avsc.12130](https://doi.org/10.1111/avsc.12130) ).
 
 - header:
 
@@ -156,8 +159,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-15 16:11:17.086423
-#> classification from here on 2026-12-15 16:11:17.087293
+#> adapt conditions 2026-12-15 17:05:28.703252
+#> classification from here on 2026-12-15 17:05:28.703878
 head(res$result.classification)
 #> HU32 KW76 YB18 NX70 OL48 YL40 
 #>  "F"  "F"  "F"  "F"  "F"  "F" 

@@ -21,6 +21,9 @@
 - This release also adds Darwin Core column support and improves
   performance and validation
 - Update of the homepage
+- A species recorded in several layers of a plot counts once: its rows
+  are merged and the layer covers combined assuming random overlap
+  (Fischer 2015)
 
 ## RESY 0.3
 
