@@ -60,7 +60,11 @@
 #'   `obs$TaxonConcept`, with a taxonomic backbone its ID in the backbone to
 #'   `obs$TaxonConceptID` (`NA` when it counts for none). `TaxonConcept` and
 #'   `TaxonConceptID` columns of `obs` are replaced.
-#' @param mc Number of CPU cores to use.
+#' @param mc Number of CPU cores to use. By default the value of
+#'   `getOption("mc.cores")` when it is set, otherwise three quarters of the
+#'   cores of the machine; at most 2 while `R CMD check` limits the cores
+#'   (environment variable `_R_CHECK_LIMIT_CORES_`). On Windows the plots are
+#'   always classified on one core.
 #' @param expert An expert system already read with [resy_load_expert()]. When
 #'   given, `expertfile`, `scheme`, `version` and `location` are not used, so
 #'   data classified in several parts reads the expert system only once.
@@ -97,7 +101,7 @@ resy_classify <- function(obs,
                           location = c("user", "package"),
                           id_col = NULL,
                           species_col = NULL,
-                          mc = max(1L, floor(parallel::detectCores() * 0.75)),
+                          mc = .resy_default_cores(),
                           expert = NULL) {
   if (!inherits(obs, "data.table")) obs <- data.table::as.data.table(obs)
   species_col <- .resy_species_col(obs, species_col)

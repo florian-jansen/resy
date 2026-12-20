@@ -13,7 +13,7 @@ resy_classify(
   location = c("user", "package"),
   id_col = NULL,
   species_col = NULL,
-  mc = max(1L, floor(parallel::detectCores() * 0.75)),
+  mc = .resy_default_cores(),
   expert = NULL
 )
 }
@@ -52,7 +52,11 @@ taxon concept of the expert system each record counts for is written to
 \code{obs$TaxonConceptID} (\code{NA} when it counts for none). \code{TaxonConcept} and
 \code{TaxonConceptID} columns of \code{obs} are replaced.}
 
-\item{mc}{Number of CPU cores to use.}
+\item{mc}{Number of CPU cores to use. By default the value of
+\code{getOption("mc.cores")} when it is set, otherwise three quarters of the
+cores of the machine; at most 2 while \verb{R CMD check} limits the cores
+(environment variable \verb{_R_CHECK_LIMIT_CORES_}). On Windows the plots are
+always classified on one core.}
 
 \item{expert}{An expert system already read with \code{\link[=resy_load_expert]{resy_load_expert()}}. When
 given, \code{expertfile}, \code{scheme}, \code{version} and \code{location} are not used, so

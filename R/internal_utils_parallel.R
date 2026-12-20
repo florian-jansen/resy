@@ -42,4 +42,21 @@
   
 }
 
+# Default number of cores for resy_classify(): the option `mc.cores` when set
+# (as mclapply() itself reads it), otherwise three quarters of the detected
+# cores. While R CMD check runs with _R_CHECK_LIMIT_CORES_ set (as --as-cran
+# does), at most 2, which is what CRAN allows on its shared check machines.
+.resy_default_cores <- function() {
+  n <- getOption("mc.cores")
+  if (is.null(n)) {
+    n <- parallel::detectCores()
+    n <- if (is.na(n)) 1L else floor(n * 0.75)
+  }
+  n <- suppressWarnings(as.integer(n))
+  if (length(n) != 1L || is.na(n)) n <- 1L
+  lim <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
+  if (nzchar(lim) && !identical(tolower(lim), "false")) n <- min(n, 2L)
+  max(1L, n)
+}
+
 `%||%` <- function(a, b) if (!is.null(a)) a else b

@@ -105,3 +105,29 @@ test_that(".resy_mclapply handles complex FUN", {
   expect_equal(result, list(a = 1, b = 4, c = 9))
 })
 
+
+test_that(".resy_default_cores follows the option mc.cores", {
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "")
+  withr::local_options(mc.cores = 3L)
+  expect_identical(.resy_default_cores(), 3L)
+  withr::local_options(mc.cores = 0L)
+  expect_identical(.resy_default_cores(), 1L)
+})
+
+test_that(".resy_default_cores uses three quarters of the cores without the option", {
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "")
+  withr::local_options(mc.cores = NULL)
+  n <- parallel::detectCores()
+  expected <- if (is.na(n)) 1L else max(1L, as.integer(floor(n * 0.75)))
+  expect_identical(.resy_default_cores(), expected)
+})
+
+test_that(".resy_default_cores uses at most 2 cores while R CMD check limits them", {
+  withr::local_options(mc.cores = 8L)
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "TRUE")
+  expect_identical(.resy_default_cores(), 2L)
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "warn")
+  expect_identical(.resy_default_cores(), 2L)
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "false")
+  expect_identical(.resy_default_cores(), 8L)
+})

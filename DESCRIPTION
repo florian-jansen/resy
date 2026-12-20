@@ -78,7 +78,7 @@ Suggests:
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 NeedsCompilation: no
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 URL: https://florian-jansen.github.io/resy/, https://github.com/florian-jansen/resy
 BugReports: https://github.com/florian-jansen/resy/issues
 Roxygen: list(markdown = TRUE)
