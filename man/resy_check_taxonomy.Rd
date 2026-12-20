@@ -18,23 +18,31 @@ resy_check_taxonomy(obs, parsed, col = NULL)
 A \code{resy_taxa} data frame with one row per unique taxon name in \code{obs}:
 \describe{
 \item{\code{scientificName}}{The name as submitted in \code{obs}.}
-\item{\code{TaxonName}}{The canonical name used by \code{\link[=resy_classify]{resy_classify()}}, or \code{NA}
-when unmatched.}
+\item{\code{TaxonConcept}}{The taxon concept of the expert system that the
+name counts for, under the name the expert system uses for it; the
+value \code{\link[=resy_classify]{resy_classify()}} writes to \code{obs$TaxonConcept}. \code{NA} when the
+name counts for none.}
 \item{\code{matched}}{\code{TRUE} if the name was found among the species names
-of the expert system.}
+of the expert system (with a backbone: matched in a usable way).}
 }
+With a taxonomic backbone, further columns: \code{TaxonConceptID} (the
+backbone ID of \code{TaxonConcept}), \code{backbone_concept} (the
+accepted name of the backbone concept the name was matched to), \code{match},
+\code{status}, \code{importance} and \code{reason}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 Validates taxon names in a plot observation table against the species names
 of the loaded expert system: the aggregates of Section 1 with the names they
 include, and the species that a species group or a membership condition
-names. Returns a per-taxon table of matches and canonical name mappings.
+names. Returns a per-name table with the taxon concept of the expert system
+each name counts for.
 
 For an expert system with a taxonomic backbone (Section 1 names e.g.
 EuroSL), names are matched against the backbone instead (see
 \code{\link[=resy_backbone]{resy_backbone()}}): a name counts for an expert taxon if the backbone places
-it at or below that taxon. Names with cf., aff. or ? are ignored. Names that
+it at or below that taxon. Names with cf. or ? are ignored; a name with aff.
+is matched to the taxon above the one it names. Names that
 cannot be used are marked as potentially important (their genus is used by
 the expert system, or they are broader than an expert taxon) or probably
 unimportant; \code{summary()} lists both.

@@ -132,5 +132,5 @@ test_that("an aggregate declared twice keeps the members of both declarations", 
   members <- unlist(parsed$aggs[names(parsed$aggs) == "Mentha longifolia"])
   expect_true(all(c("Mentha acuminata", "Mentha Xlongifolia_X_spicata") %in% members))
   checked <- resy_check_taxonomy(data.frame(TaxonName = "Mentha acuminata"), parsed)
-  expect_identical(checked$TaxonName, "Mentha longifolia")
+  expect_identical(checked$TaxonConcept, "Mentha longifolia")
 })

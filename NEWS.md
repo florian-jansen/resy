@@ -16,8 +16,35 @@
   from the declared name and version (`GermanSL`, `1.5`).
 * Backbones with numeric taxon IDs (GermanSL) resolved names to wrong concepts
   and ranks, because IDs were looked up by position; IDs are now read as text.
+* Spelling variants are matched by the rules of botanical Latin
+  (`vegdata::taxname.match()` step `simplify`, keeping rank and s. str./s. l.,
+  for names with an epithet in the genus as written), and edit distance
+  (`fuzzy`) counts only for a typo of one letter. Names two letters from
+  another one (Knautia ceretanica near K. ceretana, a synonym of K. purpurea)
+  counted for that taxon; they are now reported with status
+  `spelling_unclear` and the name they came near. Hybrids written with `×`
+  (`Salix ×rubra`) are now found.
+* Names of several taxa written with `/`, `+` or ` or `
+  (`Juncus effusus/conglomeratus`) count as the lowest backbone taxon that
+  contains all of them: an aggregate if there is one, otherwise the genus
+  (`vegdata::taxname.match()` step `combination`). They were not matched.
 
 ## Taxonomic backbone instead of Section 1 name matching
+
+* Names and taxon concepts are kept apart. `resy_classify()` no longer
+  overwrites `obs$TaxonName`: it keeps the names as recorded and writes the
+  taxon concept of the expert system each record counts for to
+  `obs$TaxonConcept` (`NA` when none). In the tables of
+  `resy_check_taxonomy()` and `res$taxon_resolution`, `TaxonName` is renamed
+  `TaxonConcept` and `backbone_name` is renamed `backbone_concept` (the
+  accepted name of the backbone concept matched). With a backbone, the ID of
+  the expert taxon concept is given as `TaxonConceptID` in both.
+* An expert aggregate that the backbone lacks (`X agg.` where the backbone has
+  only the species `X`) is anchored at the species: records of the species and
+  the taxa below it count for the aggregate instead of being reported as
+  `expert taxon not in backbone`.
+* A name with `aff.` is matched to the taxon above the one it names (its
+  aggregate, species or genus) instead of being ignored.
 
 * Section 1 of an expert system can now declare a taxonomic backbone instead
   of listing species aggregations (`.txt`: `SECTION 1: Taxonomic backbone`

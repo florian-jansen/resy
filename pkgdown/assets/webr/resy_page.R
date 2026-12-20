@@ -248,7 +248,7 @@ resy_page_set_expert <- function(scheme = "EUNIS", version = NULL, path = NULL) 
     .page$importance <- c(.page$importance,
                           stats::setNames(checked$importance, checked$scientificName))
   }
-  checked$TaxonName[match(names, checked$scientificName)]
+  checked$TaxonConcept[match(names, checked$scientificName)]
 }
 
 # Of the plot names `raw` that count for no expert taxon, those that may matter
@@ -401,7 +401,7 @@ resy_page_batch <- function(species_tsv, sites_tsv, coast_dunes = TRUE, coast_bu
     res <- .page_run(sp, sites)
     types <- .page_plot_types(res)
     important <- .page_important(sp$name)
-    c(types, list(n_obs = nrow(res$obs), unmatched = sum(is.na(res$obs$TaxonName)),
+    c(types, list(n_obs = nrow(res$obs), unmatched = sum(is.na(res$obs$TaxonConcept)),
                   important = I(important),
                   n_important = sum(sp$name %in% important),
                   sites = .page_site_counts(types$id, raw_sites, res$header)))
@@ -464,7 +464,10 @@ resy_page_batch <- function(species_tsv, sites_tsv, coast_dunes = TRUE, coast_bu
 }
 
 # Classifies the species records `sp` (columns PlotObservationID, name, cover)
-# of plots whose header table is `sites`, with the expert system in use.
+# of plots whose header table is `sites`, with the expert system in use. The
+# names are passed already mapped to the taxon concepts they count for (cached
+# per name by .page_taxa(), NA when none); resy_classify() maps each such name
+# to itself, so res$obs$TaxonConcept is NA exactly for the unmatched records.
 .page_run <- function(sp, sites) {
   cover <- .page_number(sp$cover)
   if (any(is.na(cover) & !is.na(sp$cover))) warning("Some species records have a cover that is not a number.", call. = FALSE)

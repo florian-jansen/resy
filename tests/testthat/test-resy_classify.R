@@ -99,10 +99,13 @@ test_that("resy_classify is taxonomy-agnostic by default", {
   res <- suppressMessages(
     resy_classify(obs, header, scheme = "Apennine-test", version = "2026-06-27", mc = 1L)
   )
-  # Default does not resolve: no resolution summary, names used as given.
+  # Default does not resolve: no resolution summary, names kept as given.
   expect_null(res$taxon_resolution)
   expect_true(all(c("Xxx nonexistentus", "Yyy alsoinvented") %in%
                     res$obs$TaxonName))
+  # Names count for the concept of the same name, unknown names for none.
+  expect_equal(res$obs$TaxonConcept[match(obs$TaxonName, res$obs$TaxonName)],
+               c("Fagus sylvatica", NA, NA))
   # A plot whose only taxa are unknown to the expert cannot match any type.
   expect_equal(unname(res$result.classification[["p2"]]), "?")
 })

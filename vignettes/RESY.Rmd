@@ -137,7 +137,9 @@ stands for all its species. To browse the hierarchy in the browser, use
 taxon concepts of the backbone and finds, for each name, the taxon of the
 expert system it counts for. Author citations may stay in the names. The
 result has one row per distinct name: `scientificName` is the name as
-submitted, `TaxonName` the expert taxon it counts for (`NA` when none),
+submitted, `TaxonConcept` the taxon concept of the expert system it counts
+for (`NA` when none), `backbone_concept` the backbone concept it was matched
+to,
 `status` how it was matched, and `importance`, for names that could not be
 used, whether that may matter. Printing it lists what each column holds.
 
@@ -158,7 +160,7 @@ summary(tax_apennine)
   expert's `Festuca ovina`), and species whose expert taxon has no concept in
   the backbone. Check their spelling, or determine them more precisely.
 - **Probably unimportant** names cannot affect the rules: records determined
-  only to genus, uncertain determinations (`cf.`, `aff.`, `?`), and names of
+  only to genus, uncertain determinations (`cf.`, `?`), and names of
   genera the expert system does not use.
 
 Names that the backbone knows but the expert system does not use (status

@@ -14,15 +14,34 @@
   "match species names along the backbone; check names with resy_check_taxonomy().")
 
 # Matching steps of vegdata::taxname.match() that keep the taxon concept. Left
-# out: "simplify" (drops s. str., s. l. and rank markers), "infraspecific" and
-# "genus" (widen a name). The "aggregate" step maps agg./s. l. to the aggregate;
-# its fallback "aggregate as species" is rejected. Misapplied names ("auct.")
-# are never matched by vegdata.
-.resy_backbone_steps <- c("exact", "aggregate", "fuzzy", "accepted genus")
+# out: "infraspecific" and "genus" (widen a name). The "aggregate" step maps
+# agg./s. l. to the aggregate; its fallback "aggregate as species" is rejected.
+# "simplify" catches spelling variants by the rules of botanical Latin (y/i,
+# double letters, gender endings: Fagus sylvaticus, Festuca rupicolla); it is
+# used only where vegdata keeps rank markers and s. str./s. l. (keep.concept),
+# and it counts only for a name with an epithet whose genus stays as written:
+# the endings of genus names are too short to tell genera apart (Pycreus,
+# Picris), and another genus is no spelling variant (Bunias, Bunium).
+# "combination" matches names of several taxa ("Juncus effusus/conglomeratus",
+# "+", " or ") to the lowest taxon containing all of them: an aggregate, or
+# the genus. Misapplied names ("auct.") are never matched by vegdata.
+.resy_backbone_steps <- c("exact", "aggregate", "simplify", "fuzzy", "accepted genus", "combination")
+
+# A "fuzzy" match counts only when the name differs from the backbone name by
+# at most this many letters (a typo). Farther matches are often correctly
+# spelled names of other species (Knautia ceretanica, near K. ceretana); they
+# are not matched (issue "spelling_unclear") and the near name is reported.
+.resy_fuzzy_max <- 1L
+
+# Genus of a name, without a hybrid sign.
+.resy_genus <- function(x) sub(" .*", "", sub("^(\u00d7\\s*|x )", "", trimws(x)))
 
 # Determination qualifiers: what such a record represents is unknown, so it is
 # never matched.
-.resy_uncertain_re <- "(^|\\s)(cf\\.?|aff\\.|\\?)(\\s|$)"
+.resy_uncertain_re <- "(^|\\s)(cf\\.?|\\?)(\\s|$)"
+# aff.: related to the named taxon, but probably another one. Such a record is
+# matched to the taxon above the named one (its aggregate, species or genus).
+.resy_aff_re <- "(^|\\s)aff\\.(\\s|$)"
 # Names whose extent differs from the plain species.
 .resy_broad_re <- "\\s(aggr?\\.|s\\. ?l\\.|sensu lato|coll\\.|\\(group\\))(\\s|$)"
 .resy_strict_re <- "\\s(s\\. ?str\\.|sensu stricto)(\\s|$)"
@@ -197,31 +216,44 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
 # Resolve `names` to backbone concepts, keeping the concept: one row per
 # distinct name with the matched usage, its accepted concept (`concept`, NA
 # when not matched), the accepted name, the match type and the reason a name is
-# not matched (`issue`: "uncertain_determination", "level_unclear",
-# "misapplied_name", "not_found"). Each name is matched once per backbone and
-# session; classifying data in parts reuses the matches.
+# not matched (`issue`: "uncertain_determination", "concept_unclear",
+# "misapplied_name", "spelling_unclear", "not_found"; `near`: for
+# "spelling_unclear", the backbone name the name is close to). Each name is
+# matched once per backbone and session; classifying data in parts reuses the
+# matches.
 .resy_backbone_match <- function(names, bb) {
   u <- unique(as.character(names[!is.na(names) & nzchar(trimws(names))]))
   memo <- bb$memo %||% new.env(parent = emptyenv())
   done <- memo$match
   new <- if (is.null(done)) u else u[is.na(fastmatch::fmatch(u, done$name))]
   if (length(new)) {
-    m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(new, bb) else .resy_match_light(new, bb)
+    # an aff. name is matched without aff., then moved to the taxon above
+    aff <- grepl(.resy_aff_re, new, ignore.case = TRUE)
+    base <- new
+    base[aff] <- trimws(gsub("\\s+", " ", gsub(.resy_aff_re, " ", new[aff], ignore.case = TRUE)))
+    ub <- unique(base)
+    m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(ub, bb) else .resy_match_light(ub, bb)
+    m <- m[fastmatch::fmatch(base, ub)]
+    m$name <- new
     concept <- unname(bb$concept_of[m$usage])
+    concept[aff] <- unname(bb$parent[concept[aff]])
+    m$match[aff & !is.na(concept)] <- "aff.: taxon above"
     rank <- unname(bb$rank_of[concept])
     issue <- data.table::fcase(
       grepl(.resy_uncertain_re, m$name, ignore.case = TRUE), "uncertain_determination",
       m$match %in% "misapplied name", "misapplied_name",
-      m$match %in% "aggregate as species", "level_unclear",
+      m$match %in% c("fuzzy (too far)", "simplify (other genus)"), "spelling_unclear",
+      m$match %in% "aggregate as species", "concept_unclear",
       !is.na(concept) & grepl(.resy_broad_re, m$name) & !rank %in% .resy_broad_ranks,
-      "level_unclear",
-      grepl(.resy_strict_re, m$name), "level_unclear",
+      "concept_unclear",
+      grepl(.resy_strict_re, m$name), "concept_unclear",
       is.na(concept), "not_found",
       default = NA_character_)
     concept[!is.na(issue)] <- NA_character_
     done <- data.table::rbindlist(list(done, data.table::data.table(
       name = m$name, usage = m$usage, concept = concept,
-      accepted = unname(bb$name_of[concept]), match = m$match, issue = issue)))
+      accepted = unname(bb$name_of[concept]), match = m$match, issue = issue,
+      near = m$near)))
     memo$match <- done
   }
   done[fastmatch::fmatch(u, done$name)]
@@ -234,14 +266,45 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     requireNamespace("vegdata", quietly = TRUE)
 }
 
-# Matching with vegdata::taxname.match(): columns name, usage, match.
+# Matching with vegdata::taxname.match(): columns name, usage, match and near
+# (the backbone name of a fuzzy match that is too far to count).
 .resy_match_vegdata <- function(names, bb) {
+  steps <- .resy_backbone_steps
+  args <- list(names, refl = bb$list, check.file = NULL)
+  # older vegdata cannot keep the concept in step "simplify"
+  # older vegdata: without the steps it does not know, and without "simplify"
+  # where it cannot keep the concept
+  steps <- intersect(steps, eval(formals(vegdata::taxname.match)$steps))
+  if ("keep.concept" %in% names(formals(vegdata::taxname.match))) {
+    args$keep.concept <- TRUE
+  } else {
+    steps <- setdiff(steps, "simplify")
+  }
+  args$steps <- steps
   m <- data.table::as.data.table(suppressMessages(suppressWarnings(
-    vegdata::taxname.match(names, refl = bb$list, steps = .resy_backbone_steps,
-                           check.file = NULL))))
+    do.call(vegdata::taxname.match, args))))
   m <- unique(m, by = "Name")
   m <- m[fastmatch::fmatch(names, m$Name)]
-  data.table::data.table(name = names, usage = m$TaxonUsageID, match = m$match)
+  usage <- m$TaxonUsageID
+  match <- m$match
+  near <- rep(NA_character_, length(names))
+  reject <- function(k, label) {
+    near[k] <<- m$TaxonName[k]
+    usage[k] <<- NA_character_
+    match[k] <<- label
+  }
+  fuzzy <- which(match %in% "fuzzy")
+  if (length(fuzzy)) {
+    d <- mapply(function(a, b) utils::adist(a, b)[1, 1], m$CleanName[fuzzy], m$TaxonName[fuzzy])
+    reject(fuzzy[d > .resy_fuzzy_max], "fuzzy (too far)")
+  }
+  simp <- which(match %in% "simplify")
+  if (length(simp)) {
+    epithet <- grepl("^\\S+ +\\S", sub("^(\u00d7\\s*|x )", "", trimws(m$CleanName[simp])))
+    same_genus <- .resy_genus(m$CleanName[simp]) == .resy_genus(m$TaxonName[simp])
+    reject(simp[!(epithet & same_genus)], "simplify (other genus)")
+  }
+  data.table::data.table(name = names, usage = usage, match = match, near = near)
 }
 
 # RESY's own matching, without vegdata: a name as written, without its author
@@ -265,7 +328,7 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   auct <- grepl(" auct\\.?( |$)", names)
   usage[auct | usage %in% "ambiguous"] <- NA_character_
   data.table::data.table(
-    name = names, usage = usage,
+    name = names, usage = usage, near = NA_character_,
     match = data.table::fcase(auct, "misapplied name", !is.na(usage) & broad, "aggregate",
                               !is.na(usage), "exact", as_species, "aggregate as species",
                               default = "none"))
@@ -393,24 +456,54 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   out
 }
 
+# An expert aggregate the backbone lacks ("X agg." where the backbone has only
+# the species X) is anchored at the species: whatever else the aggregate
+# includes, the species and the taxa below it belong to it, so their records
+# count for it. Returns the anchor concept per name, NA for other names.
+.resy_backbone_anchor <- function(ref, m, bb) {
+  broad <- !is.na(m$issue) & m$issue == "concept_unclear" & grepl(.resy_broad_re, ref)
+  out <- rep(NA_character_, length(ref))
+  if (!any(broad)) return(out)
+  base <- trimws(sub(.resy_broad_re, " ", ref[broad]))
+  mb <- .resy_backbone_match(base, bb)
+  mb <- mb[match(base, mb$name)]
+  out[broad] <- ifelse(is.na(mb$issue), mb$concept, NA_character_)
+  out
+}
+
 .resy_backbone_expert_resolve <- function(ref, bb) {
   m <- .resy_backbone_match(ref, bb)
-  rc <- m$concept[match(ref, m$name)]
+  m <- m[match(ref, m$name)]
+  rc <- m$concept
+  anchor <- .resy_backbone_anchor(ref, m, bb)
+  anchored <- is.na(rc) & !is.na(anchor)
+  rc[anchored] <- anchor[anchored]
   # one expert name stands for each concept; further names of the same concept
-  # are evaluated as that one
-  rep_of <- tapply(ref[!is.na(rc)], rc[!is.na(rc)], `[`, 1L)
+  # are evaluated as that one. A name of the concept itself goes before an
+  # aggregate anchored at it.
+  first <- order(anchored)
+  ok <- first[!is.na(rc[first])]
+  rep_of <- tapply(ref[ok], factor(rc[ok], levels = unique(rc[ok])), `[`, 1L)
+  rep_of <- stats::setNames(as.character(rep_of), names(rep_of))
   anc <- .resy_backbone_ancestors(rc, bb$parent)
   anc <- anc[anc$ancestor %in% names(rep_of)]
   below <- split(unname(rep_of[anc$concept]), anc$ancestor)
   sets <- lapply(seq_along(ref), function(i)
     unique(c(ref[i], if (!is.na(rc[i])) below[[rc[i]]])))
   names(sets) <- ref
-  list(names = ref, match = m, concept = rc, rep_of = rep_of, sets = sets)
+  # concepts whose expert name is an anchored aggregate: the aggregate has no
+  # ID of its own in the backbone
+  anchored_concepts <- names(rep_of)[rep_of %in% ref[anchored]]
+  list(names = ref, match = m, concept = rc, rep_of = rep_of, sets = sets,
+       anchored = anchored_concepts)
 }
 
 # Plot taxon names against the backbone and the expert taxa: one row per
-# distinct name with the expert name it counts as (`TaxonName`, NA when it
-# counts for none) and, for names that do not count, how important that may be.
+# distinct name with the backbone concept it is matched to (`backbone_concept`,
+# the accepted name of the concept), the expert taxon concept it counts for
+# (`TaxonConcept`, with its backbone `TaxonConceptID`; NA when it counts for
+# none) and, for names that do not count,
+# how important that may be.
 .resy_backbone_plot_taxa <- function(taxa, ex, bb) {
   taxa <- unique(as.character(taxa[!is.na(taxa)]))
   m <- .resy_backbone_match(taxa, bb)
@@ -420,7 +513,9 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   hit <- anc[anc$ancestor %in% names(ex$rep_of)]
   data.table::setorderv(hit, c("concept", "depth"))
   hit <- hit[!duplicated(hit$concept)]
-  counts_as <- unname(ex$rep_of[hit$ancestor[match(m$concept, hit$concept)]])
+  concept_id <- hit$ancestor[match(m$concept, hit$concept)]
+  counts_as <- unname(ex$rep_of[concept_id])
+  concept_id[concept_id %in% ex$anchored] <- NA_character_
   # a name the expert system uses literally, but the backbone lacks
   literal <- is.na(counts_as) & taxa %in% ex$names
   counts_as[literal] <- taxa[literal]
@@ -471,23 +566,26 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     relevant_genus, "important",
     default = "unimportant")
   reason <- data.table::fcase(
-    status == "uncertain_determination", "cf./aff./? record: ignored",
+    status == "uncertain_determination", "cf./? record: ignored",
     status == "broader_than_expert_taxon",
     paste0("broader than expert taxon ", above_of[m$concept], ": not counted"),
     status == "coarse_rank", "genus or higher rank: not counted",
     status == "outside_expert_taxa", "not among the taxa of the expert system",
     status == "expert_taxon_not_in_backbone",
     paste0("expert taxon ", same_stem, " has no backbone concept: not counted"),
-    status == "level_unclear", "extent (s. l./agg./s. str.) not determinable in the backbone",
+    status == "concept_unclear", "rank is clear, but not the extent of the taxon (s. l./agg./s. str.)",
     status == "misapplied_name", "misapplied name (auct.): no concept",
+    status == "spelling_unclear",
+    paste0("close to ", m$near, ", but not a typo of it: check the name"),
     status == "not_found" & relevant_genus, "not in the backbone; genus used by the expert system",
     status == "not_found", "not in the backbone; genus not used by the expert system",
     default = NA_character_)
   data.frame(
     scientificName = taxa,
-    TaxonName      = counts_as,
+    TaxonConcept   = counts_as,
+    TaxonConceptID = concept_id,
     matched        = status %in% c("matched", "not_used"),
-    backbone_name  = m$accepted,
+    backbone_concept = m$accepted,
     match          = m$match,
     status         = status,
     importance     = importance,
@@ -496,8 +594,10 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   )
 }
 
-# Classification input for an expert system with a backbone: plot taxa renamed
-# to the expert taxon they count as, and the expert system with each species
+# Classification input for an expert system with a backbone: the expert taxon
+# concept each plot record counts for in `obs$TaxonConcept` and its backbone ID
+# in `obs$TaxonConceptID` (NA when none; the
+# name as recorded stays in `obs$TaxonName`), and the expert system with each species
 # group and species condition widened to the expert taxa below it in the
 # backbone tree. Returns `obs`, `parsed` and the plot taxon table (`taxa`).
 .resy_backbone_apply <- function(obs, parsed, source = getOption("resy.backbone")) {
@@ -505,8 +605,8 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   ex <- .resy_backbone_expert(parsed, bb)
   taxa <- .resy_backbone_plot_taxa(obs$TaxonName, ex, bb)
   i <- fastmatch::fmatch(obs$TaxonName, taxa$scientificName)
-  hit <- !is.na(i) & !is.na(taxa$TaxonName[i])
-  obs$TaxonName[hit] <- taxa$TaxonName[i[hit]]
+  obs$TaxonConcept <- taxa$TaxonConcept[i]
+  obs$TaxonConceptID <- taxa$TaxonConceptID[i]
 
   is_header <- startsWith(names(parsed$groups), "$$")
   parsed$groups[!is_header] <- lapply(parsed$groups[!is_header], function(g)
@@ -521,7 +621,9 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     taxa, input_col = input_col, name_col = "scientificName",
     columns = c(
       scientificName = "Name as submitted",
-      TaxonName      = "Expert taxon it counts as; NA if none",
+      TaxonConcept   = "Expert taxon concept it counts for; NA if none",
+      TaxonConceptID = "Backbone ID of that concept; NA if none or not in the backbone",
+      backbone_concept = "Accepted name of the backbone concept matched; NA if none",
       matched        = "FALSE if the name could not be matched in a usable way",
       status         = "matched, not_used (not in the expert system) or why not matched",
       importance     = "For names not matched: potentially important or probably unimportant"

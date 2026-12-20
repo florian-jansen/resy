@@ -254,16 +254,16 @@ priority_taxon_table <- function(res, priority = 1, type_code) {
 
   obs <- as.data.table(res$obs)
   plot_col <- if ('PlotObservationID' %in% names(obs)) 'PlotObservationID' else if ('plot_id' %in% names(obs)) 'plot_id' else NULL
-  if (is.null(plot_col) || !'TaxonName' %in% names(obs)) {
-    return(data.table(Message = 'Observation data do not contain plot IDs and TaxonName.'))
+  if (is.null(plot_col) || !'TaxonConcept' %in% names(obs)) {
+    return(data.table(Message = 'Observation data do not contain plot IDs and TaxonConcept.'))
   }
 
-  taxa <- obs[as.character(get(plot_col)) %in% plot_ids & !is.na(TaxonName), .N, by = .(TaxonName)]
+  taxa <- obs[as.character(get(plot_col)) %in% plot_ids & !is.na(TaxonConcept), .N, by = .(TaxonConcept)]
   if (!nrow(taxa)) {
     return(data.table(Message = sprintf('No species observations found for Priority %s type "%s".', priority, type_code)))
   }
 
-  setorder(taxa, -N, TaxonName)
+  setorder(taxa, -N, TaxonConcept)
   taxa[]
 }
 

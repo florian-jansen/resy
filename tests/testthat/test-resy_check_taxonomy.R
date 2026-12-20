@@ -29,9 +29,9 @@ test_that("canonical names map to themselves and synonyms to their canonical", {
   out <- resy_check_taxonomy(obs, toy_expert())
 
   expect_s3_class(out, c("resy_taxa", "data.frame"))
-  expect_named(out, c("scientificName", "TaxonName", "matched"))
+  expect_named(out, c("scientificName", "TaxonConcept", "matched"))
   expect_true(all(out$matched))
-  expect_equal(out$TaxonName, c("Achillea millefolium agg.",
+  expect_equal(out$TaxonConcept, c("Achillea millefolium agg.",
                                 "Achillea millefolium agg.",
                                 "Fagus sylvatica",
                                 "Abies alba"))
@@ -44,7 +44,7 @@ test_that("unknown names are flagged and keep canonical NA", {
   out <- resy_check_taxonomy(obs, toy_expert())
 
   expect_equal(out$matched, c(TRUE, FALSE, FALSE))
-  expect_equal(out$TaxonName, c("Fagus sylvatica", NA, NA))
+  expect_equal(out$TaxonConcept, c("Fagus sylvatica", NA, NA))
 })
 
 test_that("one row per distinct name, in order of first appearance, NA dropped", {
@@ -71,7 +71,7 @@ test_that("col selects the column holding the names", {
     )
   out <- resy_check_taxonomy(obs, toy_expert(), col = "scientificName")
   expect_equal(out$scientificName, "Achillea pratensis")
-  expect_equal(out$TaxonName, "Achillea millefolium agg.")
+  expect_equal(out$TaxonConcept, "Achillea millefolium agg.")
 })
 
 test_that("invalid input is rejected", {
@@ -92,7 +92,7 @@ test_that("every species of the example data is known to Apennine-test", {
 
   expect_equal(nrow(out), length(unique(sp$scientificName)))
   expect_true(all(out$matched))
-  expect_true(all(out$TaxonName %in% names(parsed$aggs)))
+  expect_true(all(out$TaxonConcept %in% names(parsed$aggs)))
 })
 
 test_that("summary counts matches and lists unmatched names", {
@@ -177,5 +177,5 @@ test_that("species named only in groups or conditions count as known", {
   expect_false("Fagus sylvatica" %in% names(parsed$aggs))
   out <- resy_check_taxonomy(data.frame(TaxonName = c("Fagus sylvatica", "Planta inventa")), parsed)
   expect_identical(out$matched, c(TRUE, FALSE))
-  expect_identical(out$TaxonName, c("Fagus sylvatica", NA))
+  expect_identical(out$TaxonConcept, c("Fagus sylvatica", NA))
 })

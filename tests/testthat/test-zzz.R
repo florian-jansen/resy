@@ -12,9 +12,9 @@ test_that("data.table NSE pipelines relying on registered globals run", {
     TaxonName         = c("Sp1", "Sp3"),
     Cover_Perc        = c(10, 20)
   )
-  # .resy_aggregate_taxa rewrites TaxonName through the aggregation lookup.
-  expect_silent(out <- RESY:::.resy_aggregate_taxa(obs, aggs))
-  expect_equal(out$TaxonName, c("Grp", "Sp3"))
+  # .resy_aggregate_taxa sets TaxonConcept through the aggregation lookup.
+  expect_silent(out <- RESY:::.resy_aggregate_taxa(obs, RESY:::.resy_agg_lookup(aggs)))
+  expect_equal(out$TaxonConcept, c("Grp", NA))
 })
 
 test_that("the package namespace loads and exposes its front-door verbs", {

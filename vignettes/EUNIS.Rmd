@@ -179,7 +179,7 @@ ggplot() +
 ### Check species names
 
 `resy_check_taxonomy()` matches the species names to EuroSL and shows, for each
-name, the EUNIS taxon it counts for (`TaxonName`). A species counts for an
+name, the EUNIS taxon concept it counts for (`TaxonConcept`). A species counts for an
 expert taxon when EuroSL places it at or below that taxon, for example a
 subspecies under its species or a species under its aggregate:
 

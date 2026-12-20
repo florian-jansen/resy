@@ -186,7 +186,7 @@ resy_eval_plot <- function(res, p, type = character(), lower = TRUE, siblings = 
 # the solver results, its species with cover (largest first), and its header row.
 .resy_plot_context <- function(res, p, n) {
   obs <- res$obs[res$obs$PlotObservationID == p]
-  species <- data.frame(species = trimws(as.character(obs$TaxonName)),
+  species <- data.frame(species = trimws(.resy_taxon_key(obs)),
                         cover = obs$Cover_Perc, stringsAsFactors = FALSE)
   species <- species[order(-species$cover, species$species), , drop = FALSE]
   header_row <- res$header[match(p, as.character(res$header$PlotObservationID)), ,

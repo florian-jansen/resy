@@ -279,8 +279,9 @@
     .resy_except_taxa_list(x, groups, groups.names, prefix = prefix,
                            species_sets = species_sets)
   plot_row <- match(obs$PlotObservationID, plots)
+  taxon_key <- .resy_taxon_key(obs)
   fill <- function(cols, taxa, stat, param = NULL, exclude = FALSE)
-    .resy_fill_conditions(plot.cond, obs$TaxonName, plot_row, obs$Cover_Perc, cols, taxa,
+    .resy_fill_conditions(plot.cond, taxon_key, plot_row, obs$Cover_Perc, cols, taxa,
                           stat, param = param, exclude = exclude)
   has_except <- grepl("EXCEPT", conditions, fixed = TRUE)
   # All observations of a plot: the complement of no taxa.
@@ -423,7 +424,7 @@
     # One plot x group matrix per statistic in use.
     values <- lapply(stats::setNames(nm = unique(non_stat[kind])), function(s)
       .resy_fill_conditions(matrix(0, nrow = length(plots), ncol = length(group.d)),
-                            obs$TaxonName, plot_row, obs$Cover_Perc, seq_along(group.d),
+                            taxon_key, plot_row, obs$Cover_Perc, seq_along(group.d),
                             group.d.taxa, s))
     # Highest value per plot over the columns `others`; -Inf where all are NA.
     row_max <- function(q, others) {

@@ -5,12 +5,14 @@
 #' Validates taxon names in a plot observation table against the species names
 #' of the loaded expert system: the aggregates of Section 1 with the names they
 #' include, and the species that a species group or a membership condition
-#' names. Returns a per-taxon table of matches and canonical name mappings.
+#' names. Returns a per-name table with the taxon concept of the expert system
+#' each name counts for.
 #'
 #' For an expert system with a taxonomic backbone (Section 1 names e.g.
 #' EuroSL), names are matched against the backbone instead (see
 #' [resy_backbone()]): a name counts for an expert taxon if the backbone places
-#' it at or below that taxon. Names with cf., aff. or ? are ignored. Names that
+#' it at or below that taxon. Names with cf. or ? are ignored; a name with aff.
+#' is matched to the taxon above the one it names. Names that
 #' cannot be used are marked as potentially important (their genus is used by
 #' the expert system, or they are broader than an expert taxon) or probably
 #' unimportant; `summary()` lists both.
@@ -29,11 +31,17 @@
 #' @return A `resy_taxa` data frame with one row per unique taxon name in `obs`:
 #'   \describe{
 #'     \item{`scientificName`}{The name as submitted in `obs`.}
-#'     \item{`TaxonName`}{The canonical name used by [resy_classify()], or `NA`
-#'       when unmatched.}
+#'     \item{`TaxonConcept`}{The taxon concept of the expert system that the
+#'       name counts for, under the name the expert system uses for it; the
+#'       value [resy_classify()] writes to `obs$TaxonConcept`. `NA` when the
+#'       name counts for none.}
 #'     \item{`matched`}{`TRUE` if the name was found among the species names
-#'       of the expert system.}
+#'       of the expert system (with a backbone: matched in a usable way).}
 #'   }
+#'   With a taxonomic backbone, further columns: `TaxonConceptID` (the
+#'   backbone ID of `TaxonConcept`), `backbone_concept` (the
+#'   accepted name of the backbone concept the name was matched to), `match`,
+#'   `status`, `importance` and `reason`.
 #' @seealso [resy_load_expert()], [resy_harmonize_eunis()]
 #' @examples
 #' parsed <- resy_load_expert(scheme = "Apennine-test", version = "2026-06-27")
@@ -64,22 +72,16 @@ resy_check_taxonomy <- function(obs, parsed, col = NULL) {
     return(.resy_backbone_taxa_table(taxa, col, parsed$backbone))
   }
 
-  # Section 1 maps aggregate names and their members to the aggregate; a
-  # species that only a species group or a membership condition names is
-  # evaluated as itself.
-  targets <- .resy_expert_names(parsed, mapping = FALSE)$targets
-  lookup  <- c(.resy_agg_lookup(parsed$aggs), stats::setNames(targets, targets))
-  lookup  <- lookup[!duplicated(names(lookup))]
-
+  lookup <- .resy_section1_lookup(parsed)
   taxa      <- unique(as.character(obs[[col]]))
   taxa      <- taxa[!is.na(taxa)]
   matched   <- taxa %in% names(lookup)
-  canonical <- lookup[taxa]
-  canonical[!matched] <- NA_character_
+  concept   <- lookup[taxa]
+  concept[!matched] <- NA_character_
 
   out <- data.frame(
     scientificName = taxa,
-    TaxonName      = unname(canonical),
+    TaxonConcept   = unname(concept),
     matched        = matched,
     stringsAsFactors = FALSE
   )
@@ -87,11 +89,11 @@ resy_check_taxonomy <- function(obs, parsed, col = NULL) {
     out, input_col = col, name_col = "scientificName",
     columns = c(
       scientificName = "Name as submitted",
-      TaxonName      = "Canonical name used by resy_classify(); NA when unmatched",
+      TaxonConcept   = "Expert taxon concept it counts for; NA when unmatched",
       matched        = "TRUE if found among the species names of the expert system"
     ),
     reference = sprintf("checked against %d species names of the expert system",
-                        length(targets))
+                        length(unique(lookup)))
   )
   
 }

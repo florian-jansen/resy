@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 620" width="820" height="620" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect width="820" height="620" fill="#ffffff"/>
+
+  <!-- column headings -->
+  <text x="30" y="22" font-weight="bold">Backbone (EuroSL)</text>
+  <text x="540" y="22" font-weight="bold">Plot records (Tuscan example)</text>
+
+  <!-- tree lines -->
+  <g stroke="#9ca3af" stroke-width="1.5" fill="none">
+    <path d="M45,72 V126 H60"/>
+    <path d="M75,142 V361 H90"/>
+  </g>
+  <g stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="3,3" fill="none">
+    <path d="M105,292 V311 H112"/>
+    <path d="M105,377 V396 H112"/>
+  </g>
+
+  <!-- counts for: up the tree to the closest expert taxon -->
+  <g stroke="#1d4ed8" stroke-width="3" fill="none">
+    <path d="M90,206 H75"/>
+    <path d="M90,276 H75 V146" marker-end="url(#ab)"/>
+  </g>
+
+  <!-- rank labels -->
+  <g font-size="10" fill="#6b7280" letter-spacing="0.5">
+    <text x="30" y="36">GENUS</text>
+    <text x="60" y="106">AGGREGATE</text>
+    <text x="90" y="186">SPECIES</text>
+    <text x="90" y="256">SPECIES</text>
+    <text x="90" y="341">SPECIES</text>
+  </g>
+
+  <!-- backbone taxa -->
+  <rect x="30" y="40" width="170" height="32" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="42" y="61" font-style="italic">Festuca</text>
+
+  <rect x="60" y="110" width="220" height="32" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="72" y="131" font-style="italic">Festuca rubra <tspan font-style="normal">aggr.</tspan></text>
+
+  <rect x="90" y="190" width="190" height="32" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="102" y="211" font-style="italic">Festuca rubra</text>
+
+  <rect x="90" y="260" width="190" height="32" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="102" y="281" font-style="italic">Festuca nigrescens</text>
+
+  <rect x="90" y="345" width="190" height="32" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="102" y="366" font-style="italic">Festuca microphylla</text>
+
+  <g font-size="12" fill="#4b5563">
+    <text x="116" y="315">syn. <tspan font-style="italic">F. rubra</tspan> subsp. <tspan font-style="italic">commutata</tspan></text>
+    <text x="116" y="400">syn. <tspan font-style="italic">F. rubra</tspan> subsp. <tspan font-style="italic">microphylla</tspan></text>
+  </g>
+
+  <!-- never down the tree: from the aggregate to a narrower expert taxon -->
+  <path d="M60,134 H44 V355 H86" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6,4" fill="none" marker-end="url(#r)"/>
+
+  <!-- plot records -->
+  <rect x="540" y="190" width="250" height="32" rx="4" fill="#ffffff" stroke="#374151"/>
+  <text x="552" y="211" font-style="italic">Festuca rubra <tspan font-style="normal">L.</tspan></text>
+  <text x="790" y="236" font-size="11" fill="#6b7280" text-anchor="end">9 records</text>
+
+  <rect x="540" y="280" width="250" height="32" rx="4" fill="#ffffff" stroke="#374151"/>
+  <text x="552" y="301" font-style="italic">Festuca rubra <tspan font-style="normal">subsp.</tspan> commutata</text>
+  <text x="790" y="326" font-size="11" fill="#6b7280" text-anchor="end">13 records</text>
+
+  <rect x="540" y="360" width="250" height="32" rx="4" fill="#ffffff" stroke="#374151"/>
+  <text x="552" y="381" font-style="italic">Festuca rubra <tspan font-style="normal">subsp.</tspan> microphylla</text>
+  <text x="790" y="406" font-size="11" fill="#6b7280" text-anchor="end">1 record</text>
+
+  <!-- matched to: the backbone concept of each name -->
+  <g stroke="#4b5563" stroke-width="1.6" fill="none" marker-end="url(#g)">
+    <path d="M538,206 L284,206"/>
+    <path d="M538,296 L284,278"/>
+    <path d="M538,376 L284,361"/>
+  </g>
+  <!-- the other reading of Festuca rubra L. -->
+  <path d="M538,198 L284,128" stroke="#4b5563" stroke-width="1.4" stroke-dasharray="3,4" fill="none" marker-end="url(#g)"/>
+  <text x="420" y="152" font-size="11" fill="#4b5563" font-style="italic" transform="rotate(15.4 420 152)">wide sense</text>
+
+  <!-- numbers -->
+  <g font-size="11" font-weight="bold" text-anchor="middle">
+    <circle cx="420" cy="206" r="9" fill="#ffffff" stroke="#4b5563"/><text x="420" y="210" fill="#374151">1</text>
+    <circle cx="420" cy="288" r="9" fill="#ffffff" stroke="#4b5563"/><text x="420" y="292" fill="#374151">2</text>
+    <circle cx="420" cy="369" r="9" fill="#ffffff" stroke="#4b5563"/><text x="420" y="373" fill="#374151">3</text>
+    <circle cx="44" cy="245" r="9" fill="#ffffff" stroke="#b91c1c"/><text x="44" y="249" fill="#b91c1c">4</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="11" fill="#374151">
+    <rect x="30" y="432" width="22" height="14" rx="3" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="58" y="443">taxon EUNIS names</text>
+    <rect x="190" y="432" width="22" height="14" rx="3" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="218" y="443">other backbone taxon</text>
+    <path d="M30,465 H70" stroke="#4b5563" stroke-width="1.6" marker-end="url(#g)"/>
+    <text x="78" y="469">matched to (<tspan font-family="monospace">backbone_concept</tspan>)</text>
+    <path d="M300,465 H340" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ab)"/>
+    <text x="348" y="469">counts for, up the tree (<tspan font-family="monospace">TaxonConcept</tspan>)</text>
+    <path d="M610,465 H650" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#r)"/>
+    <text x="658" y="469">does not count for</text>
+  </g>
+
+  <!-- key to the numbers -->
+  <g font-size="12" fill="#374151">
+    <text x="30" y="502"><tspan font-weight="bold">1</tspan>  Matched to <tspan font-style="italic">F. rubra</tspan> in the narrow sense, which EUNIS does not name: it counts for the aggregate.</text>
+    <text x="44" y="518">Read in the wide sense, it is the aggregate itself; either way the result is the same.</text>
+    <text x="30" y="540"><tspan font-weight="bold">2</tspan>  A synonym of <tspan font-style="italic">F. nigrescens</tspan>, which EUNIS does not name: it counts for the aggregate.</text>
+    <text x="30" y="562"><tspan font-weight="bold">3</tspan>  A synonym of <tspan font-style="italic">F. microphylla</tspan>, which EUNIS names: it counts for it, not for <tspan font-style="italic">F. rubra</tspan> as its name suggests.</text>
+    <text x="30" y="584"><tspan font-weight="bold" fill="#b91c1c">4</tspan>  The aggregate may include <tspan font-style="italic">F. microphylla</tspan>, but a record of a broader taxon never counts for a</text>
+    <text x="44" y="600">narrower expert taxon: a record of <tspan font-style="italic">F. rubra</tspan> in the wide sense does not count for <tspan font-style="italic">F. microphylla</tspan>.</text>
+  </g>
+</svg>

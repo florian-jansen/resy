@@ -52,7 +52,11 @@
 #'   PlotObservationID, then PlotID, then Darwin Core eventID.
 #' @param species_col Name of the column in `obs` holding the species name. If
 #'   `NULL` (default), uses `TaxonName`, then Darwin Core `scientificName`.
-#'   Resolved names are written back to `TaxonName`.
+#'   The names are kept as recorded in `obs$TaxonName` of the result; the
+#'   taxon concept of the expert system each record counts for is written to
+#'   `obs$TaxonConcept`, with a taxonomic backbone its ID in the backbone to
+#'   `obs$TaxonConceptID` (`NA` when it counts for none). `TaxonConcept` and
+#'   `TaxonConceptID` columns of `obs` are replaced.
 #' @param resolve_taxa,synonyms `r lifecycle::badge("deprecated")` Resolution
 #'   of names through the synonym layer ([resy_resolve_taxa()]) for expert
 #'   systems with Section 1 aggregations. Expert systems with a taxonomic
@@ -61,7 +65,9 @@
 #' @param expert An expert system already read with [resy_load_expert()]. When
 #'   given, `expertfile`, `scheme`, `version` and `location` are not used, so
 #'   data classified in several parts reads the expert system only once.
-#' @return An object of class `resy_result`. For an expert system with a
+#' @return An object of class `resy_result`. Its `obs` holds the plot records
+#'   with `TaxonName` (the name as recorded), `TaxonConcept` (the expert
+#'   taxon concept it counts for) and `TaxonConceptID` (its backbone ID). For an expert system with a
 #'   taxonomic backbone, `taxon_resolution` is the table of plot taxon names
 #'   matched against the backbone (as from [resy_check_taxonomy()]); its
 #'   `summary()` lists the names not matched, split into potentially important
@@ -123,27 +129,26 @@ resy_classify <- function(obs,
     resolve_taxa <- FALSE
   }
   taxon_resolution <- NULL
+  # The names as recorded go to TaxonName, whatever column held them; the
+  # concepts they count for are set below.
+  obs$TaxonConcept <- NA_character_
+  obs$TaxonConceptID <- NA_character_
   if (resolve_taxa) {
     resolved <- resy_resolve_taxa(obs, species_col = species_col,
                                   synonyms = synonyms, expert = parsed)
     taxon_resolution <- summary(resolved)
     obs <- data.table::as.data.table(resolved)
-    unresolved <- is.na(obs$canonical)
-    obs$TaxonName <- ifelse(unresolved, as.character(obs[[species_col]]),
-                            obs$canonical)
-  } else if (species_col != "TaxonName") {
-    # Agnostic path: the solver keys on TaxonName; mirror a custom species column
-    # into it so a user need not rename their column by hand.
-    obs$TaxonName <- as.character(obs[[species_col]])
+    obs$TaxonConcept <- as.character(obs$canonical)
   }
+  if (species_col != "TaxonName") obs$TaxonName <- as.character(obs[[species_col]])
 
   tmp <- .resy_standardize_plot_id(obs, header, id_col = id_col)
   obs <- tmp$obs
   header <- tmp$header
 
-  # Header conditions ($$C, $$N) on a column the header lacks, and numeric
-  # conditions ($$N) on a missing value, are evaluated as 0 by the solver, so
-  # say which columns and how many plots this affects.
+  # Numeric header conditions ($$N) on a column the header lacks or on a
+  # missing value are evaluated as 0 by the solver; categorical ones ($$C) as
+  # equal to no value. Say which columns and how many plots this affects.
   header_conds <- parsed$conditions[startsWith(parsed$conditions, "$$C") |
                                       startsWith(parsed$conditions, "$$N")]
   header_cols <- trimws(substring(header_conds, 4L))
@@ -151,7 +156,8 @@ resy_classify <- function(obs,
   if (length(missing_cols)) {
     warning("`header` is missing columns used by the expert system: ",
             paste(missing_cols, collapse = ", "),
-            ". Rules using these columns are evaluated with a value of 0.",
+            ". Rules using these columns are evaluated with a value of 0 ",
+            "(numeric columns) or as equal to no value (categorical columns).",
             call. = FALSE)
   }
   num_cols <- intersect(unique(header_cols[startsWith(header_conds, "$$N")]),
@@ -170,7 +176,7 @@ resy_classify <- function(obs,
 
   # Expert systems with a taxonomic backbone: plot taxa count for an expert
   # taxon if the backbone places them at or below it. Otherwise Section 1
-  # aggregates the plot taxa.
+  # maps them to the concepts it defines.
   if (!is.null(parsed$backbone)) {
     bb <- .resy_backbone_apply(obs, parsed)
     obs2 <- bb$obs
@@ -179,7 +185,7 @@ resy_classify <- function(obs,
     backbone_version <- bb$version
     .resy_backbone_message(bb$taxa)
   } else {
-    obs2 <- .resy_aggregate_taxa(obs, parsed$aggs)
+    obs2 <- .resy_aggregate_taxa(obs, .resy_section1_lookup(parsed))
     backbone_version <- NULL
   }
   plot.cond <- .resy_init_plot_conditions(obs2, parsed$conditions)

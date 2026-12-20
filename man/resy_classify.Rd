@@ -45,7 +45,11 @@ PlotObservationID, then PlotID, then Darwin Core eventID.}
 
 \item{species_col}{Name of the column in \code{obs} holding the species name. If
 \code{NULL} (default), uses \code{TaxonName}, then Darwin Core \code{scientificName}.
-Resolved names are written back to \code{TaxonName}.}
+The names are kept as recorded in \code{obs$TaxonName} of the result; the
+taxon concept of the expert system each record counts for is written to
+\code{obs$TaxonConcept}, with a taxonomic backbone its ID in the backbone to
+\code{obs$TaxonConceptID} (\code{NA} when it counts for none). \code{TaxonConcept} and
+\code{TaxonConceptID} columns of \code{obs} are replaced.}
 
 \item{resolve_taxa, synonyms}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Resolution
 of names through the synonym layer (\code{\link[=resy_resolve_taxa]{resy_resolve_taxa()}}) for expert
@@ -59,7 +63,9 @@ given, \code{expertfile}, \code{scheme}, \code{version} and \code{location} are 
 data classified in several parts reads the expert system only once.}
 }
 \value{
-An object of class \code{resy_result}. For an expert system with a
+An object of class \code{resy_result}. Its \code{obs} holds the plot records
+with \code{TaxonName} (the name as recorded), \code{TaxonConcept} (the expert
+taxon concept it counts for) and \code{TaxonConceptID} (its backbone ID). For an expert system with a
 taxonomic backbone, \code{taxon_resolution} is the table of plot taxon names
 matched against the backbone (as from \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}}); its
 \code{summary()} lists the names not matched, split into potentially important

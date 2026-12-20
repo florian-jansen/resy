@@ -110,7 +110,7 @@ resy_read_synonyms <- function(path = NULL, expert = NULL) {
 # Values of header groups ($$C, $$N) are not species names.
 .resy_expert_used <- function(parsed) {
   norm <- .resy_normalize_name
-  is_header <- startsWith(names(parsed$groups), "$$")
+  is_header <- startsWith(names(parsed$groups) %||% rep("", length(parsed$groups)), "$$")
   header_values <- norm(unlist(parsed$groups[is_header], use.names = FALSE))
   group_members <- norm(unlist(parsed$groups[!is_header], use.names = FALSE))
 
