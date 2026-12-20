@@ -29,21 +29,21 @@ test_that(".resy_membership_parts drops empty parts", {
 
 test_that(".resy_group_taxa_union returns the members of a single group", {
   expect_equal(
-    RESY:::.resy_group_taxa_union("GrpA", groups, groups.names),
+    .resy_group_taxa_union("GrpA", groups, groups.names),
     c("Sp1", "Sp2")
   )
 })
 
 test_that(".resy_group_taxa_union unions combined groups without duplicates", {
   expect_equal(
-    RESY:::.resy_group_taxa_union("GrpA|GrpB", groups, groups.names),
+    .resy_group_taxa_union("GrpA|GrpB", groups, groups.names),
     c("Sp1", "Sp2", "Sp3")
   )
 })
 
 test_that(".resy_group_taxa_union returns empty for an unknown group", {
   expect_length(
-    RESY:::.resy_group_taxa_union("Nope", groups, groups.names), 0L
+    .resy_group_taxa_union("Nope", groups, groups.names), 0L
   )
 })
 

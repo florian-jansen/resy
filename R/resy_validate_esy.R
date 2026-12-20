@@ -412,12 +412,6 @@ resy_validate_esy <- function(path, strict = FALSE, verbose = TRUE) {
 
 }
 
-# Membership expressions of a formula: the text inside each <...>.
-.resy_esy_expressions <- function(formula) {
-
-  as.character(unlist(.resy_esy_expressions_list(formula), use.names = FALSE))
-
-}
 
 # The membership expressions of each formula, one character vector per formula.
 .resy_esy_expressions_list <- function(formulas) {
@@ -436,17 +430,12 @@ resy_validate_esy <- function(path, strict = FALSE, verbose = TRUE) {
 
 }
 
-# Group names referenced by the membership expressions of a formula, resolved
-# the way the solver resolves them: each side of a comparison that starts with
-# a group condition code names one group, or several joined by "|". The part
-# after EXCEPT may name single species and is not checked.
-.resy_esy_extract_group_refs <- function(formula) {
 
-  unique(as.character(unlist(.resy_esy_group_refs_list(formula), use.names = FALSE)))
-
-}
-
-# The same for several formulas: one character vector of group names each.
+# Group names referenced by the membership expressions of each formula, one
+# character vector per formula, resolved the way the solver resolves them: each
+# side of a comparison that starts with a group condition code names one group,
+# or several joined by "|". The part after EXCEPT may name single species and is
+# not checked.
 .resy_esy_group_refs_list <- function(formulas) {
 
   flat <- function(x) as.character(unlist(x, use.names = FALSE))
@@ -474,16 +463,6 @@ resy_validate_esy <- function(path, strict = FALSE, verbose = TRUE) {
 
 }
 
-# Validate a single formula string. Returns an error message or NA_character_.
-# 'warnings' is an environment holding a character vector so warnings can be
-# appended from inside (avoiding <<- in the main validators).
-.resy_esy_check_formula <- function(formula, ctx, strict, warn_env) {
-
-  res <- .resy_esy_check_formulas(formula, ctx, strict)
-  if (!is.na(res$warning)) warn_env$w <- c(warn_env$w, res$warning)
-  res$error
-
-}
 
 # Validate several formulas, `ctx` naming the place of each. Returns the first
 # error of each formula and its warning, NA_character_ where there is none.

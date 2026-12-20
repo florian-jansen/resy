@@ -20,37 +20,37 @@ test_that(".resy_esy_balanced_brackets: mismatched or unclosed brackets fail", {
 
 test_that(".resy_esy_extract_group_refs: extracts names from #TC, ###, #SC, ##D, $$C, $$N", {
   expr  <- "(<#TC Beech-forest-trees GR 15> AND <### Nardus-grassland GR 25>)"
-  refs  <- RESY:::.resy_esy_extract_group_refs(expr)
+  refs  <- .resy_esy_extract_group_refs(expr)
   expect_contains(refs, "Beech-forest-trees")
   expect_contains(refs, "Nardus-grassland")
 })
 
 test_that(".resy_esy_extract_group_refs: ignores species names and thresholds", {
   expr  <- "<Nardus stricta GR 10>"
-  refs  <- RESY:::.resy_esy_extract_group_refs(expr)
+  refs  <- .resy_esy_extract_group_refs(expr)
   expect_length(refs, 0L)
 })
 
 test_that(".resy_esy_extract_group_refs: extracts the groups of every group condition code", {
   expr  <- "(<#TC group1> OR <### group2> OR <#SC group3> OR <##D group4> OR <##Q group5> OR <#02 group6>)"
-  refs  <- RESY:::.resy_esy_extract_group_refs(expr)
+  refs  <- .resy_esy_extract_group_refs(expr)
   expect_setequal(refs, paste0("group", 1:6))
 })
 
 test_that(".resy_esy_extract_group_refs: header columns are not groups", {
   expr  <- "(<$$C Country EQ Italy> AND <$$N Altitude (m) GR 1500>)"
-  expect_length(RESY:::.resy_esy_extract_group_refs(expr), 0L)
+  expect_length(.resy_esy_extract_group_refs(expr), 0L)
 })
 
 test_that(".resy_esy_extract_group_refs: names after EXCEPT may be species and are not checked", {
   expr  <- "<Fagus sylvatica GR #TC Trees EXCEPT Fagus sylvatica>"
-  expect_equal(RESY:::.resy_esy_extract_group_refs(expr), "Trees")
+  expect_equal(.resy_esy_extract_group_refs(expr), "Trees")
 })
 
 test_that(".resy_esy_extract_group_refs: resolves names as the solver does", {
   # a name with spaces, a set tag, and groups joined by "|" on either side
   expr <- "(<##Q +01 Dry grassland> AND <#TC Trees|#TC Shrubs GR #TC Dwarf-shrubs|#TC Herbs>)"
-  expect_setequal(RESY:::.resy_esy_extract_group_refs(expr),
+  expect_setequal(.resy_esy_extract_group_refs(expr),
                   c("+01 Dry grassland", "Trees", "Shrubs", "Dwarf-shrubs", "Herbs"))
 })
 
@@ -58,47 +58,47 @@ test_that(".resy_esy_extract_group_refs: resolves names as the solver does", {
 
 test_that(".resy_esy_check_formula: valid formulas pass", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("<#TC Beech GR 15>", "test", FALSE, warn_env)
+  err <- .resy_esy_check_formula("<#TC Beech GR 15>", "test", FALSE, warn_env)
   expect_equal(err, NA_character_)
 })
 
 test_that(".resy_esy_check_formula: empty formula fails", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("", "test", FALSE, warn_env)
+  err <- .resy_esy_check_formula("", "test", FALSE, warn_env)
   expect_true(grepl("Empty formula", err))
 })
 
 test_that(".resy_esy_check_formula: missing membership conditions fails", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("Beech GR 15", "test", FALSE, warn_env)
+  err <- .resy_esy_check_formula("Beech GR 15", "test", FALSE, warn_env)
   expect_true(grepl("membership condition", err))
 })
 
 test_that(".resy_esy_check_formula: unbalanced brackets fail", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("(<#TC Beech GR 15>", "test", FALSE, warn_env)
+  err <- .resy_esy_check_formula("(<#TC Beech GR 15>", "test", FALSE, warn_env)
   expect_true(grepl("Unbalanced bracket", err))
 })
 
 test_that(".resy_esy_check_formula: dangling AND/OR/NOT fails", {
   warn_env <- new.env(); warn_env$w <- character()
-  err1 <- RESY:::.resy_esy_check_formula("<#TC Beech GR 15> AND", "test", FALSE, warn_env)
+  err1 <- .resy_esy_check_formula("<#TC Beech GR 15> AND", "test", FALSE, warn_env)
   expect_true(grepl("Dangling logical operator", err1))
   
-  err2 <- RESY:::.resy_esy_check_formula("OR <#TC Beech GR 15>", "test", FALSE, warn_env)
+  err2 <- .resy_esy_check_formula("OR <#TC Beech GR 15>", "test", FALSE, warn_env)
   expect_true(grepl("Dangling logical operator", err2))
 })
 
 test_that(".resy_esy_check_formula: legacy UP operator triggers warning", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("<#TC Beech UP 15>", "test", FALSE, warn_env)
+  err <- .resy_esy_check_formula("<#TC Beech UP 15>", "test", FALSE, warn_env)
   expect_equal(err, NA_character_)
   expect_true(any(grepl("UP", warn_env$w)))
 })
 
 test_that(".resy_esy_check_formula: legacy UP operator is error in strict mode", {
   warn_env <- new.env(); warn_env$w <- character()
-  err <- RESY:::.resy_esy_check_formula("<#TC Beech UP 15>", "test", TRUE, warn_env)
+  err <- .resy_esy_check_formula("<#TC Beech UP 15>", "test", TRUE, warn_env)
   expect_true(grepl("UP", err))
 })
 

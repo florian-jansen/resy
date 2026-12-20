@@ -30,15 +30,6 @@
 #' - `.resy_standardize_plot_id()`: Converts plot IDs to the internal
 #'   `PlotObservationID` standard and validates presence in both data frames.
 #'
-#' - `.resy_get_id_col()`: Retrieves an ID column name with explicit priority
-#'   ordering, including user-specified columns.
-#'
-#' - `.resy_normalize_ids_obs()`: Normalizes plot IDs in observation data to
-#'   character `PlotObservationID`.
-#'
-#' - `.resy_normalize_ids_header()`: Normalizes plot IDs in header data to
-#'   character `PlotObservationID`.
-#'
 #' @keywords internal
 #' @noRd
 .resy_guess_id_col <- function(obs, header) {
@@ -104,79 +95,3 @@
   list(obs = obs, header = header, id_col_used = id_used)
 }
 
-#' Retrieve Plot Identification Column with Priority Ordering
-#'
-#' @description
-#' Retrieves a plot ID column name from both observation and header data frames,
-#' using explicit priority ordering including user-specified columns.
-#'
-#' @param obs data frame or data.table of species observations.
-#'
-#' @param header data frame with plot-level metadata.
-#'
-#' @param id_col character scalar specifying a preferred plot ID column name.
-#'   If provided, this column is checked first before falling back to standard
-#'   names.
-#'
-#' @return character scalar naming the detected plot ID column.
-#'
-#' @keywords internal
-#' @noRd
-.resy_get_id_col <- function(obs, header, id_col = NULL) {
-  
-  candidates <- .resy_column_names("PlotObservationID")
-  if (!is.null(id_col)) candidates <- c(id_col, candidates)
-  
-  for (cand in unique(candidates)) {
-    if (cand %in% names(obs) && cand %in% names(header)) return(cand)
-    
-  }
-  
-  stop("No suitable plot id column found in both obs and header. Tried: ",
-       paste(unique(candidates), collapse = ", "))
-  
-}
-
-#' Normalize Plot IDs in Observation Data to Character PlotObservationID
-#'
-#' @description
-#' Standardizes plot IDs in observation data to character format under the
-#' `PlotObservationID` column.
-#'
-#' @param obs data frame or data.table of species observations.
-#'
-#' @param id_col character scalar naming the source plot ID column.
-#'
-#' @return data frame or data.table with `PlotObservationID` column added
-#'   as character representation of the source ID column.
-#'
-#' @keywords internal
-#' @noRd
-.resy_normalize_ids_obs <- function(obs, id_col) {
-  
-  obs$PlotObservationID <- as.character(obs[[id_col]])
-  obs
-  
-}
-
-#' Normalize Plot IDs in Header Data to Character PlotObservationID
-#'
-#' @description
-#' Standardizes plot IDs in header data to character format under the
-#' `PlotObservationID` column.
-#'
-#' @param header data frame with plot-level metadata.
-#'
-#' @param id_col character scalar naming the source plot ID column.
-#'
-#' @return data frame with `PlotObservationID` column added as character
-#'   representation of the source ID column.
-#'
-#' @keywords internal
-#' @noRd
-.resy_normalize_ids_header <- function(header, id_col) {
-  
-  header$PlotObservationID <- as.character(header[[id_col]])
-  header
-  
-}

@@ -78,12 +78,6 @@
 
 #' @keywords internal
 #' @noRd
-.resy_group_taxa_union <- function(x, groups, groups.names, prefix = NULL) {
-  .resy_group_taxa_union_list(paste(x, collapse = "|"), groups, groups.names, prefix = prefix)[[1]]
-}
-
-#' @keywords internal
-#' @noRd
 .resy_group_taxa_or_species <- function(x, groups, groups.names, prefix = NULL,
                                         species_sets = NULL) {
   .resy_group_taxa_or_species_list(paste(x, collapse = "|"), groups, groups.names,
