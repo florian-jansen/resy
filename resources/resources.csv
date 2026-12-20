@@ -1,0 +1,2 @@
+name,version,file,url,size,sha256,licence,description
+europe_resolution_1_epsg25832,2026-11-24,europe_resolution_1_epsg25832.rds,https://raw.githubusercontent.com/florian-jansen/resy/main/resources/europe_resolution_1_epsg25832.rds,3000828,fca66ad58c0760b9088f3c6bb4c762de7149d01bc362f27487676621c1d96d8e,cc-by-4.0,"European countries (Eurostat GISCO NUTS 0) at 1:1 million, EPSG:25832, for the Country of resy_harmonize_eunis()"

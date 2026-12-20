@@ -173,6 +173,7 @@ test_that("wrapped name lists never break a name across lines", {
 test_that("species named only in groups or conditions count as known", {
   # The 2020 release lists in Section 1 only the aggregates; Fagus sylvatica
   # appears only in species groups and membership conditions.
+  local_eunis_releases("2020-06-08")
   parsed <- resy_load_expert(scheme = "EUNIS", version = "2020-06-08")
   expect_false("Fagus sylvatica" %in% names(parsed$aggs))
   out <- resy_check_taxonomy(data.frame(TaxonName = c("Fagus sylvatica", "Planta inventa")), parsed)

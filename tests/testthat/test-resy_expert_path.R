@@ -7,15 +7,15 @@ test_that("resy_expert_path returns an existing file of the requested format", {
   p <- resy_expert_path("Apennine-test", "2026-06-27", format = "json")
   expect_true(file.exists(p))
   expect_match(p, "expert\\.json(\\.xz)?$")
-  p <- resy_expert_path("EUNIS", "2025-10-03", format = "txt")
+  p <- resy_expert_path("EUNIS", "2025-10-03-EuroSL", format = "txt")
   expect_true(file.exists(p))
   expect_match(p, "EUNIS")
-  expect_true(is.na(resy_expert_path("EUNIS", "2025-10-03", format = "json", mustWork = FALSE)))
+  expect_true(is.na(resy_expert_path("EUNIS", "2025-10-03-EuroSL", format = "json", mustWork = FALSE)))
 })
 
 test_that("resy_expert_path defaults to the file the classification is stored in", {
-  expect_equal(resy_expert_path("EUNIS", "2025-10-03"),
-               resy_expert_path("EUNIS", "2025-10-03", format = "txt"))
+  expect_equal(resy_expert_path("EUNIS", "2025-10-03-EuroSL"),
+               resy_expert_path("EUNIS", "2025-10-03-EuroSL", format = "txt"))
   expect_equal(resy_expert_path("Apennine-test", "2026-06-27"),
                resy_expert_path("Apennine-test", "2026-06-27", format = "json"))
 })

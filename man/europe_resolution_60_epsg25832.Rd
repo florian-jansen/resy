@@ -16,11 +16,14 @@ Eurostat GISCO: NUTS boundaries.
 data(europe_resolution_60_epsg25832)
 }
 \value{
-A plain coordiante list with 37 polygon features
+A plain coordinate list with 37 polygon features
 }
 \description{
 Country boundaries (NUTS level 0, columns \code{NUTS_ID} and \code{NUTS_NAME}) at the
-1:60 million scale, in EPSG:25832, for maps.
+1:60 million scale, in EPSG:25832, for maps. \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}} sets
+\code{Country} from the same boundaries at 1:1 million, which are not shipped
+but downloaded on first use; it falls back to these when that is not
+possible.
 }
 \examples{
 data(europe_resolution_60_epsg25832)

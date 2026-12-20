@@ -24,7 +24,8 @@ dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 root <- "inst/extdata/classifications"
 systems <- c(
-  "EUNIS-2025-10-03"         = file.path(root, "EUNIS/2025-10-03/expert.txt.xz"),
+  # not shipped: getaca downloads the release from Zenodo (and caches it)
+  "EUNIS-2025-10-03"         = getaca::getaca("EUNIS", package = "RESY", version = "2025-10-03"),
   "Apennine-test-2026-06-27" = file.path(root, "Apennine-test/2026-06-27/expert.json")
 )
 # Names are matched with RESY's concept-aware backbone matching

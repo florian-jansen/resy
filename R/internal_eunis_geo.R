@@ -1,36 +1,60 @@
 # Internal geographic helper functions for the EUNIS workflow.
 # Called by resy_check_data() and resy_harmonize_eunis().
 
-# ---- Bundled GIS layers ------------------------------------------------------
+# ---- GIS layers --------------------------------------------------------------
 
 # Dataset in data/ -> name of its coordinate and attribute list.
 .resy_gis_layers <- c(
   coastline_regions_epsg25832     = "co",
   dunes_bohn_500mbuffer_epsg25832 = "bohn",
   ecoregions2017_epsg25832        = "ecoregions2017_epsg25832",
-  europe_resolution_1_epsg25832   = "europe_resolution_1_epsg25832",
   europe_resolution_60_epsg25832  = "europe_resolution_60_epsg25832"
 )
 
+# Layers too large to ship. getaca downloads each on first use (declared in
+# resources/resources.csv of the source repository and in the getaca registry);
+# its file holds the coordinate list itself.
+.resy_gis_remote <- c("europe_resolution_1_epsg25832")
+
 .resy_gis_cache <- new.env(parent = emptyenv())
 
-# Return a bundled GIS layer. Each layer is read from data/ on first use and
-# kept for the rest of the session, so attaching the package reads nothing and
+# Return a GIS layer, or NULL for a layer that is not shipped and cannot be
+# had (see .resy_gis_remote_path()). Each layer is read on first use and kept
+# for the rest of the session, so attaching the package reads nothing and
 # repeated calls do not re-read the file.
 .resy_gis <- function(dataset) {
-  if (!dataset %in% names(.resy_gis_layers))
-    stop("Unknown GIS layer: '", dataset, "'.", call. = FALSE)
+  if (exists(dataset, envir = .resy_gis_cache, inherits = FALSE))
+    return(get(dataset, envir = .resy_gis_cache, inherits = FALSE))
 
-  if (!exists(dataset, envir = .resy_gis_cache, inherits = FALSE)) {
+  if (dataset %in% .resy_gis_remote) {
+    path <- .resy_gis_remote_path(dataset)
+    if (is.null(path)) return(NULL)
+    layer <- readRDS(path)
+  } else if (dataset %in% names(.resy_gis_layers)) {
     env <- new.env(parent = emptyenv())
     utils::data(list = dataset, package = "RESY", envir = env)
     obj <- .resy_gis_layers[[dataset]]
     if (!exists(obj, envir = env, inherits = FALSE))
       stop("Object `", obj, "` not found after loading `", dataset, "`.",
            call. = FALSE)
-    assign(dataset, get(obj, envir = env), envir = .resy_gis_cache)
+    layer <- get(obj, envir = env)
+  } else {
+    stop("Unknown GIS layer: '", dataset, "'.", call. = FALSE)
   }
-  get(dataset, envir = .resy_gis_cache, inherits = FALSE)
+  assign(dataset, layer, envir = .resy_gis_cache)
+  layer
+}
+
+# File of a layer that is not shipped: a copy installed in the package's data
+# folder (where the webR bundle of the RESY App puts it), else the file getaca
+# downloads once and caches. NULL when neither is available: without getaca,
+# offline before the first download, or during R CMD check, where getaca does
+# not download.
+.resy_gis_remote_path <- function(dataset) {
+  f <- system.file("data", paste0(dataset, ".rds"), package = "RESY")
+  if (nzchar(f)) return(f)
+  if (!requireNamespace("getaca", quietly = TRUE)) return(NULL)
+  tryCatch(getaca::getaca(dataset, package = "RESY"), error = function(e) NULL)
 }
 
 # ---- Coordinate transformation -----------------------------------------------
@@ -270,10 +294,30 @@
   "UNITED KINGDOM"                                                               = "United Kingdom"
 )
 
+# The country borders sites are matched to: those at 1:1 million, which getaca
+# downloads on first use, unless options(resy.country_borders = "60M") asks for
+# the shipped ones at 1:60 million. When the 1:1 million borders cannot be had,
+# the 1:60 million ones are used with a warning.
+.resy_country_layer <- function() {
+  if (identical(getOption("resy.country_borders"), "60M"))
+    return(.resy_gis("europe_resolution_60_epsg25832"))
+  layer <- .resy_gis("europe_resolution_1_epsg25832")
+  if (is.null(layer)) {
+    warning("The country borders at 1:1 million could not be loaded: RESY ",
+            "downloads them once with the getaca package, which needs an ",
+            "internet connection. `Country` is set from the borders at 1:60 ",
+            "million instead, which can place sites near a border or the coast ",
+            "in the wrong country or in none. options(resy.country_borders = ",
+            "\"60M\") uses them without this warning.", call. = FALSE)
+    layer <- .resy_gis("europe_resolution_60_epsg25832")
+  }
+  layer
+}
+
 #' @keywords internal
 .resy_assign_country <- function(data) {
   
-  data <- .resy_geo_join(data, .resy_gis("europe_resolution_1_epsg25832"))
+  data <- .resy_geo_join(data, .resy_country_layer())
   names(data)[match(c("NUTS_ID", "NUTS_NAME"), names(data))] <- c("Country_ID", "Country")
   mapped <- .country_map[toupper(data$Country)]
   data$Country[!is.na(mapped)] <- unname(mapped[!is.na(mapped)])

@@ -57,6 +57,14 @@
 #' resy_compare_types(res, "NG", "NS")
 #' resy_compare_types(res, "NG", "NS", plot = as.character(header$PlotObservationID[1]))
 #' \donttest{
+#' # Two types of the shipped EUNIS system
+#' resy_compare_types("2025-10-03-EuroSL", "R22", "R21")
+#' }
+#' \dontrun{
+#' # The same type in two published releases, which are downloaded first
+#' # (this needs an internet connection)
+#' resy_add_classification(scheme = "EUNIS", version = "2020-06-08")
+#' resy_add_classification(scheme = "EUNIS", version = "2025-10-03")
 #' resy_compare_types("2020-06-08", "R22", "R22", y = "2025-10-03")
 #' }
 #' @export

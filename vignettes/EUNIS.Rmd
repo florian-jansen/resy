@@ -68,10 +68,10 @@ data_sites
 The vegetation relevés of the example dataset are in Tuscany in Italy.
 
 ```{r base-map, echo=FALSE}
-utils::data(
-  "europe_resolution_1_epsg25832", package = "RESY", envir = environment()
-  )
-layer <- europe_resolution_1_epsg25832
+# The 1:1 million borders resy_harmonize_eunis() downloads on first use, else
+# the shipped ones at 1:60 million.
+layer <- RESY:::.resy_gis("europe_resolution_1_epsg25832")
+if (is.null(layer)) layer <- RESY:::.resy_gis("europe_resolution_60_epsg25832")
 outlines <- lapply(seq_len(nrow(layer$attributes)), function(i) {
   at <- which(layer$feature == i)
   parts <- split(at, layer$part[at])
@@ -106,8 +106,9 @@ The map shows part of Italy, mainly Tuscany, and the Tyrrhenian Sea. The dots ar
 
 `resy_load_expert()` reads the EUNIS expert system. Without `version`, it reads
 the newest version, `2025-10-03-EuroSL`: the EUNIS-ESy release of 2025-10-03
-with EuroSL as its taxonomic backbone. The published release itself is
-`version = "2025-10-03"`.
+with EuroSL as its taxonomic backbone. The published releases themselves are
+not shipped; `resy_add_classification(scheme = "EUNIS", version = "2025-10-03")`
+downloads one from Zenodo, after which it is read with `version = "2025-10-03"`.
 
 ```{r parse-expert-file}
 parsed_expert_file <- resy_load_expert(scheme = "EUNIS")
@@ -127,6 +128,8 @@ outcome <- resy_harmonize_eunis(
 ```
 
 `resy_harmonize_eunis()` gives two warnings. The first says that the column `Altitude (m)` is missing: `resy_harmonize_eunis()` cannot add it, but `vignette("altitude-vignette")` shows how to get it. The second says that the ecoregion column (`Ecoreg`) contains `NA` values for sites outside the ecoregion base map.
+
+The countries come from the Eurostat country borders at 1:1 million. RESY does not ship them but downloads them once, the first time `resy_harmonize_eunis()` needs them, with the package getaca. Without getaca or an internet connection it uses the coarser borders at 1:60 million and warns about it.
 
 ### Inspect additional data
 

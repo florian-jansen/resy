@@ -1,5 +1,6 @@
 test_that('geography agrees with GEOS at borders, holes, multipart features and coast buffers', {
   skip_if_not_installed('sf')
+  skip_without_country_borders_1m()
   withr::local_seed(25832)
   layers <- lapply(c(eco = 'ecoregions2017_epsg25832', country = 'europe_resolution_1_epsg25832',
                     coast = 'coastline_regions_epsg25832', dunes = 'dunes_bohn_500mbuffer_epsg25832'),
@@ -57,6 +58,7 @@ test_that('geography agrees with GEOS at borders, holes, multipart features and 
 
 test_that('bundled examples have identical geographic columns', {
   skip_if_not_installed('sf')
+  skip_without_country_borders_1m()
   si <- read.csv(system.file('extdata','data_example_sites.csv',package='RESY'))
   layers <- lapply(c(eco='ecoregions2017_epsg25832',country='europe_resolution_1_epsg25832',
                     coast='coastline_regions_epsg25832',dunes='dunes_bohn_500mbuffer_epsg25832'),RESY:::.resy_gis)

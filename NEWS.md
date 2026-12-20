@@ -20,6 +20,20 @@
 * A species recorded in several layers of a plot counts once: its rows are
   merged and the layer covers combined assuming random overlap (Fischer 2015)
 
+## Smaller package
+
+* The published EUNIS-ESy releases (2020-06-08, 2021-06-01, 2025-10-03) are no
+  longer shipped; `resy_add_classification(scheme = "EUNIS", version = )`
+  downloads them from Zenodo. RESY ships `2025-10-03-EuroSL`, the 2025 release
+  with EuroSL as its taxonomic backbone.
+* The country borders at 1:1 million that `resy_harmonize_eunis()` sets
+  `Country` from are no longer shipped as `europe_resolution_1_epsg25832`: the
+  package getaca downloads them on first use. Without getaca or an internet
+  connection the shipped borders at 1:60 million are used with a warning;
+  `options(resy.country_borders = "60M")` chooses them without one.
+* `resy_classify()` uses the option `mc.cores` when it is set, and at most 2
+  cores while `R CMD check` limits them.
+
 # RESY 0.3
 
 ## Groups of groups, backbones and the App

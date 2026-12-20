@@ -90,7 +90,8 @@ parsed$vegtype.formula.names.short
 Sys.setenv(R_USER_DATA_DIR = old)
 
 \dontrun{
-# Download a published EUNIS-ESy release from Zenodo into the user store.
+# Download a published EUNIS-ESy release from Zenodo into the user store
+# (this needs an internet connection).
 resy_add_classification(scheme = "EUNIS", version = "2025-10-03")
 }
 }

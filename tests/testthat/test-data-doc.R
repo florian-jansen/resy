@@ -5,7 +5,6 @@ datasets <- c(
   dunes_bohn_500mbuffer_epsg25832 = "bohn",
   coastline_regions_epsg25832     = "co",
   ecoregions2017_epsg25832        = "ecoregions2017_epsg25832",
-  europe_resolution_1_epsg25832   = "europe_resolution_1_epsg25832",
   europe_resolution_60_epsg25832  = "europe_resolution_60_epsg25832"
 )
 

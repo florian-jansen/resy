@@ -115,8 +115,9 @@ rename_formulas <- function(x, map, group_names) {
 
 # ---- EUNIS (text file) ----------------------------------------------------------
 
-src <- file.path(root, "EUNIS/2025-10-03/expert.txt.xz")
-lines <- readLines(xzfile(src, encoding = "UTF-8"), warn = FALSE, encoding = "UTF-8")
+# The release is not shipped: getaca downloads it from Zenodo (and caches it).
+src <- getaca::getaca("EUNIS", package = "RESY", version = "2025-10-03")
+lines <- readLines(src, warn = FALSE, encoding = "UTF-8")
 # Corrections of the release: a missing space turned "GR 05" into part of a
 # group name that does not exist (type P2N).
 lines <- gsub("<#TC Cliff-ferns GR05>", "<#TC Cliff-ferns GR 05>", lines, fixed = TRUE)

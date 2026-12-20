@@ -26,8 +26,8 @@ the file is absent.
 Returns the full path to an expert-system file bundled with the package.
 }
 \examples{
-# Path to the bundled EUNIS expert system (the published .txt, compressed).
-resy_expert_path("EUNIS", "2025-10-03")
+# Path to the bundled EUNIS expert system (compressed text file).
+resy_expert_path("EUNIS", "2025-10-03-EuroSL")
 
 # Probe without erroring when a scheme/version is not installed.
 resy_expert_path("EUNIS", "1900-01-01", mustWork = FALSE)

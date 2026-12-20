@@ -10,6 +10,14 @@
 #' Use [resy_check_eunis()] first to verify that the input data meets all
 #' requirements before running this function.
 #'
+#' `Country` is set from the Eurostat GISCO country boundaries at 1:1 million.
+#' They are not shipped with RESY: on first use they are downloaded (3 MB)
+#' with the getaca package, which checks and caches the file. Without getaca
+#' or an internet connection the boundaries at 1:60 million
+#' ([europe_resolution_60_epsg25832]) are used with a warning; near a border
+#' or the coast they can give the wrong country or none.
+#' `options(resy.country_borders = "60M")` uses them without the warning.
+#'
 #' @param data A data frame or `sf` object containing plot data. If not an
 #'   `sf` object, columns `Longitude` and `Latitude` must be present. Darwin
 #'   Core names are accepted: `eventID`, `decimalLongitude`, `decimalLatitude`,

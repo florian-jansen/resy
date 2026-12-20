@@ -43,7 +43,7 @@ if (identical(git_ref, "WORKTREE")) {
   commit <- paste0(system2("git", c("-C", shQuote(resy_repo), "rev-parse", "--short", "HEAD"), stdout = TRUE), "-worktree")
   source_dir <- file.path(work, "RESY")
   dir.create(source_dir)
-  inputs <- c("DESCRIPTION", "NAMESPACE", "LICENSE", "R", "data", "inst", "man")
+  inputs <- c("DESCRIPTION", "NAMESPACE", "LICENSE", "R", "data", "inst", "man", "resources")
   inputs <- file.path(resy_repo, inputs)
   stopifnot(all(file.copy(inputs[file.exists(inputs)], source_dir, recursive = TRUE)))
 } else {
@@ -71,6 +71,13 @@ if (!is.null(attr(install_log, "status"))) {
   stop("R CMD INSTALL of RESY failed (library paths: ", paste(.libPaths(), collapse = ", "), "):\n",
        paste(utils::tail(install_log, 15), collapse = "\n"), call. = FALSE)
 }
+
+# The GIS layers RESY does not ship but downloads with getaca (resources/) are
+# put into the installed data folder, where .resy_gis() finds them, so the
+# App needs no download; they go into the gis image with the shipped layers.
+remote_gis <- list.files(file.path(work, "RESY", "resources"), pattern = "\\.rds$", full.names = TRUE)
+stopifnot(length(remote_gis) > 0L)
+stopifnot(all(file.copy(remote_gis, file.path(lib, "RESY", "data"))))
 
 meta <- file.path(lib, "RESY", "Meta", "package.rds")
 p <- readRDS(meta)

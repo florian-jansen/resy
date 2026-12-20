@@ -32,7 +32,7 @@ and for a classification result also the version of the backbone that was
 actually used.
 }
 \examples{
-resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2021-06-01"))
+resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2025-10-03-EuroSL"))
 }
 \seealso{
 \code{\link[=resy_load_expert]{resy_load_expert()}}, \code{\link[=resy_classify]{resy_classify()}}

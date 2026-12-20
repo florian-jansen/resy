@@ -65,33 +65,18 @@ NULL
 #' @keywords internal
 NULL
 
-#' European countries at high resolution (EPSG:25832)
+#' European countries at low resolution (EPSG:25832)
 #'
 #' Country boundaries (NUTS level 0, columns `NUTS_ID` and `NUTS_NAME`) at the
-#' 1:1 million scale, in EPSG:25832. Used to set `Country` in
-#' [resy_harmonize_eunis()].
+#' 1:60 million scale, in EPSG:25832, for maps. [resy_harmonize_eunis()] sets
+#' `Country` from the same boundaries at 1:1 million, which are not shipped
+#' but downloaded on first use; it falls back to these when that is not
+#' possible.
 #'
 #' @format A plain coordinate list with 37 polygon features. See
 #'   [dunes_bohn_500mbuffer_epsg25832] for the ring and attribute fields.
 #'   `land` holds simplified EPSG:3857 outlines for map export.
 #' @return A plain coordinate list with 37 polygon features
-#' @source Eurostat GISCO: NUTS boundaries.
-#' @usage data(europe_resolution_1_epsg25832)
-#' @examples data(europe_resolution_1_epsg25832)
-#' @name europe_resolution_1_epsg25832
-#' @docType data
-#' @keywords internal
-NULL
-
-#' European countries at low resolution (EPSG:25832)
-#'
-#' Country boundaries (NUTS level 0, columns `NUTS_ID` and `NUTS_NAME`) at the
-#' 1:60 million scale, in EPSG:25832, for maps.
-#'
-#' @format A plain coordinate list with 37 polygon features. See
-#'   [dunes_bohn_500mbuffer_epsg25832] for the ring and attribute fields.
-#'   `land` holds simplified EPSG:3857 outlines for map export.
-#' @return A plain coordiante list with 37 polygon features
 #' @source Eurostat GISCO: NUTS boundaries.
 #' @usage data(europe_resolution_60_epsg25832)
 #' @examples data(europe_resolution_60_epsg25832)

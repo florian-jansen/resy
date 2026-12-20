@@ -45,9 +45,9 @@ test_that("an xz-compressed expert file parses identically to the plain one", {
 })
 
 test_that("the bundled EUNIS system is shipped compressed and loads", {
-  p <- resy_expert_path("EUNIS", "2025-10-03")
+  p <- resy_expert_path("EUNIS", "2025-10-03-EuroSL")
   expect_match(basename(p), "^expert\\.txt\\.xz$")
-  parsed <- resy_load_expert(scheme = "EUNIS", version = "2025-10-03",
+  parsed <- resy_load_expert(scheme = "EUNIS", version = "2025-10-03-EuroSL",
                              location = "package")
   expect_gt(length(parsed$vegtype.formula.names), 100L)
 })

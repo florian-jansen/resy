@@ -43,11 +43,18 @@ file can be compared with each other and differences in layout or line
 endings do not count as changes.
 }
 \examples{
-\donttest{
-d <- resy_diff_expert("2020-06-08", "2021-06-01")
+# Two versions of the shipped Apennine-test system: the second names a
+# taxonomic backbone instead of aggregating species itself.
+d <- resy_diff_expert("2026-06-27", "2026-11-25", scheme = "Apennine-test")
 d
 summary(d)
 subset(d, section == "type" & change == "added")
+\dontrun{
+# Two published EUNIS releases, which are downloaded first (this needs an
+# internet connection)
+resy_add_classification(scheme = "EUNIS", version = "2020-06-08")
+resy_add_classification(scheme = "EUNIS", version = "2021-06-01")
+resy_diff_expert("2020-06-08", "2021-06-01")
 }
 }
 \seealso{

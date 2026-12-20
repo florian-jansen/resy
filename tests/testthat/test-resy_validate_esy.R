@@ -120,7 +120,7 @@ test_that(".resy_esy_make_parseable: replaces conditions with tokens", {
 # ---- Valid real files -------
 
 test_that("resy_validate_esy: the shipped EUNIS-ESy file gets no undefined-group warning for header columns, set tags or joined groups", {
-  result <- resy_validate_esy(resy_expert_path("EUNIS", "2025-10-03"), verbose = FALSE)
+  result <- resy_validate_esy(resy_expert_path("EUNIS", "2025-10-03-EuroSL"), verbose = FALSE)
   expect_true(result$ok)
   undefined <- grep("Undefined group", result$warnings, value = TRUE)
   expect_false(any(grepl("Coast_EEA|DEG_LON|Country|Altitude|\\+[0-9]{2}(,|$)|\\|#TC", undefined)))

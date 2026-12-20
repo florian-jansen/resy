@@ -55,7 +55,9 @@ round_to_grid <- function(g, size) {
   g
 }
 
-shipped <- list.files("data", pattern = "\\.rda$")
+# The layers build_geometry.R writes: those in data/ and europe_resolution_1,
+# which is not shipped but downloaded on demand (resources/).
+shipped <- c(list.files("data", pattern = "\\.rda$"), "europe_resolution_1_epsg25832.rda")
 
 for (f in intersect(list.files(src, pattern = "\\.rda$"), shipped)) {
   b  <- sub("\\.rda$", "", f)

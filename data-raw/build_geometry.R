@@ -1,5 +1,9 @@
 # Encode the EPSG:25832 sf layers as coordinate rings and attribute tables.
-# Input is the output directory of simplify_gis.R; output is data/.
+# Input is the output directory of simplify_gis.R; output is data/ for the
+# shipped layers and resources/ for those getaca downloads on demand
+# (.resy_gis_remote). A changed file in resources/ is a new version: add its
+# row (version, size, sha256) to resources/resources.csv and run
+# data-raw/build_registry.R.
 args <- commandArgs(trailingOnly = TRUE)
 src <- if (length(args)) args[1L] else 'data-raw/gis_simplified'
 source('R/internal_geometry.R')
@@ -47,10 +51,11 @@ encode_layer <- function(g) {
   out
 }
 
-for (dataset in names(.resy_gis_layers)) {
+for (dataset in c(names(.resy_gis_layers), .resy_gis_remote)) {
   env <- new.env()
   load(file.path(src, paste0(dataset, '.rda')), env)
-  name <- .resy_gis_layers[[dataset]]
+  remote <- dataset %in% .resy_gis_remote
+  name <- if (remote) dataset else .resy_gis_layers[[dataset]]
   g <- env[[name]]
   stopifnot(inherits(g, 'sf'), sf::st_crs(g)$epsg == 25832)
   layer <- encode_layer(g)
@@ -66,7 +71,11 @@ for (dataset in names(.resy_gis_layers)) {
                        ring_bbox = land$ring_bbox, unit = .01)
   }
   env[[name]] <- layer
-  save(list = name, envir = env, file = file.path('data', paste0(dataset, '.rda')), compress = 'xz')
+  if (remote) {
+    saveRDS(layer, file.path('resources', paste0(dataset, '.rds')), compress = 'xz')
+  } else {
+    save(list = name, envir = env, file = file.path('data', paste0(dataset, '.rda')), compress = 'xz')
+  }
   cat(dataset, nrow(g), 'features,', length(layer$rings), 'rings,',
       sum(vapply(layer$rings, nrow, integer(1))), 'vertices\n')
 }

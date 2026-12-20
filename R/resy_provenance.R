@@ -23,7 +23,7 @@
 #'   (`backbone_version_used` also for a parsed expert system).
 #' @seealso [resy_load_expert()], [resy_classify()]
 #' @examples
-#' resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2021-06-01"))
+#' resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2025-10-03-EuroSL"))
 #' @export
 resy_provenance <- function(x) {
   if (inherits(x, "resy_result")) {
