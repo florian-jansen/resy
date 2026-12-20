@@ -46,8 +46,8 @@ find_extdata_file <- function(rel_path) {
   p2 <- file.path('/mnt/data/resy_src/RESY/inst/extdata', rel_path)
   if (file.exists(p2)) return(p2)
 
-  # Fallback: inst/extdata relative to this app (inst/shiny)
-  p3 <- normalizePath(file.path(.app_dir, '..', 'extdata', rel_path), mustWork = FALSE)
+  # Fallback: inst/extdata of the source repository, relative to this app (shiny/)
+  p3 <- normalizePath(file.path(.app_dir, '..', 'inst', 'extdata', rel_path), mustWork = FALSE)
   if (file.exists(p3)) return(p3)
 
   stop('Datei nicht gefunden: ', rel_path)

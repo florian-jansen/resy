@@ -11,7 +11,7 @@
 ^vignettes/articles$
 ^\.positai$
 ^\.claude$
-^inst/shiny/\.positai$
+^shiny$
 ^\.posit/assistant$
 ^\.github$
 ^\.\.Rcheck$

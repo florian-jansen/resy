@@ -33,6 +33,8 @@
   `options(resy.country_borders = "60M")` chooses them without one.
 * `resy_classify()` uses the option `mc.cores` when it is set, and at most 2
   cores while `R CMD check` limits them.
+* The shiny app is no longer installed with the package; it is in `shiny/`
+  of the source repository.
 
 # RESY 0.3
 
