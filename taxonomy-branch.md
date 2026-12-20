@@ -27,14 +27,15 @@ Backbone for EUNIS and Apennine: EuroSL
 Check script: `data-raw/eurosl_congruence.R` (run with
 `Rscript --no-init-file`, needs vegdata \>= 2.0.0). Results go to
 `data-raw/eurosl-congruence/*.tsv` plus `summary.txt`. Names are
-resolved with `vegdata::taxname.match()` using only concept-safe steps
-(exact, aggr./s. l. -\> agg., fuzzy spelling, accepted genus). Not used:
-`simplify` (drops s. str./s. l./rank), “aggregate as species”,
-`infraspecific`, `genus`. `auct.` names are never matched automatically.
-Names with cf./aff./? are never matched: what they represent is unknown,
-so they are ignored (in the expert file and in plot data alike). Broad
-names (agg., s. l., coll.) must land on an AGG/AG2/AG3/GRP/SER/SEC/SGE
-node.
+resolved with
+[`vegdata::taxname.match()`](https://rdrr.io/pkg/vegdata/man/taxname.match.html)
+using only concept-safe steps (exact, aggr./s. l. -\> agg., fuzzy
+spelling, accepted genus). Not used: `simplify` (drops s. str./s.
+l./rank), “aggregate as species”, `infraspecific`, `genus`. `auct.`
+names are never matched automatically. Names with cf./aff./? are never
+matched: what they represent is unknown, so they are ignored (in the
+expert file and in plot data alike). Broad names (agg., s. l., coll.)
+must land on an AGG/AG2/AG3/GRP/SER/SEC/SGE node.
 
 ## Step 1: Section 1 (species aggregation) vs. EuroSL tree
 
@@ -85,7 +86,8 @@ Section 3 expressions (`$$C`, `$$N` etc.).
     [`resy_backbone()`](https://florian-jansen.github.io/resy/reference/resy_backbone.md)
     reads the declared backbone (URL/version, local sqlite fallback)
     through vegdata; vegdata goes to DESCRIPTION Imports and renv.lock.
-2.  Plot data: resolve dataset names with `vegdata::taxname.match()`
+2.  Plot data: resolve dataset names with
+    [`vegdata::taxname.match()`](https://rdrr.io/pkg/vegdata/man/taxname.match.html)
     (same concept-safe steps; manual check file for unclear level /
     misapplied names) to TaxonUsageID -\> TaxonConceptID. Only names
     that matter to the expert file need a match, i.e. names whose
@@ -100,8 +102,9 @@ Section 3 expressions (`$$C`, `$$N` etc.).
 3.  Expert file: resolve each Section 2 member and each Section 3
     species to a concept ID at load time; a plot taxon counts for a
     member if the member’s concept is the plot concept or an ancestor of
-    it (children along the tree, cf. `vegdata::child()`). Cover of
-    several plot taxa under one member is combined as before.
+    it (children along the tree,
+    cf. [`vegdata::child()`](https://rdrr.io/pkg/vegdata/man/child.html)).
+    Cover of several plot taxa under one member is combined as before.
 4.  Taxa above the member (e.g. plot record `Festuca ovina agg.`
     vs. member `Festuca ovina`) do not count, but are reported (as
     [`resy_check_data()`](https://florian-jansen.github.io/resy/reference/resy_check_data.md)
@@ -196,8 +199,8 @@ vegdata 2.0.0 yet.
   installed list (read by vegdata). Cached as RDS in the RESY cache dir
   (installed builds only).
 - eurosl.infinitenature.org still serves the zip of 2025-02-11, which
-  `vegdata::taxref_download_eurosl()` installs; it lacks the version
-  field.
+  [`vegdata::taxref_download_eurosl()`](https://rdrr.io/pkg/vegdata/man/taxref_download.html)
+  installs; it lacks the version field.
 - Next: web App and Maker (Section 1 backbone field, compact backbone
   file instead of the synonym layer in webR).
 

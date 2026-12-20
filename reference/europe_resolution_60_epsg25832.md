@@ -2,6 +2,10 @@
 
 Country boundaries (NUTS level 0, columns `NUTS_ID` and `NUTS_NAME`) at
 the 1:60 million scale, in EPSG:25832, for maps.
+[`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
+sets `Country` from the same boundaries at 1:1 million, which are not
+shipped but downloaded on first use; it falls back to these when that is
+not possible.
 
 ## Usage
 
@@ -22,7 +26,7 @@ Eurostat GISCO: NUTS boundaries.
 
 ## Value
 
-A plain coordiante list with 37 polygon features
+A plain coordinate list with 37 polygon features
 
 ## Examples
 

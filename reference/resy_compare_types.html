@@ -168,8 +168,8 @@ between two expert systems.</p></div>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.9  Number of T$ NON conditions: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.10  Header conditions with numeric values: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   Header conditions with character values: 0</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-15 21:05:17.846488</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-15 21:05:17.8472</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-20 22:09:06.675151</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-20 22:09:06.675743</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">resy_compare_types</span><span class="op">(</span><span class="va">res</span>, <span class="st">"NG"</span>, <span class="st">"NS"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> A  NG Nardus acidic grassland</span>
@@ -208,48 +208,40 @@ between two expert systems.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   NG: rule not met: 0 of 2 conditions satisfied</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   NS: rule not met: 0 of 1 conditions satisfied</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="fu">resy_compare_types</span><span class="op">(</span><span class="st">"2020-06-08"</span>, <span class="st">"R22"</span>, <span class="st">"R22"</span>, y <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> A  R22 Low and medium altitude hay meadow (EUNIS 2020-06-08 (expert.txt.xz))</span>
+<span class="r-in"><span><span class="co"># Two types of the shipped EUNIS system</span></span></span>
+<span class="r-in"><span><span class="fu">resy_compare_types</span><span class="op">(</span><span class="st">"2025-10-03-EuroSL"</span>, <span class="st">"R22"</span>, <span class="st">"R21"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A  R22 Low and medium altitude hay meadow</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Rule (priority 2): (([1] and [2]) and ([3] and [4])) and not ([5] or [6])</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B  R22 Low and medium altitude hay meadow (EUNIS 2025-10-03 (expert.txt.xz))</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Rule (priority 2): (([1] and [2]) and ([3] and [4])) and not ([5] or [6])</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B  R21 Mesic permanent pasture of lowlands and mountains</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Rule (priority 2): (([7] and [8]) and [9]) and not [6]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Expert system: EUNIS 2025-10-03-EuroSL (expert.txt.xz)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conditions:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         R22      R22      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]   used     used     ##Q +04 R22-Low-and-medium-altitude-hay-meadow GR NON ##Q +04 R22-Low-and-medium-altitude-hay-meadow</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [2]   used     used     #TC +04 R22-Low-and-medium-altitude-hay-meadow GR $50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [3]   used     used     #03 +04 R22-Low-and-medium-altitude-hay-meadow</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [4]   used     used     ### +04 R22-Low-and-medium-altitude-hay-meadow GR ### +04 R1A-Semi-dry-perennial-calcareous-grassland</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [5]   used     used     #TC +04 R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus GR 25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         R22      R21      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]   used              ##Q +04 R22-Low-and-medium-altitude-hay-meadow GR NON ##Q +04 R22-Low-and-medium-altitude-hay-meadow</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [2]   used              #TC +04 R22-Low-and-medium-altitude-hay-meadow GR $50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [3]   used              #03 +04 R22-Low-and-medium-altitude-hay-meadow</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [4]   used              ### +04 R22-Low-and-medium-altitude-hay-meadow GR ### +04 R1A-Semi-dry-perennial-calcareous-grassland</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [5]   used              #TC +04 R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus GR 25</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   [6]   used     used     #TC Trees|#TC Shrubs GR 15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [7]            used     ##Q +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains GR NON ##Q +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [8]            used     #TC +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains GR $50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [9]            used     #03 +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Species groups:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   in both: +04 R22-Low-and-medium-altitude-hay-meadow, +04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   in both: Trees, Shrubs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   only R22: +04 R22-Low-and-medium-altitude-hay-meadow, +04</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     R1A-Semi-dry-perennial-calcareous-grassland, +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Trees, Shrubs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +04 R22-Low-and-medium-altitude-hay-meadow differs: only in A:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Centaurea jacea; only in B: Centaurea jacea aggr.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +04 R1A-Semi-dry-perennial-calcareous-grassland differs: only in A:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Euphrasia nemorosa, Ophrys holosericea, Scorzonera villosa; only in</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     B: Euphrasia nemorosa aggr., Gelasia villosa, Ophrys holoserica</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Trees differs: only in A: Abies concolor, Abies grandis, Abies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     procera, Fraxinus pallisae, Populus nigra 'Italica', Quercus</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     canariensis + petraea, Quercus coccinea, Quercus humilis +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cerrioides, Salix blanda, Sorbus pannonica; only in B: Abies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     balsamea, Abies lasiocarpa, Abies lowiana, Abies marocana, Fraxinus</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pallisiae, Pinus ponderosa, Quercus afares, Quercus castaneifolia,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Quercus elliptica, Quercus lancifolia, Quercus lusitanica, Quercus</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     sicula, Quercus x benkoei, Quercus x cazanensis</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Shrubs differs: only in A: Colutea arborescens, Colutea hispanica,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Cotoneaster melanocarpus, Crataegus mollis aggr., Crataegus mon. et</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     ox., Crataegus x subsphaerica, Jasminum fruticans, Jasminum</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     odoratissimum, Rhamnus pallasii, Rosa caesia aggr., Rosa foetida,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Rosa vosagiaca aggr., Salix arbuscula aggr., Ulex airensis; only in</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     B: Chrysojasminum fruticans, Chrysojasminum odoratissimum, Colutea</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     arborescens aggr., Cotoneaster laxiflorus, Crataegus mollis,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Crataegus x kyrtostyla, Rhamnus erythroxyloides, Ulex parviflorus</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   only R21: +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># The same type in two published releases, which are downloaded first</span></span></span>
+<span class="r-in"><span><span class="co"># (this needs an internet connection)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="resy_add_classification.html">resy_add_classification</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span>, version <span class="op">=</span> <span class="st">"2020-06-08"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="resy_add_classification.html">resy_add_classification</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span>, version <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">resy_compare_types</span><span class="op">(</span><span class="st">"2020-06-08"</span>, <span class="st">"R22"</span>, <span class="st">"R22"</span>, y <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

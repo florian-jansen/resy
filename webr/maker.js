@@ -565,9 +565,10 @@ function usedNames() {
 const BACKBONE_STATUS = {
   renamed: ['Synonyms or spellings of an accepted name', true],
   not_found: ['Not in the backbone', true],
-  level_unclear: ['Extent unclear (s. l., agg., s. str.)', true],
+  spelling_unclear: ['Close to a backbone name, but not a typo of it', true],
+  concept_unclear: ['Extent unclear (s. l., agg., s. str.)', true],
   misapplied_name: ['Misapplied names (auct.)', true],
-  uncertain_determination: ['Uncertain determinations (cf., aff., ?)', true],
+  uncertain_determination: ['Uncertain determinations (cf., ?)', true],
   accepted: ['Accepted names of the backbone', false],
 };
 function renderBackbone() {
@@ -2154,7 +2155,7 @@ async function setData(speciesFile, sitesFile, label, example, columns = null) {
 }
 const examples = { files: null };
 async function useExamples() {
-  await setData(examples.files[0], examples.files[1], 'the example plots shipped with RESY (Tuscany)', true);
+  await setData(examples.files[0], examples.files[1], info?.example_label ?? 'the example plots shipped with RESY (Tuscany)', true);
 }
 async function useOwnData() {
   const sp = $('f-species').files[0], si = $('f-sites').files[0];
@@ -2814,8 +2815,10 @@ async function start() {
   const draft = handed ? null : await store.get('maker-draft');
   loader.text('Opening the system and testing it on the example plots…');
   loader.stage('test');
-  await openSystem(handed ?? (draft ? { draft } : { scheme: 'Apennine-test', example: true }));
-  $('welcome').hidden = Boolean(handed || draft);
+  // The welcome note introduces the Apennine example.
+  const scheme = info?.default_system ?? 'Apennine-test';
+  await openSystem(handed ?? (draft ? { draft } : { scheme, example: true }));
+  $('welcome').hidden = Boolean(handed || draft) || scheme !== 'Apennine-test';
   showTab('groups');
   render();
   // The lists have no size until the tool is shown.

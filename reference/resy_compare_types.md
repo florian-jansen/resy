@@ -114,8 +114,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-15 21:05:17.846488
-#> classification from here on 2026-12-15 21:05:17.8472
+#> adapt conditions 2026-12-20 22:09:06.675151
+#> classification from here on 2026-12-20 22:09:06.675743
 
 resy_compare_types(res, "NG", "NS")
 #> A  NG Nardus acidic grassland
@@ -154,46 +154,38 @@ resy_compare_types(res, "NG", "NS", plot = as.character(header$PlotObservationID
 #>   NG: rule not met: 0 of 2 conditions satisfied
 #>   NS: rule not met: 0 of 1 conditions satisfied
 # \donttest{
-resy_compare_types("2020-06-08", "R22", "R22", y = "2025-10-03")
-#> A  R22 Low and medium altitude hay meadow (EUNIS 2020-06-08 (expert.txt.xz))
+# Two types of the shipped EUNIS system
+resy_compare_types("2025-10-03-EuroSL", "R22", "R21")
+#> A  R22 Low and medium altitude hay meadow
 #>    Rule (priority 2): (([1] and [2]) and ([3] and [4])) and not ([5] or [6])
-#> B  R22 Low and medium altitude hay meadow (EUNIS 2025-10-03 (expert.txt.xz))
-#>    Rule (priority 2): (([1] and [2]) and ([3] and [4])) and not ([5] or [6])
+#> B  R21 Mesic permanent pasture of lowlands and mountains
+#>    Rule (priority 2): (([7] and [8]) and [9]) and not [6]
+#> Expert system: EUNIS 2025-10-03-EuroSL (expert.txt.xz)
 #> 
 #> Conditions:
-#>         R22      R22      
-#>   [1]   used     used     ##Q +04 R22-Low-and-medium-altitude-hay-meadow GR NON ##Q +04 R22-Low-and-medium-altitude-hay-meadow
-#>   [2]   used     used     #TC +04 R22-Low-and-medium-altitude-hay-meadow GR $50
-#>   [3]   used     used     #03 +04 R22-Low-and-medium-altitude-hay-meadow
-#>   [4]   used     used     ### +04 R22-Low-and-medium-altitude-hay-meadow GR ### +04 R1A-Semi-dry-perennial-calcareous-grassland
-#>   [5]   used     used     #TC +04 R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus GR 25
+#>         R22      R21      
+#>   [1]   used              ##Q +04 R22-Low-and-medium-altitude-hay-meadow GR NON ##Q +04 R22-Low-and-medium-altitude-hay-meadow
+#>   [2]   used              #TC +04 R22-Low-and-medium-altitude-hay-meadow GR $50
+#>   [3]   used              #03 +04 R22-Low-and-medium-altitude-hay-meadow
+#>   [4]   used              ### +04 R22-Low-and-medium-altitude-hay-meadow GR ### +04 R1A-Semi-dry-perennial-calcareous-grassland
+#>   [5]   used              #TC +04 R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus GR 25
 #>   [6]   used     used     #TC Trees|#TC Shrubs GR 15
+#>   [7]            used     ##Q +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains GR NON ##Q +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains
+#>   [8]            used     #TC +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains GR $50
+#>   [9]            used     #03 +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains
 #> 
 #> Species groups:
-#>   in both: +04 R22-Low-and-medium-altitude-hay-meadow, +04
+#>   in both: Trees, Shrubs
+#>   only R22: +04 R22-Low-and-medium-altitude-hay-meadow, +04
 #>     R1A-Semi-dry-perennial-calcareous-grassland, +04
-#>     R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus,
-#>     Trees, Shrubs
-#>   +04 R22-Low-and-medium-altitude-hay-meadow differs: only in A:
-#>     Centaurea jacea; only in B: Centaurea jacea aggr.
-#>   +04 R1A-Semi-dry-perennial-calcareous-grassland differs: only in A:
-#>     Euphrasia nemorosa, Ophrys holosericea, Scorzonera villosa; only in
-#>     B: Euphrasia nemorosa aggr., Gelasia villosa, Ophrys holoserica
-#>   Trees differs: only in A: Abies concolor, Abies grandis, Abies
-#>     procera, Fraxinus pallisae, Populus nigra 'Italica', Quercus
-#>     canariensis + petraea, Quercus coccinea, Quercus humilis +
-#>     cerrioides, Salix blanda, Sorbus pannonica; only in B: Abies
-#>     balsamea, Abies lasiocarpa, Abies lowiana, Abies marocana, Fraxinus
-#>     pallisiae, Pinus ponderosa, Quercus afares, Quercus castaneifolia,
-#>     Quercus elliptica, Quercus lancifolia, Quercus lusitanica, Quercus
-#>     sicula, Quercus x benkoei, Quercus x cazanensis
-#>   Shrubs differs: only in A: Colutea arborescens, Colutea hispanica,
-#>     Cotoneaster melanocarpus, Crataegus mollis aggr., Crataegus mon. et
-#>     ox., Crataegus x subsphaerica, Jasminum fruticans, Jasminum
-#>     odoratissimum, Rhamnus pallasii, Rosa caesia aggr., Rosa foetida,
-#>     Rosa vosagiaca aggr., Salix arbuscula aggr., Ulex airensis; only in
-#>     B: Chrysojasminum fruticans, Chrysojasminum odoratissimum, Colutea
-#>     arborescens aggr., Cotoneaster laxiflorus, Crataegus mollis,
-#>     Crataegus x kyrtostyla, Rhamnus erythroxyloides, Ulex parviflorus
+#>     R1M-Lowland-to-submontane-dry-to-mesic-grassland-usually-Nardus
+#>   only R21: +04 R21-Mesic-permanent-pasture-of-lowlands-and-mountains
 # }
+if (FALSE) { # \dontrun{
+# The same type in two published releases, which are downloaded first
+# (this needs an internet connection)
+resy_add_classification(scheme = "EUNIS", version = "2020-06-08")
+resy_add_classification(scheme = "EUNIS", version = "2025-10-03")
+resy_compare_types("2020-06-08", "R22", "R22", y = "2025-10-03")
+} # }
 ```

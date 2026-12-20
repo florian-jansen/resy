@@ -102,8 +102,7 @@ the names each aggregation lists.</p></li>
 <span>  location <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"user"</span>, <span class="st">"package"</span><span class="op">)</span>,</span>
 <span>  id_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  species_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  fuzzy_context <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  mc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/detectCores.html" class="external-link">detectCores</a></span><span class="op">(</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  mc <span class="op">=</span> <span class="fu">.resy_default_cores</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  expert <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -156,22 +155,19 @@ PlotObservationID, then PlotID, then Darwin Core eventID.</p></dd>
 <dt id="arg-species-col">species_col<a class="anchor" aria-label="anchor" href="#arg-species-col"></a></dt>
 <dd><p>Name of the column in <code>obs</code> holding the species name. If
 <code>NULL</code> (default), uses <code>TaxonName</code>, then Darwin Core <code>scientificName</code>.
-The matched names are written to <code>TaxonName</code>.</p></dd>
-
-
-<dt id="arg-fuzzy-context">fuzzy_context<a class="anchor" aria-label="anchor" href="#arg-fuzzy-context"></a></dt>
-<dd><p>Logical; for an expert system with a taxonomic
-backbone, <code>TRUE</code> lets the spelling step use the other records of <code>obs</code>:
-how often each candidate name occurs among the records matched without
-spelling, and how well it fits the other species of the plots where the
-misspelled name occurs. On misspelled names of the European Vegetation
-Archive, matched against the species names of an expert system, this
-added 3% more correct matches and cut the wrong ones by a third.
-Matching then depends on the rest of the data.</p></dd>
+The names are kept as recorded in <code>obs$TaxonName</code> of the result; the
+taxon concept of the expert system each record counts for is written to
+<code>obs$TaxonConcept</code>, with a taxonomic backbone its ID in the backbone to
+<code>obs$TaxonConceptID</code> (<code>NA</code> when it counts for none). <code>TaxonConcept</code> and
+<code>TaxonConceptID</code> columns of <code>obs</code> are replaced.</p></dd>
 
 
 <dt id="arg-mc">mc<a class="anchor" aria-label="anchor" href="#arg-mc"></a></dt>
-<dd><p>Number of CPU cores to use.</p></dd>
+<dd><p>Number of CPU cores to use. By default the value of
+<code>getOption("mc.cores")</code> when it is set, otherwise three quarters of the
+cores of the machine; at most 2 while <code>R CMD check</code> limits the cores
+(environment variable <code>_R_CHECK_LIMIT_CORES_</code>). On Windows the plots are
+always classified on one core.</p></dd>
 
 
 <dt id="arg-expert">expert<a class="anchor" aria-label="anchor" href="#arg-expert"></a></dt>
@@ -182,7 +178,9 @@ data classified in several parts reads the expert system only once.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>resy_result</code>. For an expert system with a
+    <p>An object of class <code>resy_result</code>. Its <code>obs</code> holds the plot records
+with <code>TaxonName</code> (the name as recorded), <code>TaxonConcept</code> (the expert
+taxon concept it counts for) and <code>TaxonConceptID</code> (its backbone ID). For an expert system with a
 taxonomic backbone, <code>taxon_resolution</code> is the table of plot taxon names
 matched against the backbone (as from <code><a href="resy_check_taxonomy.html">resy_check_taxonomy()</a></code>); its
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> lists the names not matched, split into potentially important
@@ -222,8 +220,8 @@ reported by <code><a href="resy_provenance.html">resy_provenance()</a></code>.</
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.9  Number of T$ NON conditions: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Step 5.10  Header conditions with numeric values: 0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   Header conditions with character values: 0</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-15 21:05:17.558029</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-15 21:05:17.558919</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> adapt conditions 2026-12-20 22:09:06.43697</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> classification from here on 2026-12-20 22:09:06.437591</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">result.classification</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HU32 KW76 YB18 NX70 OL48 YL40 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  "F"  "F"  "F"  "F"  "F"  "F" </span>

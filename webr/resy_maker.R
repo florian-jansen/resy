@@ -213,8 +213,8 @@ resy_maker_suggest_synonyms <- function(rules_json, backbone_path) {
 # The species names the system in `rules_json` (with a backbone) uses, each
 # with how the backbone (the whole list, see resy_page_backbone()) reads it:
 # `status` "accepted" (an accepted name of the backbone), "renamed" (a synonym
-# or spelling of `accepted`), or why it is not matched ("level_unclear",
-# "misapplied_name", "uncertain_determination", "not_found").
+# or spelling of `accepted`), or why it is not matched ("concept_unclear",
+# "misapplied_name", "uncertain_determination", "spelling_unclear", "not_found").
 resy_maker_taxonomy <- function(rules_json) {
   parsed <- .maker_system(rules_json)$parsed
   full <- if (!is.null(parsed$backbone)) .page_full_backbone(parsed$backbone$name)

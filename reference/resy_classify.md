@@ -31,8 +31,7 @@ resy_classify(
   location = c("user", "package"),
   id_col = NULL,
   species_col = NULL,
-  fuzzy_context = FALSE,
-  mc = max(1L, floor(parallel::detectCores() * 0.75)),
+  mc = .resy_default_cores(),
   expert = NULL
 )
 ```
@@ -88,22 +87,19 @@ resy_classify(
 
   Name of the column in `obs` holding the species name. If `NULL`
   (default), uses `TaxonName`, then Darwin Core `scientificName`. The
-  matched names are written to `TaxonName`.
-
-- fuzzy_context:
-
-  Logical; for an expert system with a taxonomic backbone, `TRUE` lets
-  the spelling step use the other records of `obs`: how often each
-  candidate name occurs among the records matched without spelling, and
-  how well it fits the other species of the plots where the misspelled
-  name occurs. On misspelled names of the European Vegetation Archive,
-  matched against the species names of an expert system, this added 3%
-  more correct matches and cut the wrong ones by a third. Matching then
-  depends on the rest of the data.
+  names are kept as recorded in `obs$TaxonName` of the result; the taxon
+  concept of the expert system each record counts for is written to
+  `obs$TaxonConcept`, with a taxonomic backbone its ID in the backbone
+  to `obs$TaxonConceptID` (`NA` when it counts for none). `TaxonConcept`
+  and `TaxonConceptID` columns of `obs` are replaced.
 
 - mc:
 
-  Number of CPU cores to use.
+  Number of CPU cores to use. By default the value of
+  `getOption("mc.cores")` when it is set, otherwise three quarters of
+  the cores of the machine; at most 2 while `R CMD check` limits the
+  cores (environment variable `_R_CHECK_LIMIT_CORES_`). On Windows the
+  plots are always classified on one core.
 
 - expert:
 
@@ -115,9 +111,11 @@ resy_classify(
 
 ## Value
 
-An object of class `resy_result`. For an expert system with a taxonomic
-backbone, `taxon_resolution` is the table of plot taxon names matched
-against the backbone (as from
+An object of class `resy_result`. Its `obs` holds the plot records with
+`TaxonName` (the name as recorded), `TaxonConcept` (the expert taxon
+concept it counts for) and `TaxonConceptID` (its backbone ID). For an
+expert system with a taxonomic backbone, `taxon_resolution` is the table
+of plot taxon names matched against the backbone (as from
 [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md));
 its [`summary()`](https://rdrr.io/r/base/summary.html) lists the names
 not matched, split into potentially important and probably unimportant
@@ -159,8 +157,8 @@ res <- resy_classify(species, header, scheme = "Apennine-test", version = "2026-
 #> Step 5.9  Number of T$ NON conditions: 0
 #> Step 5.10  Header conditions with numeric values: 0
 #>   Header conditions with character values: 0
-#> adapt conditions 2026-12-15 21:05:17.558029
-#> classification from here on 2026-12-15 21:05:17.558919
+#> adapt conditions 2026-12-20 22:09:06.43697
+#> classification from here on 2026-12-20 22:09:06.437591
 head(res$result.classification)
 #> HU32 KW76 YB18 NX70 OL48 YL40 
 #>  "F"  "F"  "F"  "F"  "F"  "F" 

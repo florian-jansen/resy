@@ -137,6 +137,8 @@ async function start() {
   info = assets.info;
   if (info) $('footer').insertAdjacentHTML('afterbegin', `RESY ${escapeHtml(info.resy)} · `);
   fillVersions(info?.eunis_versions ?? []);
+  const preset = document.querySelector(`input[name=system][value="${info?.default_system}"]`);
+  if (preset) preset.checked = true;
   await adoptHandoff();
   system = await chooseSystem();
   const first = await startSession(true, session);

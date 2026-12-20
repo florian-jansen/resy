@@ -198,10 +198,7 @@ versions bundled with the package.</p>
 <span><span class="co">#&gt; 1 Apennine-test        2026-06-27</span></span>
 <span><span class="co">#&gt; 2 Apennine-test 2026-06-27-EuroSL</span></span>
 <span><span class="co">#&gt; 3 Apennine-test        2026-11-25</span></span>
-<span><span class="co">#&gt; 4         EUNIS        2020-06-08</span></span>
-<span><span class="co">#&gt; 5         EUNIS        2021-06-01</span></span>
-<span><span class="co">#&gt; 6         EUNIS        2025-10-03</span></span>
-<span><span class="co">#&gt; 7         EUNIS 2025-10-03-EuroSL</span></span></code></pre></div>
+<span><span class="co">#&gt; 4         EUNIS 2025-10-03-EuroSL</span></span></code></pre></div>
 <p>To add your own expert system, use
 <code><a href="../reference/resy_add_classification.html">resy_add_classification()</a></code>.</p>
 <p><code><a href="../reference/resy_load_expert.html">resy_load_expert()</a></code> reads a bundled expert system into a
@@ -357,20 +354,23 @@ species table to the taxon concepts of the backbone and finds, for each
 name, the taxon of the expert system it counts for. Author citations may
 stay in the names. The result has one row per distinct name:
 <code>scientificName</code> is the name as submitted,
-<code>TaxonName</code> the expert taxon it counts for (<code>NA</code>
-when none), <code>status</code> how it was matched, and
-<code>importance</code>, for names that could not be used, whether that
-may matter. Printing it lists what each column holds.</p>
+<code>TaxonConcept</code> the taxon concept of the expert system it
+counts for (<code>NA</code> when none), <code>backbone_concept</code>
+the backbone concept it was matched to, <code>status</code> how it was
+matched, and <code>importance</code>, for names that could not be used,
+whether that may matter. Printing it lists what each column holds.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tax_apennine</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span>obs <span class="op">=</span> <span class="va">data_species</span>, parsed <span class="op">=</span> <span class="va">parsed_apennine</span><span class="op">)</span></span>
 <span><span class="va">tax_apennine</span></span>
 <span><span class="co">#&gt; &lt;resy_taxa&gt; 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24</span></span>
-<span><span class="co">#&gt;   scientificName  Name as submitted</span></span>
-<span><span class="co">#&gt;   TaxonName       Expert taxon it counts as; NA if none</span></span>
-<span><span class="co">#&gt;   matched         FALSE if the name could not be matched in a usable way</span></span>
-<span><span class="co">#&gt;   status          matched, not_used (not in the expert system) or why not matched</span></span>
-<span><span class="co">#&gt;   importance      For names not matched: potentially important or probably unimportant</span></span>
-<span><span class="co">#&gt;   (3 other column(s) not shown: backbone_name, match, reason)</span></span>
+<span><span class="co">#&gt;   scientificName    Name as submitted</span></span>
+<span><span class="co">#&gt;   TaxonConcept      Expert taxon concept it counts for; NA if none</span></span>
+<span><span class="co">#&gt;   TaxonConceptID    Backbone ID of that concept; NA if none or not in the backbone</span></span>
+<span><span class="co">#&gt;   backbone_concept  Accepted name of the backbone concept matched; NA if none</span></span>
+<span><span class="co">#&gt;   matched           FALSE if the name could not be matched in a usable way</span></span>
+<span><span class="co">#&gt;   status            matched, not_used (not in the expert system) or why not matched</span></span>
+<span><span class="co">#&gt;   importance        For names not matched: potentially important or probably unimportant</span></span>
+<span><span class="co">#&gt;   (2 other column(s) not shown: match, reason)</span></span>
 <span><span class="co">#&gt; 993 matched (98.4%), 16 unmatched; summary() lists them</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                                          scientificName</span></span>
@@ -384,17 +384,28 @@ may matter. Printing it lists what each column holds.</p>
 <span><span class="co">#&gt; 8                           Rubus hirtus Waldst. &amp; Kit.</span></span>
 <span><span class="co">#&gt; 9                                      Abies alba Mill.</span></span>
 <span><span class="co">#&gt; 10                                 Oxalis acetosella L.</span></span>
-<span><span class="co">#&gt;                   TaxonName matched   status importance</span></span>
-<span><span class="co">#&gt; 1      Dryopteris filix-mas    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2  Cephalanthera longifolia    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3       Prenanthes purpurea    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4          Anemone nemorosa    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5                      &lt;NA&gt;    TRUE not_used       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6                      &lt;NA&gt;    TRUE not_used       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 7           Fagus sylvatica    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 8                      &lt;NA&gt;    TRUE not_used       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 9                Abies alba    TRUE  matched       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 10        Oxalis acetosella    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt;                TaxonConcept TaxonConceptID</span></span>
+<span><span class="co">#&gt; 1      Dryopteris filix-mas       68VK8D9P</span></span>
+<span><span class="co">#&gt; 2  Cephalanthera longifolia       70S3CDSQ</span></span>
+<span><span class="co">#&gt; 3       Prenanthes purpurea       6GV30DHH</span></span>
+<span><span class="co">#&gt; 4          Anemone nemorosa       6CS30E1Q</span></span>
+<span><span class="co">#&gt; 5                      &lt;NA&gt;           &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6                      &lt;NA&gt;           &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 7           Fagus sylvatica       70T38CSK</span></span>
+<span><span class="co">#&gt; 8                      &lt;NA&gt;           &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 9                Abies alba       68VKJCSQ</span></span>
+<span><span class="co">#&gt; 10        Oxalis acetosella       68SKJD9K</span></span>
+<span><span class="co">#&gt;                            backbone_concept matched   status importance</span></span>
+<span><span class="co">#&gt; 1                      Dryopteris filix-mas    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2                  Cephalanthera longifolia    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3                       Prenanthes purpurea    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 4                          Anemone nemorosa    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5  Epipactis helleborine subsp. helleborine    TRUE not_used       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6         Sorbus aucuparia subsp. aucuparia    TRUE not_used       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 7                           Fagus sylvatica    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 8                         Rubus hirtus agg.    TRUE not_used       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 9                                Abies alba    TRUE  matched       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 10                        Oxalis acetosella    TRUE  matched       &lt;NA&gt;</span></span>
 <span><span class="co">#&gt; # ... 999 more row(s)</span></span></code></pre></div>
 <p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> lists the names that could not be used, in two
 parts:</p>
@@ -402,19 +413,19 @@ parts:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">tax_apennine</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 1009 names checked: 993 matched (98.4%), 16 not matched (1.6%).</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Potentially important (1):</span></span>
-<span><span class="co">#&gt;   fuzzy unconfirmed (1): Populus canescens (Aiton) Sm.</span></span>
+<span><span class="co">#&gt; Potentially important (0):</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Probably unimportant (15):</span></span>
+<span><span class="co">#&gt; Probably unimportant (16):</span></span>
 <span><span class="co">#&gt;   coarse rank (5): Asparagus sp., Carex sp., Festuca sp., Potentilla sp.,</span></span>
 <span><span class="co">#&gt;     Trifolium sp.</span></span>
-<span><span class="co">#&gt;   fuzzy unconfirmed (2): Hieracium sylvaticum (L.) L., Narcissus poëticus L.</span></span>
-<span><span class="co">#&gt;   level unclear (1): Alchemilla saxatilis (group)</span></span>
+<span><span class="co">#&gt;   concept unclear (1): Alchemilla saxatilis (group)</span></span>
 <span><span class="co">#&gt;   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.</span></span>
-<span><span class="co">#&gt;   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
-<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,</span></span>
-<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,</span></span>
-<span><span class="co">#&gt;     Taraxacum erythrosperma (group),</span></span>
+<span><span class="co">#&gt;   not found (3): Odontites rubra (Baumg.) Opiz, Rubus glandulosus Bellardi,</span></span>
+<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.</span></span>
+<span><span class="co">#&gt;   spelling unclear (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
+<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Hieracium sylvaticum (L.) L.,</span></span>
+<span><span class="co">#&gt;     Juniperus communis L. subsp. saxatilis (Pall.) A.E.Murray,</span></span>
+<span><span class="co">#&gt;     Melica minuta L. var. arrecta (Kuntze) Fiori,</span></span>
 <span><span class="co">#&gt;     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span></code></pre></div>
 <ul>
 <li>
@@ -428,8 +439,8 @@ precisely.</li>
 <li>
 <strong>Probably unimportant</strong> names cannot affect the rules:
 records determined only to genus, uncertain determinations
-(<code>cf.</code>, <code>aff.</code>, <code>?</code>), and names of
-genera the expert system does not use.</li>
+(<code>cf.</code>, <code>?</code>), and names of genera the expert
+system does not use.</li>
 </ul>
 <p>Names that the backbone knows but the expert system does not use
 (status <code>not_used</code>) are not a problem: they still count for

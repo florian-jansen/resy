@@ -82,10 +82,7 @@ resy_available_classifications()[, c("scheme", "version")]
 #> 1 Apennine-test        2026-06-27
 #> 2 Apennine-test 2026-06-27-EuroSL
 #> 3 Apennine-test        2026-11-25
-#> 4         EUNIS        2020-06-08
-#> 5         EUNIS        2021-06-01
-#> 6         EUNIS        2025-10-03
-#> 7         EUNIS 2025-10-03-EuroSL
+#> 4         EUNIS 2025-10-03-EuroSL
 
 parsed <- resy_load_expert(scheme = "Apennine-test")
 parsed$vegtype.formula.names

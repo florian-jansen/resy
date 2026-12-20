@@ -13,7 +13,7 @@
 ### Major changes
 
 - Species-name matching along the taxonomic backbone of an expert system
-  (EuroSL), including fuzzy matching for misspellings
+  (EuroSL), with spelling variants and typos matched by vegdata
 - Support for selecting and comparing versioned EUNIS expert systems
 - Richer explanations of classifications
 - The browser tools now include an expert-system editor for building,
@@ -24,6 +24,26 @@
 - A species recorded in several layers of a plot counts once: its rows
   are merged and the layer covers combined assuming random overlap
   (Fischer 2015)
+
+### Smaller package
+
+- The published EUNIS-ESy releases (2020-06-08, 2021-06-01, 2025-10-03)
+  are no longer shipped;
+  `resy_add_classification(scheme = "EUNIS", version = )` downloads them
+  from Zenodo. RESY ships `2025-10-03-EuroSL`, the 2025 release with
+  EuroSL as its taxonomic backbone.
+- The country borders at 1:1 million that
+  [`resy_harmonize_eunis()`](https://florian-jansen.github.io/resy/reference/resy_harmonize_eunis.md)
+  sets `Country` from are no longer shipped as
+  `europe_resolution_1_epsg25832`: the package getaca downloads them on
+  first use. Without getaca or an internet connection the shipped
+  borders at 1:60 million are used with a warning;
+  `options(resy.country_borders = "60M")` chooses them without one.
+- [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
+  uses the option `mc.cores` when it is set, and at most 2 cores while
+  `R CMD check` limits them.
+- The shiny app is no longer installed with the package; it is in
+  `shiny/` of the source repository.
 
 ## RESY 0.3
 
@@ -44,8 +64,53 @@
 - Backbones with numeric taxon IDs (GermanSL) resolved names to wrong
   concepts and ranks, because IDs were looked up by position; IDs are
   now read as text.
+- Spelling variants are matched by the rules of botanical Latin
+  ([`vegdata::taxname.match()`](https://rdrr.io/pkg/vegdata/man/taxname.match.html)
+  step `simplify`, keeping rank and s. str./s. l., for names with an
+  epithet in the genus as written), and edit distance (`fuzzy`) counts
+  only for a typo of one letter. Names two letters from another one
+  (Knautia ceretanica near K. ceretana, a synonym of K. purpurea)
+  counted for that taxon; they are now reported with status
+  `spelling_unclear` and the name they came near. Hybrids written with
+  `×` (`Salix ×rubra`) are now found.
+- Names of several taxa written with `/`, `+` or `or`
+  (`Juncus effusus/conglomeratus`) count as the lowest backbone taxon
+  that contains all of them: an aggregate if there is one, otherwise the
+  genus
+  ([`vegdata::taxname.match()`](https://rdrr.io/pkg/vegdata/man/taxname.match.html)
+  step `combination`). They were not matched.
 
 ### Taxonomic backbone instead of Section 1 name matching
+
+- Names and taxon concepts are kept apart.
+  [`resy_classify()`](https://florian-jansen.github.io/resy/reference/resy_classify.md)
+  no longer overwrites `obs$TaxonName`: it keeps the names as recorded
+  and writes the taxon concept of the expert system each record counts
+  for to `obs$TaxonConcept` (`NA` when none). In the tables of
+  [`resy_check_taxonomy()`](https://florian-jansen.github.io/resy/reference/resy_check_taxonomy.md)
+  and `res$taxon_resolution`, `TaxonName` is renamed `TaxonConcept` and
+  `backbone_name` is renamed `backbone_concept` (the accepted name of
+  the backbone concept matched). With a backbone, the ID of the expert
+  taxon concept is given as `TaxonConceptID` in both.
+
+- An expert aggregate that the backbone lacks (`X agg.` where the
+  backbone has only the species `X`) is anchored at the species: records
+  of the species and the taxa below it count for the aggregate instead
+  of being reported as `expert taxon not in backbone`.
+
+- `EUNIS 2025-10-03-EuroSL` is rebuilt with the current EuroSL
+  2026-11-24 from <https://eurosl.infinitenature.org> (aggregates now
+  `aggr.`). Misspelled names of the release are corrected
+  (`data-raw/eurosl-congruence/EUNIS-2025-10-03_corrections.tsv`),
+  aggregates EuroSL lacks are renamed to their species
+  (`Bupleurum baldense aggr.` to *B. baldense* and *B. gussonei*,
+  `EUNIS-2025-10-03_additions.tsv`), hybrid formulas are written as in
+  EuroSL, and the 125 names EuroSL does not have (hybrids, algae,
+  cultivated forms, taxa missing in EuroSL) are deleted from the species
+  groups (see `EUNIS-2025-10-03_names_used.tsv`).
+
+- A name with `aff.` is matched to the taxon above the one it names (its
+  aggregate, species or genus) instead of being ignored.
 
 - Section 1 of an expert system can now declare a taxonomic backbone
   instead of listing species aggregations (`.txt`:
@@ -56,39 +121,37 @@
   backbone places them at or below it. The resolved names of an expert
   system are kept for the session, so classifying data in parts matches
   each name once.
-- RESY matches the names itself, in R and in the App alike: as written,
-  without author citation, aggregates (`agg.`, `aggr.`, `s. l.`,
-  `sens. lat.`) only to aggregates, and spelling variants with the logit
-  model fitted on misspelled names of the European Vegetation Archive
-  (accepted at p \>= 0.9; below, the closest name is reported as
-  `fuzzy unconfirmed`); a genus the backbone has is kept as written.
-  `auct.` is never matched, `cf.`/`aff.`/`?` are ignored, `(cult.)`
-  names count only as written, and an expert autonym is never widened by
-  a spelling match.
-- Names written as alternatives (`Betula pendula/pubescens`,
-  `Festuca ovina/F. rupicola`) count for the lowest backbone taxon that
-  holds all of them; when that is the genus or higher, the name is
-  reported as `coarse rank`.
-- `resy_classify(fuzzy_context = TRUE)` lets the spelling model use the
-  other records of the data: how often each candidate occurs, and how
-  well it fits the other species of the plots where the misspelled name
-  occurs.
+
+- Names are matched with
+  [`vegdata::taxname.match()`](https://rdrr.io/pkg/vegdata/man/taxname.match.html)
+  (vegdata 2.0.0 or later, see above) when vegdata is installed. Without
+  it, as in the App, RESY matches names as written, without author
+  citation, aggregates (`agg.`, `aggr.`, `s. l.`, `sens. lat.`) only to
+  aggregates, and names written as alternatives
+  (`Betula pendula/pubescens`) as the lowest backbone taxon that holds
+  all of them, with no correction of spelling. `auct.` is never matched,
+  `cf.`/`?` are ignored, and `(cult.)` names count only as written. A
+  name of several taxa that counts for the genus or higher is reported
+  as `coarse rank`.
+
 - The whole EuroSL release 2026-11-24 ships with RESY
   (`inst/extdata/backbone/`, 1.6 MB, `data-raw/build_backbone.R`).
   [`resy_download_backbone()`](https://florian-jansen.github.io/resy/reference/resy_download_backbone.md)
   downloads a newer release into the user data directory, where RESY
   finds it; `options(resy.backbone = <path>)` names a list elsewhere
-  (CSV, or SQLite with RSQLite). The vegdata package is no longer used.
+  (CSV, or SQLite with RSQLite).
+
 - RESY App and Maker load the whole of EuroSL on demand, prepared when
-  the bundle is built with its lookups, its spelling index and the names
-  of the shipped systems resolved; in R, a backbone read from file is
-  cached the same way, so later sessions skip these steps. The App lists
-  the potentially important names that count for no taxon. The shipped
-  systems are parsed when the bundle is built. In the Maker, new systems
-  use EuroSL; the species tab of a system with a backbone shows how
-  EuroSL reads its names and renames synonyms in the groups to accepted
-  names; a system with a species list can switch to EuroSL, and its name
-  suggestions come from EuroSL.
+  the bundle is built with its lookups and the names of the shipped
+  systems resolved; in R, a backbone read from file is cached the same
+  way, so later sessions skip these steps. The App lists the potentially
+  important names that count for no taxon. The shipped systems are
+  parsed when the bundle is built. In the Maker, new systems use EuroSL;
+  the species tab of a system with a backbone shows how EuroSL reads its
+  names and renames synonyms in the groups to accepted names; a system
+  with a species list can switch to EuroSL, and its name suggestions
+  come from EuroSL.
+
 - Vignettes:
   [`vignette("taxonomy")`](https://florian-jansen.github.io/resy/articles/taxonomy.md)
   is rewritten for the backbone;

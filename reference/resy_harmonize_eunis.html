@@ -5,13 +5,27 @@ Converts coordinates to EPSG:25832 (ETRS89 / UTM zone 32N), assigns WWF
 ecoregions and country identifiers, and optionally computes coast/dune
 flags.
 Use resy_check_eunis() first to verify that the input data meets all
-requirements before running this function."><meta property="og:description" content="
+requirements before running this function.
+Country is set from the Eurostat GISCO country boundaries at 1:1 million.
+They are not shipped with RESY: on first use they are downloaded (3 MB)
+with the getaca package, which checks and caches the file. Without getaca
+or an internet connection the boundaries at 1:60 million
+(europe_resolution_60_epsg25832) are used with a warning; near a border
+or the coast they can give the wrong country or none.
+options(resy.country_borders = &quot;60M&quot;) uses them without the warning."><meta property="og:description" content="
 Prepares vegetation plot header data for EUNIS habitat classification.
 Converts coordinates to EPSG:25832 (ETRS89 / UTM zone 32N), assigns WWF
 ecoregions and country identifiers, and optionally computes coast/dune
 flags.
 Use resy_check_eunis() first to verify that the input data meets all
-requirements before running this function."><meta property="og:image" content="https://florian-jansen.github.io/resy/logo.png"></head><body>
+requirements before running this function.
+Country is set from the Eurostat GISCO country boundaries at 1:1 million.
+They are not shipped with RESY: on first use they are downloaded (3 MB)
+with the getaca package, which checks and caches the file. Without getaca
+or an internet connection the boundaries at 1:60 million
+(europe_resolution_60_epsg25832) are used with a warning; near a border
+or the coast they can give the wrong country or none.
+options(resy.country_borders = &quot;60M&quot;) uses them without the warning."><meta property="og:image" content="https://florian-jansen.github.io/resy/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -62,6 +76,13 @@ ecoregions and country identifiers, and optionally computes coast/dune
 flags.</p>
 <p>Use <code><a href="resy_check_eunis.html">resy_check_eunis()</a></code> first to verify that the input data meets all
 requirements before running this function.</p>
+<p><code>Country</code> is set from the Eurostat GISCO country boundaries at 1:1 million.
+They are not shipped with RESY: on first use they are downloaded (3 MB)
+with the getaca package, which checks and caches the file. Without getaca
+or an internet connection the boundaries at 1:60 million
+(<a href="europe_resolution_60_epsg25832.html">europe_resolution_60_epsg25832</a>) are used with a warning; near a border
+or the coast they can give the wrong country or none.
+<code>options(resy.country_borders = "60M")</code> uses them without the warning.</p>
     </div>
 
     <div class="section level2">

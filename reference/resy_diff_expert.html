@@ -117,163 +117,60 @@ the changed keys.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">resy_diff_expert</span><span class="op">(</span><span class="st">"2020-06-08"</span>, <span class="st">"2021-06-01"</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Rules use "##D" as a condition, which is read as "##Q" (sum of square-rooted covers, compared within the group's set): N Coastal sand and cliff habitats.</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Two versions of the shipped Apennine-test system: the second names a</span></span></span>
+<span class="r-in"><span><span class="co"># taxonomic backbone instead of aggregating species itself.</span></span></span>
+<span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">resy_diff_expert</span><span class="op">(</span><span class="st">"2026-06-27"</span>, <span class="st">"2026-11-25"</span>, scheme <span class="op">=</span> <span class="st">"Apennine-test"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from EUNIS 2020-06-08 (expert.txt.xz) to EUNIS 2021-06-01 (expert.txt.xz):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from Apennine-test 2026-06-27 (expert.json) to Apennine-test 2026-11-25 (expert.json):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    section added removed changed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  aggregate   180      18     214</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      group    34      31      47</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       type    41      28      15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  aggregate     0     919       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      group    11       0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       type    14       0       4</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from EUNIS 2020-06-08 (expert.txt.xz) to EUNIS 2021-06-01 (expert.txt.xz):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from Apennine-test 2026-06-27 (expert.json) to Apennine-test 2026-11-25 (expert.json):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    section added removed changed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  aggregate   180      18     214</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      group    34      31      47</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       type    41      28      15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  aggregate     0     919       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      group    11       0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       type    14       0       4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> aggregate added (180):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Acantholimon pulverulentum, Achillea atrata, Achillea pannonica,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Achnatherum bromoides aggr., Aeonium davidbramwellii, Agrostis canina</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   aggr., Alchemilla colorata, Alchemilla velebitica, Allium vineale,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Ambrosia psilostachya, Androsace maxima, Aquilegia atrata, Aquilegia</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vulgaris, Arenaria norvegica, Argyranthemum pinnatifidum, Armeria</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   multiceps, Asparagus trichophyllus, Asperula staliana, Asphodelus</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   lusitanicus, Astragalus epiglottis, Astragalus gaeobotrys, Athyrium</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   species, Atriplex glauca, Bassia tomentosa, Brachythecium collinum,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Brachythecium trachypodium, Bryoerythrophyllum recurvirostrum,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Bryonia cretica, Bryum archangelicum, Bryum bicolor aggr.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 150 more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> backbone added (1):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   EuroSL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> group added (34):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Coastal-saltmarsh-specialists, D +01 MA211-Arctic-coastal-saltmarsh,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +01 MA221-Atlantic-saltmarsh-driftline, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA222-Atlantic-upper-saltmarsh, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA223-Atlantic-upper-mid-saltmarsh-and-saline-and-brackish-reed-rush-and-sedge-bed,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +01 MA224-Atlantic-mid-low-saltmarsh, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA225-Atlantic-pioneer-saltmarsh, D +01 MA232-Baltic-coastal-meadow,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +02 MA241-Black-Sea-littoral-saltmarsh, D +02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA251-Mediterranean-upper-saltmarsh, D +02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA252-Mediterranean-upper-mid-saltmarsh-and-saline-and-brackish-reed-rush-and-sedge-bed,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +02 MA253-Mediterranean-mid-low-saltmarsh, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   U2a-Siliceous-high-mountain-scree, D +03 U2b-Siliceous-lowland-scree,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +03 U2c-Base-rich-high-mountain-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   U2d-Base-rich-lowland-scree, D +03 U3C-Macaronesian-inland-cliff, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +03 U3D-Wet-inland-cliff, D +03 U3a-Siliceous-high-mountain-cliff, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +03 U3b-Siliceous-lowland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   U3c-Base-rich-high-mountain-cliff, D +03 U3d-Base-rich-lowland-cliff,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +03 U52-Polar-desert, D +03 U61-Subarctic-volcanic-field, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   U62-Mediterranean-and-temperate-volcanic-field, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +10Arcto-alpine-rich-fen-species, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +10Calcareous-non-quaking-fen-species, D +10Calcareous-quaking-mire,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +10Extremely-rich-moss-sedge-fen-species, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +10Intermediate-fen-and-soft-water-spring-mire</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 4 more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> group added (11):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Annual-grassland, Aquatic, Coastal-dunes, Dry-grassland,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Heath-maquis, Marsh, Riparian-trees, Saltmarsh, Thermophilous-trees,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Trees, Wetland</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> type added (41):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA211, MA221, MA222, MA223, MA224, MA225, MA232, MA241, MA251, MA252,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MA253, N31!, U21, U22, U23, U24, U25, U26, U27, U28, U29, U2A, U31,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   U32, U33, U34, U35, U36, U37, U38</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 11 more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> type added (14):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   W, FF, FC, FQ, FI, FR, NA, NB, NT, NH, ND, WA, WM, WS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> aggregate changed (214):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Abietinella abietina, Acantholimon ulicinum, Aconitum degenii,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Adenocarpus complicatus, Adenostyles alpina, Aegilops geniculata,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Aethionema saxatile, Aira caryophyllea, Alchemilla vulgaris aggr.,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Allium ampeloprasum, Allium callimischon, Allium oleraceum, Allium</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sphaerocephalon, Androsace villosa, Anemonastrum narcissiflorum,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Anthemis secundiramea, Anthyllis hermanniae, Anthyllis vulneraria,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Arenaria armerina, Argentina anserina, Arisarum vulgare, Armeria</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   alliacea, Armeria alpina, Armeria arenaria, Armeria langei,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Arrhenatherum elatius, Asperula aristata, Asplenium scolopendrium,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Asplenium seelosii, Asplenium trichomanes</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 184 more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> type changed (4):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   F, N, NG, NS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> group changed (47):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Alpine-acidophilous-herbs, Canary-Island-xerophytic-scrub-species,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Chamaephytes, Crops, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N21-Atlantic-Baltic-and-Arctic-coastal-shingle-beach, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N31-Atlantic-and-Baltic-rocky-sea-cliff-and-shore, D +02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N12-Mediterranean-and-Black-Sea-sand-beach, D +02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N16-Mediterranean-and-Macaronesian-coastal-dune-grassland-grey-dune,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +02 N22-Mediterranean-and-Black-Sea-coastal-shingle-beach, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   C22b-Permanent-non-tidal-fast-turbulent-watercourse-of-plains-montane-regions-with-Ranunculus,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +04 C25a-Temperate-temporary-running-watercourse, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   C35d-Unvegetated-or-sparsely-vegetated-shore-with-mobile-sediments-in-montane-alpine-regions,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N16-Mediterranean-and-Macaronesian-coastal-dune-grassland-grey-dune,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +04 Q54-Inland-saline-or-brackish-helophyte-bed, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R12-Cryptogam-and-annual-dominated-vegetation-on-siliceous-rock-outcrops,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +04 R17-Heavy-metal-dry-grassland-of-the-Balkans, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R1B-Continental-dry-grassland-true-steppe, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R1L-Madeiran-oromediterranean-siliceous-dry-grassland, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R1T-Azorean-open-dry-acid-to-neutral-grassland, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R42-Boreal-and-arctic-acidophilous-alpine-grassland, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R43-Temperate-acidophilous-alpine-grassland, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R62-Continental-inland-salt-steppe, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R63-Temperate-inland-salt-marsh, D +04 R64-Semi-desert-salt-pan, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +04 V32-Mediterranean-subnitrophilous-annual-grassland, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   V33-Dry-mediterranean-lands-with-unpalatable-non-vernal-herbaceous-vegetation,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +04 V39a-Annual-anthropogenic-herb-stands, D +04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   V39c-Mesic-perennial-anthropogenic-herb-stands, D +05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Alder-carr-species, D +05 Eutrophic-deciduous-forest-species</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 17 more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> type changed (15):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N31, Q24, Q41, Q42, Q43, Q44, Q45, Q46, R1A, R1B, R1B!, R44, T3A,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   T3F, T3G</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> aggregate removed (18):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Atocion armeria, Atocion rupestre, Brachytheciastrum velutinum,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cerastium alpinum, Cerastium nigrescens aggr., Cherleria baldaccii,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cherleria biflora, Cherleria capillacea, Cherleria circassica,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cherleria garckeana, Cherleria handelii, Descurainia preauxiana var.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   briquetii, Dryopteris carthusiana, Dryopteris expansa, Galium</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estebanii, Limonium binervosum, Pyankovia brachiata, Scleropodium</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   tourretii</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> group removed (31):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   D +01 A25a-Arctic-coastal-salt-marsh, D +01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   A25b-Baltic-coastal-meadow, D +01 A25c-Atlantic-coastal-salt-marsh, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +02 A25d-Mediterranean-and-Black-Sea-coastal-salt-marsh, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H21-Boreal-and-arctic-siliceous-scree-and-block-field, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H22-Boreal-and-arctic-base-rich-scree-and-block-field, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H23-Temperate-high-mountain-siliceous-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H24-Temperate-high-mountain-base-rich-scree-and-moraine, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H25-Temperate-lowland-to-montane-siliceous-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H26a-Temperate-lowland-to-montane-base-rich-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H26b-Western-Mediterranean-base-rich-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H26c-Eastern-Mediterranean-base-rich-scree, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H31a-Boreal-and-arctic-siliceous-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H31b-Temperate-high-mountain-siliceous-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H31c-Temperate-lowland-to-montane-siliceous-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H31d-Mediterranean-siliceous-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32a-Boreal-and-arctic-base-rich-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32b-Temperate-high-mountain-base-rich-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32c-Temperate-lowland-to-montane-base-rich-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32d-Mediterranean-base-rich-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32ef-Ultramafic-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H32g-Mediterranean-ultramafic-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H33-Macaronesian-inland-cliff, D +03 H34-Wet-inland-cliff, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H51b-Polar-desert, D +03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H61-Mediterranean-and-temperate-volcanic-field, D +10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Arcto-alpine-rich-fen-species, D +10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Calcareous-non-quaking-fen-species, D +10 Calcareous-quaking-mire, D</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   +10 Extremely-rich-moss-sedge-fen-species</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 1 more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> type removed (28):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   A25a, A25b, A25c, A25d, H21, H22, H23, H24, H25, H26a, H26b, H26c,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H31a, H31b, H31c, H31d, H32a, H32b, H32c, H32d, H32e, H32f, H32g,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H33, H34, H51b, H61, H</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> aggregate removed (919):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Abies alba, Acer campestre, Acer monspessulanum, Acer obtusatum, Acer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   pseudoplatanus, Achillea collina, Achillea millefolium, Acinos</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   arvensis, Adenostyles australis, Adenostyles glabra, Adonis annua,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Aegilops geniculata, Aegilops neglecta, Aegopodium podagraria,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Aetheorhiza bulbosa, Aethionema saxatile, Agrimonia eupatoria,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Agropyron caninum, Agropyron repens, Agrostis capillaris, Agrostis</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   stolonifera, Agrostis tenuis, Aira caryophyllea, Aira elegans, Ajuga</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   reptans, Alchemilla saxatilis, Alchemilla transiens, Alchemilla</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   xanthochlora, Alisma plantago-aquatica, Alliaria petiolata</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 889 more</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">section</span> <span class="op">==</span> <span class="st">"type"</span> <span class="op">&amp;</span> <span class="va">change</span> <span class="op">==</span> <span class="st">"added"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from EUNIS 2020-06-08 (expert.txt.xz) to EUNIS 2021-06-01 (expert.txt.xz):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Changes from Apennine-test 2026-06-27 (expert.json) to Apennine-test 2026-11-25 (expert.json):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    section added removed changed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  aggregate     0       0       0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      group     0       0       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       type    41       0       0</span>
-<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       type    14       0       0</span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># Two published EUNIS releases, which are downloaded first (this needs an</span></span></span>
+<span class="r-in"><span><span class="co"># internet connection)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="resy_add_classification.html">resy_add_classification</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span>, version <span class="op">=</span> <span class="st">"2020-06-08"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="resy_add_classification.html">resy_add_classification</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"EUNIS"</span>, version <span class="op">=</span> <span class="st">"2021-06-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">resy_diff_expert</span><span class="op">(</span><span class="st">"2020-06-08"</span>, <span class="st">"2021-06-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

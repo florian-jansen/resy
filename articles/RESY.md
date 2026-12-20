@@ -111,10 +111,7 @@ resy_available_classifications() |> select(scheme, version)
 #> 1 Apennine-test        2026-06-27
 #> 2 Apennine-test 2026-06-27-EuroSL
 #> 3 Apennine-test        2026-11-25
-#> 4         EUNIS        2020-06-08
-#> 5         EUNIS        2021-06-01
-#> 6         EUNIS        2025-10-03
-#> 7         EUNIS 2025-10-03-EuroSL
+#> 4         EUNIS 2025-10-03-EuroSL
 ```
 
 To add your own expert system, use
@@ -245,21 +242,25 @@ matches the species names of the species table to the taxon concepts of
 the backbone and finds, for each name, the taxon of the expert system it
 counts for. Author citations may stay in the names. The result has one
 row per distinct name: `scientificName` is the name as submitted,
-`TaxonName` the expert taxon it counts for (`NA` when none), `status`
-how it was matched, and `importance`, for names that could not be used,
-whether that may matter. Printing it lists what each column holds.
+`TaxonConcept` the taxon concept of the expert system it counts for
+(`NA` when none), `backbone_concept` the backbone concept it was matched
+to, `status` how it was matched, and `importance`, for names that could
+not be used, whether that may matter. Printing it lists what each column
+holds.
 
 ``` r
 
 tax_apennine <- resy_check_taxonomy(obs = data_species, parsed = parsed_apennine)
 tax_apennine
 #> <resy_taxa> 1009 name(s) from column `scientificName` matched against the taxonomic backbone EuroSL 2026-11-24
-#>   scientificName  Name as submitted
-#>   TaxonName       Expert taxon it counts as; NA if none
-#>   matched         FALSE if the name could not be matched in a usable way
-#>   status          matched, not_used (not in the expert system) or why not matched
-#>   importance      For names not matched: potentially important or probably unimportant
-#>   (3 other column(s) not shown: backbone_name, match, reason)
+#>   scientificName    Name as submitted
+#>   TaxonConcept      Expert taxon concept it counts for; NA if none
+#>   TaxonConceptID    Backbone ID of that concept; NA if none or not in the backbone
+#>   backbone_concept  Accepted name of the backbone concept matched; NA if none
+#>   matched           FALSE if the name could not be matched in a usable way
+#>   status            matched, not_used (not in the expert system) or why not matched
+#>   importance        For names not matched: potentially important or probably unimportant
+#>   (2 other column(s) not shown: match, reason)
 #> 993 matched (98.4%), 16 unmatched; summary() lists them
 #> 
 #>                                          scientificName
@@ -273,17 +274,28 @@ tax_apennine
 #> 8                           Rubus hirtus Waldst. & Kit.
 #> 9                                      Abies alba Mill.
 #> 10                                 Oxalis acetosella L.
-#>                   TaxonName matched   status importance
-#> 1      Dryopteris filix-mas    TRUE  matched       <NA>
-#> 2  Cephalanthera longifolia    TRUE  matched       <NA>
-#> 3       Prenanthes purpurea    TRUE  matched       <NA>
-#> 4          Anemone nemorosa    TRUE  matched       <NA>
-#> 5                      <NA>    TRUE not_used       <NA>
-#> 6                      <NA>    TRUE not_used       <NA>
-#> 7           Fagus sylvatica    TRUE  matched       <NA>
-#> 8                      <NA>    TRUE not_used       <NA>
-#> 9                Abies alba    TRUE  matched       <NA>
-#> 10        Oxalis acetosella    TRUE  matched       <NA>
+#>                TaxonConcept TaxonConceptID
+#> 1      Dryopteris filix-mas       68VK8D9P
+#> 2  Cephalanthera longifolia       70S3CDSQ
+#> 3       Prenanthes purpurea       6GV30DHH
+#> 4          Anemone nemorosa       6CS30E1Q
+#> 5                      <NA>           <NA>
+#> 6                      <NA>           <NA>
+#> 7           Fagus sylvatica       70T38CSK
+#> 8                      <NA>           <NA>
+#> 9                Abies alba       68VKJCSQ
+#> 10        Oxalis acetosella       68SKJD9K
+#>                            backbone_concept matched   status importance
+#> 1                      Dryopteris filix-mas    TRUE  matched       <NA>
+#> 2                  Cephalanthera longifolia    TRUE  matched       <NA>
+#> 3                       Prenanthes purpurea    TRUE  matched       <NA>
+#> 4                          Anemone nemorosa    TRUE  matched       <NA>
+#> 5  Epipactis helleborine subsp. helleborine    TRUE not_used       <NA>
+#> 6         Sorbus aucuparia subsp. aucuparia    TRUE not_used       <NA>
+#> 7                           Fagus sylvatica    TRUE  matched       <NA>
+#> 8                         Rubus hirtus agg.    TRUE not_used       <NA>
+#> 9                                Abies alba    TRUE  matched       <NA>
+#> 10                        Oxalis acetosella    TRUE  matched       <NA>
 #> # ... 999 more row(s)
 ```
 
@@ -295,19 +307,19 @@ lists the names that could not be used, in two parts:
 summary(tax_apennine)
 #> 1009 names checked: 993 matched (98.4%), 16 not matched (1.6%).
 #> 
-#> Potentially important (1):
-#>   fuzzy unconfirmed (1): Populus canescens (Aiton) Sm.
+#> Potentially important (0):
 #> 
-#> Probably unimportant (15):
+#> Probably unimportant (16):
 #>   coarse rank (5): Asparagus sp., Carex sp., Festuca sp., Potentilla sp.,
 #>     Trifolium sp.
-#>   fuzzy unconfirmed (2): Hieracium sylvaticum (L.) L., Narcissus poëticus L.
-#>   level unclear (1): Alchemilla saxatilis (group)
+#>   concept unclear (1): Alchemilla saxatilis (group)
 #>   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.
-#>   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,
-#>     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,
-#>     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,
-#>     Taraxacum erythrosperma (group),
+#>   not found (3): Odontites rubra (Baumg.) Opiz, Rubus glandulosus Bellardi,
+#>     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.
+#>   spelling unclear (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,
+#>     Cerastium arvense L. var. etruscum Fiori, Hieracium sylvaticum (L.) L.,
+#>     Juniperus communis L. subsp. saxatilis (Pall.) A.E.Murray,
+#>     Melica minuta L. var. arrecta (Kuntze) Fiori,
 #>     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori
 ```
 
@@ -318,8 +330,8 @@ summary(tax_apennine)
   taxon has no concept in the backbone. Check their spelling, or
   determine them more precisely.
 - **Probably unimportant** names cannot affect the rules: records
-  determined only to genus, uncertain determinations (`cf.`, `aff.`,
-  `?`), and names of genera the expert system does not use.
+  determined only to genus, uncertain determinations (`cf.`, `?`), and
+  names of genera the expert system does not use.
 
 Names that the backbone knows but the expert system does not use (status
 `not_used`) are not a problem: they still count for the total cover and

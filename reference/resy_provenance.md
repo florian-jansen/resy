@@ -42,11 +42,11 @@ the `backbone*` columns are `NA` for an expert system without a backbone
 ## Examples
 
 ``` r
-resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2021-06-01"))
-#>   scheme    version   expert_file                       expert_md5
-#> 1  EUNIS 2021-06-01 expert.txt.xz 775ea4542b1ef7a7ea23e9f1dac01bc6
-#>              release_doi identical_to_release backbone backbone_url
-#> 1 10.5281/zenodo.4812736                 TRUE     <NA>         <NA>
+resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2025-10-03-EuroSL"))
+#>   scheme           version   expert_file                       expert_md5
+#> 1  EUNIS 2025-10-03-EuroSL expert.txt.xz e6f0e23c1e048ab6336d00bdb704ba09
+#>   release_doi identical_to_release backbone                      backbone_url
+#> 1        <NA>                   NA   EuroSL https://eurosl.infinitenature.org
 #>   backbone_version backbone_version_used resy_version
-#> 1             <NA>                  <NA>          0.3
+#> 1       2026-11-24                  <NA>          0.3
 ```

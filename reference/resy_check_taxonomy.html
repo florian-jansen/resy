@@ -3,26 +3,29 @@
 Validates taxon names in a plot observation table against the species names
 of the loaded expert system: the aggregates of Section 1 with the names they
 include, and the species that a species group or a membership condition
-names. Returns a per-taxon table of matches and canonical name mappings.
+names. Returns a per-name table with the taxon concept of the expert system
+each name counts for.
 For an expert system with a taxonomic backbone (Section 1 names e.g.
 EuroSL), names are matched against the backbone instead (see
 resy_backbone()): a name counts for an expert taxon if the backbone places
-it at or below that taxon. Names with cf., aff. or ? are ignored. Names that
+it at or below that taxon. Names with cf. or ? are ignored; a name with aff.
+is matched to the taxon above the one it names. Names that
 cannot be used are marked as potentially important (their genus is used by
 the expert system, or they are broader than an expert taxon) or probably
 unimportant; summary() lists both.
-A name matched neither as written nor without its author citation is
-compared with the backbone names by spelling. A model fitted on misspelled
-names of the European Vegetation Archive gives the probability that the
-closest taxon is the one meant; it keeps a genus the backbone has as
-written, treats gender endings, Greek and Latin
-spellings, letter case in epithets, hyphens and final -ii/-i as close, and
-names of one taxon compete as one. At a probability of 0.9 or more the
-name counts as &quot;fuzzy&quot;; below, status is &quot;fuzzy_unconfirmed&quot;,
-reason gives the closest accepted name, and the record counts for no
-expert taxon. Names written as alternatives (Betula pendula/pubescens)
-count for the lowest backbone taxon that holds all of them. Names marked
-(cult.) count only for an expert taxon written the same way.
+With the vegdata package (2.0.0 or later) installed, names are matched with
+vegdata::taxname.match(): as written, without author citation, as
+aggregate, as a spelling variant by the rules of botanical Latin (y/i, double
+letters, ph/f, gender endings: Fagus sylvaticus, Festuca rupicolla) and
+with a typo of one letter (Fagus sylvatia). A name farther from a backbone
+name is not matched: it may be another taxon (Knautia ceretanica, close to
+K. ceretana); status is &quot;spelling_unclear&quot; and reason gives the name
+it is close to. Names of several taxa (Juncus effusus/conglomeratus, also
+with + or or) count for the lowest backbone taxon that holds all of
+them, an aggregate or the genus. Without vegdata, RESY matches names as
+written, without author citation and as aggregate, and names with / as
+above. Names marked (cult.) count only for an expert taxon written the
+same way.
 This is a purely offline check; no external name-resolution service is
 called.
 The result is a resy_taxa data frame. Printing it shows what each column
@@ -31,26 +34,29 @@ the unmatched names."><meta property="og:description" content="
 Validates taxon names in a plot observation table against the species names
 of the loaded expert system: the aggregates of Section 1 with the names they
 include, and the species that a species group or a membership condition
-names. Returns a per-taxon table of matches and canonical name mappings.
+names. Returns a per-name table with the taxon concept of the expert system
+each name counts for.
 For an expert system with a taxonomic backbone (Section 1 names e.g.
 EuroSL), names are matched against the backbone instead (see
 resy_backbone()): a name counts for an expert taxon if the backbone places
-it at or below that taxon. Names with cf., aff. or ? are ignored. Names that
+it at or below that taxon. Names with cf. or ? are ignored; a name with aff.
+is matched to the taxon above the one it names. Names that
 cannot be used are marked as potentially important (their genus is used by
 the expert system, or they are broader than an expert taxon) or probably
 unimportant; summary() lists both.
-A name matched neither as written nor without its author citation is
-compared with the backbone names by spelling. A model fitted on misspelled
-names of the European Vegetation Archive gives the probability that the
-closest taxon is the one meant; it keeps a genus the backbone has as
-written, treats gender endings, Greek and Latin
-spellings, letter case in epithets, hyphens and final -ii/-i as close, and
-names of one taxon compete as one. At a probability of 0.9 or more the
-name counts as &quot;fuzzy&quot;; below, status is &quot;fuzzy_unconfirmed&quot;,
-reason gives the closest accepted name, and the record counts for no
-expert taxon. Names written as alternatives (Betula pendula/pubescens)
-count for the lowest backbone taxon that holds all of them. Names marked
-(cult.) count only for an expert taxon written the same way.
+With the vegdata package (2.0.0 or later) installed, names are matched with
+vegdata::taxname.match(): as written, without author citation, as
+aggregate, as a spelling variant by the rules of botanical Latin (y/i, double
+letters, ph/f, gender endings: Fagus sylvaticus, Festuca rupicolla) and
+with a typo of one letter (Fagus sylvatia). A name farther from a backbone
+name is not matched: it may be another taxon (Knautia ceretanica, close to
+K. ceretana); status is &quot;spelling_unclear&quot; and reason gives the name
+it is close to. Names of several taxa (Juncus effusus/conglomeratus, also
+with + or or) count for the lowest backbone taxon that holds all of
+them, an aggregate or the genus. Without vegdata, RESY matches names as
+written, without author citation and as aggregate, and names with / as
+above. Names marked (cult.) count only for an expert taxon written the
+same way.
 This is a purely offline check; no external name-resolution service is
 called.
 The result is a resy_taxa data frame. Printing it shows what each column
@@ -103,26 +109,29 @@ the unmatched names."><meta property="og:image" content="https://florian-jansen.
 Validates taxon names in a plot observation table against the species names
 of the loaded expert system: the aggregates of Section 1 with the names they
 include, and the species that a species group or a membership condition
-names. Returns a per-taxon table of matches and canonical name mappings.</p>
+names. Returns a per-name table with the taxon concept of the expert system
+each name counts for.</p>
 <p>For an expert system with a taxonomic backbone (Section 1 names e.g.
 EuroSL), names are matched against the backbone instead (see
 <code><a href="resy_backbone.html">resy_backbone()</a></code>): a name counts for an expert taxon if the backbone places
-it at or below that taxon. Names with cf., aff. or ? are ignored. Names that
+it at or below that taxon. Names with cf. or ? are ignored; a name with aff.
+is matched to the taxon above the one it names. Names that
 cannot be used are marked as potentially important (their genus is used by
 the expert system, or they are broader than an expert taxon) or probably
 unimportant; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> lists both.</p>
-<p>A name matched neither as written nor without its author citation is
-compared with the backbone names by spelling. A model fitted on misspelled
-names of the European Vegetation Archive gives the probability that the
-closest taxon is the one meant; it keeps a genus the backbone has as
-written, treats gender endings, Greek and Latin
-spellings, letter case in epithets, hyphens and final -ii/-i as close, and
-names of one taxon compete as one. At a probability of 0.9 or more the
-name counts as <code>"fuzzy"</code>; below, <code>status</code> is <code>"fuzzy_unconfirmed"</code>,
-<code>reason</code> gives the closest accepted name, and the record counts for no
-expert taxon. Names written as alternatives (<code>Betula pendula/pubescens</code>)
-count for the lowest backbone taxon that holds all of them. Names marked
-<code>(cult.)</code> count only for an expert taxon written the same way.</p>
+<p>With the vegdata package (2.0.0 or later) installed, names are matched with
+<code><a href="https://rdrr.io/pkg/vegdata/man/taxname.match.html" class="external-link">vegdata::taxname.match()</a></code>: as written, without author citation, as
+aggregate, as a spelling variant by the rules of botanical Latin (y/i, double
+letters, ph/f, gender endings: <code>Fagus sylvaticus</code>, <code>Festuca rupicolla</code>) and
+with a typo of one letter (<code>Fagus sylvatia</code>). A name farther from a backbone
+name is not matched: it may be another taxon (<code>Knautia ceretanica</code>, close to
+<code>K. ceretana</code>); <code>status</code> is <code>"spelling_unclear"</code> and <code>reason</code> gives the name
+it is close to. Names of several taxa (<code>Juncus effusus/conglomeratus</code>, also
+with <code>+</code> or <code>or</code>) count for the lowest backbone taxon that holds all of
+them, an aggregate or the genus. Without vegdata, RESY matches names as
+written, without author citation and as aggregate, and names with <code>/</code> as
+above. Names marked <code>(cult.)</code> count only for an expert taxon written the
+same way.</p>
 <p>This is a purely offline check; no external name-resolution service is
 called.</p>
 <p>The result is a <code>resy_taxa</code> data frame. Printing it shows what each column
@@ -157,16 +166,22 @@ the unmatched names.</p>
     <p>A <code>resy_taxa</code> data frame with one row per unique taxon name in <code>obs</code>:</p><dl><dt><code>scientificName</code></dt>
 <dd><p>The name as submitted in <code>obs</code>.</p></dd>
 
-<dt><code>TaxonName</code></dt>
-<dd><p>The canonical name used by <code><a href="resy_classify.html">resy_classify()</a></code>, or <code>NA</code>
-when unmatched.</p></dd>
+<dt><code>TaxonConcept</code></dt>
+<dd><p>The taxon concept of the expert system that the
+name counts for, under the name the expert system uses for it; the
+value <code><a href="resy_classify.html">resy_classify()</a></code> writes to <code>obs$TaxonConcept</code>. <code>NA</code> when the
+name counts for none.</p></dd>
 
 <dt><code>matched</code></dt>
 <dd><p><code>TRUE</code> if the name was found among the species names
-of the expert system.</p></dd>
+of the expert system (with a backbone: matched in a usable way).</p></dd>
 
 
-</dl></div>
+</dl><p>With a taxonomic backbone, further columns: <code>TaxonConceptID</code> (the
+backbone ID of <code>TaxonConcept</code>), <code>backbone_concept</code> (the
+accepted name of the backbone concept the name was matched to), <code>match</code>,
+<code>status</code>, <code>importance</code> and <code>reason</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="resy_load_expert.html">resy_load_expert()</a></code>, <code><a href="resy_harmonize_eunis.html">resy_harmonize_eunis()</a></code></p></div>
@@ -186,11 +201,11 @@ of the expert system.</p></dd>
 <span class="r-in"><span><span class="va">checked</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;resy_taxa&gt; 3 name(s) from column `TaxonName` checked against 950 species names of the expert system</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scientificName  Name as submitted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   TaxonName       Canonical name used by resy_classify(); NA when unmatched</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   TaxonConcept    Expert taxon concept it counts for; NA when unmatched</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matched         TRUE if found among the species names of the expert system</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 matched (66.7%), 1 unmatched; summary() lists them</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     scientificName       TaxonName matched</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     scientificName    TaxonConcept matched</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  Fagus sylvatica Fagus sylvatica    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 Abies alba Mill.      Abies alba    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3   Planta inventa            &lt;NA&gt;   FALSE</span>
@@ -205,11 +220,11 @@ of the expert system.</p></dd>
 <span class="r-in"><span><span class="fu">resy_check_taxonomy</span><span class="op">(</span><span class="va">obs</span>, <span class="va">parsed</span>, col <span class="op">=</span> <span class="st">"species"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;resy_taxa&gt; 3 name(s) from column `species` checked against 950 species names of the expert system</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scientificName  Name as submitted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   TaxonName       Canonical name used by resy_classify(); NA when unmatched</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   TaxonConcept    Expert taxon concept it counts for; NA when unmatched</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matched         TRUE if found among the species names of the expert system</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 matched (66.7%), 1 unmatched; summary() lists them</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     scientificName       TaxonName matched</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     scientificName    TaxonConcept matched</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  Fagus sylvatica Fagus sylvatica    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 Abies alba Mill.      Abies alba    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3   Planta inventa            &lt;NA&gt;   FALSE</span>

@@ -83,16 +83,94 @@ names species in its species groups and rules; a plot record counts for
 such a species when it refers to the same taxon or to a taxon within it.
 RESY decides this with a <strong>taxonomic backbone</strong>: a
 reference list of taxon concepts with their synonyms and their place in
-the taxonomic hierarchy. The expert systems bundled with RESY use <a href="https://eurosl.infinitenature.org" class="external-link">EuroSL</a>, the European
+the taxonomic hierarchy. As a pre-requisit the Expert systems needs to
+define its taxonomic backbone. The expert systems bundled with RESY use
+<a href="https://eurosl.infinitenature.org" class="external-link">EuroSL</a>, the European
 species list built on Euro+Med PlantBase.</p>
-<p>Plant names are ambiguous: the same name can stand for taxa of
-different extent, and one taxon can have many names (Jansen &amp;
-Dengler <a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">2010</a>).
-Matching names as character strings, or through tables of synonyms,
-therefore either misses records or merges taxa that differ. Matching
-along a backbone keeps taxon concepts apart.</p>
+<p>Plant names raise two kinds of problems:</p>
+<ul>
+<li>
+<strong>Names</strong>: one taxon is recorded under different names,
+so-called synonyms, spelling variants or with different name author
+citations. A reference list of names and their synonyms solves this
+largely automatically.</li>
+<li>
+<strong>Taxon concepts</strong> (Berendsohn <a href="https://doi.org/10.2307/1222443" class="external-link">1995</a>; Jansen &amp; Dengler <a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">2010</a>): one
+name stands for taxa of different extent. Depending on the flora the
+surveyor used, <em>Festuca ovina</em> means the species in a narrow
+sense, as in Euro+Med, or the whole aggregate of Sheep fescues as it has
+been used mostly in the past. Taxa are recorded at different resolution,
+as an aggregate, a species or a subspecies. All of these can be valid
+descriptions of a taxon, often refering to the same herbarium sheet,
+which defines the valid taxonomic name incl. the name author but not the
+degree of belonging. <strong>Even an exact name match does not guarantee
+that the same taxon is meant.</strong>
+</li>
+</ul>
+<p>Matching names as character strings, or through tables of synonyms,
+deals with the first kind only. Matching along a backbone also places
+each name in the taxonomic hierarchy and keeps the qualifiers that set
+the extent of a taxon, so records of different resolution can count for
+the right expert taxon.</p>
+<div class="section level2">
+<h2 id="why-not-a-name-resolution-service">Why not a name resolution service?<a class="anchor" aria-label="anchor" href="#why-not-a-name-resolution-service"></a>
+</h2>
+<p>Name resolution tools such as the Taxonomic Name Resolution Service
+TNRS (Boyle et al. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>; R package <a href="https://cran.r-project.org/package=TNRS" class="external-link">TNRS</a>, offline batch
+version <a href="https://github.com/ojalaquellueva/TNRSbatch" class="external-link">TNRSbatch</a>),
+<code>WFO.match()</code> of <a href="https://cran.r-project.org/package=WorldFlora" class="external-link">WorldFlora</a>
+(Kindt <a href="https://doi.org/10.1002/aps3.11388" class="external-link">2020</a>),
+<code>name_backbone_checklist()</code> of <a href="https://cran.r-project.org/package=rgbif" class="external-link">rgbif</a>,
+<code>gna_verifier()</code> of <a href="https://doi.org/10.32614/CRAN.package.taxize" class="external-link">taxize</a>
+(Chamberlain &amp; Szöcs <a href="https://f1000research.com/articles/2-191/v2" class="external-link">2013</a>) or <a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">taxify</a> (Colling
+<a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">2026</a>), which
+matches names offline against Darwin Core backbones, solve the first
+problem. They answer the question <em>what is the correctly written,
+taxonomically accepted name of this name?</em>: they parse a name,
+correct its spelling by fuzzy matching, and return one accepted name
+mostly from global checklists such as World Flora Online or the World
+Checklist of Vascular Plants, with a score for the quality of the match.
+Santovito et al. (<a href="https://doi.org/10.1016/j.ecoinf.2025.103543" class="external-link">2026</a>) compare
+these tools.</p>
+<p>Classifying with an expert system needs in addition the answer to
+another question: <em>does this plot record count for this taxon of the
+expert system?</em> That needs three things the above mentioned tools do
+not provide:</p>
+<ul>
+<li>
+<strong>The taxonomy of the expert system.</strong> An expert system
+is written for one concept of each taxon. The EUNIS expert system
+follows Euro+Med, like the European Vegetation Archive; a global
+checklist may lump or split the same taxa differently, so its accepted
+name can stand for a taxon of another extent.</li>
+<li>
+<strong>Aggregates and the taxonomic hierarchy.</strong> Expert
+systems often name aggregates (<code>aggr.</code>), which global
+checklists do not contain. A record of <em>Festuca ovina</em> aggr. is
+then matched to the species of the same name, a narrower taxon, or not
+at all. To decide whether a subspecies, a species or a synonym counts
+for an expert taxon, RESY needs to know which taxa lie within
+which.</li>
+<li>
+<strong>Qualifiers that change the concept.</strong>
+<code>aggr.</code>, <code>s. l.</code>, <code>s. str.</code> and
+<code>auct.</code> change which taxon a name refers to. A tool that
+drops them as noise turns a record of an aggregate into a record of a
+species.</li>
+</ul>
+<p>EuroSL provides all three: it is built on Euro+Med PlantBase, adds
+the aggregates, hybrids and synonyms that vegetation-plot data need,
+places every taxon in a hierarchy, and has dated versions, so the expert
+system can name the version it was written for. It is matched offline.
+Global checklists are the better choice for data from several
+continents; for European plots a continental list reflects the taxonomic
+tradition of the data, aggregates included.</p>
+<p>If the names in your data were already standardised with such a tool,
+RESY can still match them; but give the names as they were recorded
+where you can, so that no qualifier has been lost on the way.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://florian-jansen.github.io/resy/">RESY</a></span><span class="op">)</span></span></code></pre></div>
+</div>
 <div class="section level2">
 <h2 id="the-backbone-of-an-expert-system">The backbone of an expert system<a class="anchor" aria-label="anchor" href="#the-backbone-of-an-expert-system"></a>
 </h2>
@@ -109,15 +187,12 @@ the address and the version of the list:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $version</span></span>
 <span><span class="co">#&gt; [1] "2026-11-24"</span></span></code></pre></div>
-<p>In an expert file this is</p>
+<p>In our case this is</p>
 <pre><code>SECTION 1: Taxonomic backbone
 EuroSL https://eurosl.infinitenature.org 2026-11-24
 SECTION 1: End</code></pre>
 <p>or, in a JSON expert file, a <code>backbone</code> object with the
-same three fields. The published EUNIS-ESy releases (versions
-<code>2020-06-08</code>, <code>2021-06-01</code>,
-<code>2025-10-03</code>) list species aggregations in Section 1 instead;
-see <a href="#older-expert-systems">Older expert systems</a> below.</p>
+same three fields.</p>
 <p>RESY ships the EuroSL release its expert systems declare, so nothing
 needs to be installed. A newer release is downloaded with</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -139,61 +214,88 @@ file (read with the RSQLite package) or a CSV file.</p>
 <span><span class="co">#&gt; 4:       Erucaria hispanica var. hispanica    TRUE    Variety          74WK4</span></span>
 <span><span class="co">#&gt; 5: Cymbalaria aequitriloba subsp. fragilis   FALSE Subspecies       64R30C1G</span></span>
 <span><span class="co">#&gt; 6:                     Thymus leucotrichus   FALSE    Species     64R30C1G60</span></span></code></pre></div>
+<p>Each row is a name usage: <code>TaxonName</code> is a name, accepted
+or a synonym (<code>SYNONYM</code>), and <code>TaxonConceptID</code> the
+taxon concept it refers to. Synonyms share the
+<code>TaxonConceptID</code> of their accepted name.</p>
 </div>
 <div class="section level2">
 <h2 id="how-names-are-matched">How names are matched<a class="anchor" aria-label="anchor" href="#how-names-are-matched"></a>
 </h2>
 <p><code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> matches the names of a species
 table and reports, for each name, how it was matched and which expert
-taxon it counts for. Three columns hold names:</p>
-<ul>
-<li>
-<code>scientificName</code>: the name as written in the plot
-data.</li>
-<li>
-<code>backbone_name</code>: the accepted name of the backbone taxon
-the name was matched to (for a synonym, the accepted name;
-<code>NA</code> when not matched).</li>
-<li>
-<code>TaxonName</code>: the expert taxon the record counts for, the
-name <code><a href="../reference/resy_classify.html">resy_classify()</a></code> uses (<code>NA</code> when the record
-counts for none).</li>
-</ul>
-<p><code>match</code> says how the name was matched, <code>status</code>
-whether and why it counts. The following names show the cases:</p>
+taxon it counts for. The following names show the cases:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>TaxonName <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Fagus sylvatica L."</span>,       <span class="co"># with author citation</span></span>
-<span>  <span class="st">"Fagus sylvatca"</span>,           <span class="co"># spelling variant</span></span>
+<span>  <span class="st">"Fagus sylvatca"</span>,           <span class="co"># spelling error</span></span>
 <span>  <span class="st">"Abies pectinata"</span>,          <span class="co"># synonym</span></span>
+<span>  <span class="st">"Senecio fuchsii"</span>,          <span class="co"># synonym of a species in an aggregate</span></span>
 <span>  <span class="st">"Festuca rubra agg."</span>,       <span class="co"># an aggregate</span></span>
 <span>  <span class="st">"Betula pendula/pubescens"</span>, <span class="co"># two species the recorder could not tell apart</span></span>
 <span>  <span class="st">"Quercus cf. robur"</span>,        <span class="co"># uncertain determination</span></span>
-<span>  <span class="st">"Quercus sp."</span>,              <span class="co"># genus only, EUNIS names the genus</span></span>
+<span>  <span class="st">"Quercus sp."</span>,              <span class="co"># genus only, however, EUNIS uses the genus</span></span>
 <span>  <span class="st">"Planta inventa"</span>            <span class="co"># not in the backbone</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">checked</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span><span class="va">names</span>, <span class="va">eunis</span><span class="op">)</span></span>
-<span><span class="va">checked</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"TaxonName"</span>, <span class="st">"backbone_name"</span>, <span class="st">"match"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;             scientificName           TaxonName       backbone_name        match</span></span>
-<span><span class="co">#&gt; 1       Fagus sylvatica L.     Fagus sylvatica     Fagus sylvatica        exact</span></span>
-<span><span class="co">#&gt; 2           Fagus sylvatca     Fagus sylvatica     Fagus sylvatica        fuzzy</span></span>
-<span><span class="co">#&gt; 3          Abies pectinata          Abies alba          Abies alba        exact</span></span>
-<span><span class="co">#&gt; 4       Festuca rubra agg.  Festuca rubra agg.  Festuca rubra agg.    aggregate</span></span>
-<span><span class="co">#&gt; 5 Betula pendula/pubescens Betula pendula agg. Betula pendula agg. alternatives</span></span>
-<span><span class="co">#&gt; 6        Quercus cf. robur                &lt;NA&gt;                &lt;NA&gt;         none</span></span>
-<span><span class="co">#&gt; 7              Quercus sp.             Quercus             Quercus        exact</span></span>
-<span><span class="co">#&gt; 8           Planta inventa                &lt;NA&gt;                &lt;NA&gt;         none</span></span>
-<span><span class="co">#&gt;                    status</span></span>
-<span><span class="co">#&gt; 1                 matched</span></span>
-<span><span class="co">#&gt; 2                 matched</span></span>
-<span><span class="co">#&gt; 3                 matched</span></span>
-<span><span class="co">#&gt; 4                 matched</span></span>
-<span><span class="co">#&gt; 5                 matched</span></span>
-<span><span class="co">#&gt; 6 uncertain_determination</span></span>
-<span><span class="co">#&gt; 7                 matched</span></span>
-<span><span class="co">#&gt; 8               not_found</span></span></code></pre></div>
-<p>RESY matches the names itself, with steps that keep the taxon
-concept:</p>
+<span><span class="va">checked</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"backbone_concept"</span>, <span class="st">"TaxonConcept"</span>, <span class="st">"match"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             scientificName    backbone_concept             TaxonConcept</span></span>
+<span><span class="co">#&gt; 1       Fagus sylvatica L.     Fagus sylvatica          Fagus sylvatica</span></span>
+<span><span class="co">#&gt; 2           Fagus sylvatca     Fagus sylvatica          Fagus sylvatica</span></span>
+<span><span class="co">#&gt; 3          Abies pectinata          Abies alba               Abies alba</span></span>
+<span><span class="co">#&gt; 4          Senecio fuchsii      Senecio ovatus Senecio nemorensis aggr.</span></span>
+<span><span class="co">#&gt; 5       Festuca rubra agg.  Festuca rubra agg.      Festuca rubra aggr.</span></span>
+<span><span class="co">#&gt; 6 Betula pendula/pubescens Betula pendula agg.     Betula pendula aggr.</span></span>
+<span><span class="co">#&gt; 7        Quercus cf. robur                &lt;NA&gt;                     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 8              Quercus sp.             Quercus                  Quercus</span></span>
+<span><span class="co">#&gt; 9           Planta inventa                &lt;NA&gt;                     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt;         match                  status</span></span>
+<span><span class="co">#&gt; 1       exact                 matched</span></span>
+<span><span class="co">#&gt; 2       fuzzy                 matched</span></span>
+<span><span class="co">#&gt; 3       exact                 matched</span></span>
+<span><span class="co">#&gt; 4       exact                 matched</span></span>
+<span><span class="co">#&gt; 5       exact                 matched</span></span>
+<span><span class="co">#&gt; 6 combination                 matched</span></span>
+<span><span class="co">#&gt; 7       exact uncertain_determination</span></span>
+<span><span class="co">#&gt; 8       exact                 matched</span></span>
+<span><span class="co">#&gt; 9        none               not_found</span></span></code></pre></div>
+<p>The columns hold one name and two taxon concepts for each record:</p>
+<ul>
+<li>
+<code>scientificName</code>: the name as it is written in your data,
+here in the column <code>TaxonName</code> of <code>names</code>. It is a
+name only; it does not say which taxon concept is meant.</li>
+<li>
+<code>backbone_concept</code>: the taxon concept of the backbone
+that the name was matched to, given by its accepted name. A synonym such
+as <code>Abies pectinata</code> gives <code>Abies alba</code>;
+<code>NA</code> when the name was not matched.</li>
+<li>
+<code>TaxonConcept</code>: the taxon concept of the expert system
+that the record counts for, under the name the expert system uses for
+it. It is the backbone concept itself or a concept above it:
+<code>Senecio fuchsii</code> is a synonym of
+<code>Senecio ovatus</code>, which the EUNIS expert system does not
+name; it counts for the aggregate the expert system does name,
+<code>Senecio nemorensis aggr.</code> <code>NA</code> when the record
+counts for no taxon of the expert system. <code>TaxonConceptID</code>
+gives the ID of this concept in the backbone.</li>
+</ul>
+<p><code><a href="../reference/resy_classify.html">resy_classify()</a></code> keeps the names of your data in
+<code>TaxonName</code> of its result <code>res$obs</code> and adds the
+concept each record counts for as <code>TaxonConcept</code> and
+<code>TaxonConceptID</code>.</p>
+<p><code>match</code> says how the name was found in the backbone
+(<code>exact</code>, <code>simplify</code> for a spelling variant,
+<code>fuzzy</code> for a typo, <code>none</code>), and
+<code>status</code> whether it counts for an expert taxon
+(<code>matched</code>), is a name the expert system does not use
+(<code>not_used</code>), or why it cannot be used (see <a href="#names-that-cannot-be-used">Names that cannot be used</a>).</p>
+<p>RESY uses the matching of vegdata
+(<code><a href="https://rdrr.io/pkg/vegdata/man/taxname.match.html" class="external-link">vegdata::taxname.match()</a></code>, version 2.0.0 or later),
+restricted to steps that keep the taxon concept. Without vegdata, RESY
+matches names as written, without author and as aggregate, with no
+correction of spelling.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -210,11 +312,26 @@ concept:</p>
 <td>yes, the author is removed</td>
 </tr>
 <tr class="even">
-<td>a spelling variant, e.g. <code>Fagus sylvatca</code>
+<td>a spelling variant, e.g. <code>Fagus sylvaticus</code>,
+<code>Festuca rupicolla</code>, <code>Salix ×rubra</code>
 </td>
-<td>yes, when the closest taxon of the backbone has a probability of at
-least 0.9; otherwise the closest name is reported
-(<code>fuzzy unconfirmed</code>)</td>
+<td>yes, if it differs from a name of the backbone only by the rules of
+botanical Latin that vegdata applies
+(<code><a href="https://rdrr.io/pkg/vegdata/man/taxname.simpl.html" class="external-link">vegdata::taxname.simplify()</a></code>: gender endings, y and i,
+double letters, ph and f, hybrid sign) and the genus stays as
+written</td>
+</tr>
+<tr class="odd">
+<td>a typo, e.g. <code>Fagus sylvatca</code>
+</td>
+<td>yes, if it is one letter from a name of the same genus, and no other
+taxon of the genus is as close</td>
+</tr>
+<tr class="even">
+<td>a name close to another one, e.g. <code>Knautia ceretanica</code>
+(two letters from <code>Knautia ceretana</code>)</td>
+<td>no: it is often the correct name of another taxon. It is reported as
+<code>spelling_unclear</code>, with the name it came near</td>
 </tr>
 <tr class="odd">
 <td>a synonym, e.g. <code>Abies pectinata</code>
@@ -229,10 +346,13 @@ least 0.9; otherwise the closest name is reported
 species of the same name</td>
 </tr>
 <tr class="odd">
-<td>several species written as alternatives,
-e.g. <code>Betula pendula/pubescens</code>
+<td>
+<code>s. str.</code>, e.g. <code>Quercus robur s. str.</code>
 </td>
-<td>yes, to the lowest taxon of the backbone that holds all of them</td>
+<td>no: authors draw the narrow sense differently, so RESY cannot tell
+whether it is the same taxon as the backbone species of that name. The
+name is reported as <code>concept unclear</code>; if you know that it
+is, remove <code>s. str.</code> from the name in your data</td>
 </tr>
 <tr class="even">
 <td>a planted taxon, e.g. <code>Fagus sylvatica (cult.)</code>
@@ -240,39 +360,48 @@ e.g. <code>Betula pendula/pubescens</code>
 <td>no: it counts only for an expert taxon written the same way</td>
 </tr>
 <tr class="odd">
-<td>a species in the narrow sense, <code>s. str.</code>,
-e.g. <code>Festuca ovina s. str.</code>
-</td>
-<td>no: the backbone does not say whether the narrow sense of the data
-is the same taxon as its species of that name, so the record is reported
-as <code>level unclear</code>
-</td>
-</tr>
-<tr class="even">
 <td>a misapplied name (<code>auct.</code>)</td>
 <td>no: it does not name the concept of the plain name</td>
 </tr>
-<tr class="odd">
-<td>an uncertain determination (<code>cf.</code>, <code>aff.</code>,
-<code>?</code>)</td>
+<tr class="even">
+<td>an uncertain determination (<code>cf.</code>, <code>?</code>)</td>
 <td>no: what it represents is unknown, so it is ignored</td>
+</tr>
+<tr class="odd">
+<td>a related taxon (<code>aff.</code>),
+e.g. <code>Festuca aff. rubra</code>
+</td>
+<td>to the taxon above the named one, here
+<code>Festuca rubra aggr.</code>
+</td>
+</tr>
+<tr class="even">
+<td>several taxa, written with <code>/</code>, <code>+</code> or
+<code>or</code>, e.g. <code>Juncus effusus/conglomeratus</code>
+</td>
+<td>yes, to the lowest taxon of the backbone that contains all of them:
+an aggregate if there is one (here <code>Juncus effusus aggr.</code>),
+otherwise the genus (<code>Rumex crispus/obtusifolius</code> to
+<code>Rumex</code>), which counts only where the expert system names the
+genus</td>
 </tr>
 </tbody>
 </table>
-<p>The probability of a spelling variant comes from a model fitted on
-misspelled names of the European Vegetation Archive, each with the name
-the archive’s taxonomic editors linked it to. It compares the genus and
-the epithets letter by letter, keeps a genus the backbone has as written
-(<em>Malus pumila</em> is not read as <em>Mazus pumilus</em>), treats
-Latin gender endings (<em>sylvaticus</em>, <em>sylvatica</em>) and Greek
-or Latin spellings (<em>ae</em> and <em>e</em>, <em>y</em> and
-<em>i</em>, <em>-ii</em> and <em>-i</em>) as close, and keeps some
-probability for the case that the intended taxon is not in the backbone.
-Names of one taxon compete as one, so a name between two taxa is not
-matched. With <code>resy_classify(fuzzy_context = TRUE)</code>, the
-model also uses the other records of the data: how often each candidate
-occurs, and how well it fits the other species of the plots where the
-misspelled name occurs.</p>
+<p>Some decisions only you can make, so RESY leaves them to your
+data:</p>
+<ul>
+<li>
+<strong><code>cf.</code></strong> means <em>probably this taxon, but
+not verified</em>; if you accept the determination, remove
+<code>cf.</code> or write the aggregate the taxon belongs to.</li>
+<li>
+<strong>An exact match can still be the wrong concept.</strong> A
+record of <code>Festuca ovina</code> is matched to the species in the
+narrow sense, which is what the name means in EuroSL. If the surveyor
+used the name for the whole aggregate, as many older floras do, write
+<code>Festuca ovina agg.</code> in your data. No matching can detect
+this; it depends on the flora a dataset was recorded with.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="which-expert-taxon-a-plot-taxon-counts-for">Which expert taxon a plot taxon counts for<a class="anchor" aria-label="anchor" href="#which-expert-taxon-a-plot-taxon-counts-for"></a>
@@ -285,10 +414,47 @@ system names several taxa above a plot taxon, for example a species and
 its aggregate, the plot taxon counts as the closest one, and a species
 group that holds the aggregate also counts the species. Each plot record
 therefore counts once in each species group.</p>
-<p><img src="taxonomy_files/figure-html/hierarchy-figure-1.png" class="r-plt" alt="Part of the EuroSL hierarchy of Festuca: the genus Festuca above the aggregate Festuca ovina agg. s. l., which holds the species Festuca ovina and Festuca valesiaca; Festuca ovina holds the subspecies Festuca ovina subsp. ovina and has the synonym Festuca vulgaris. Green arrows lead upward from each taxon to the taxa it counts for; a red dashed arrow from the aggregate down to Festuca ovina marks that a record of the aggregate does not count for the species." width="672"></p>
-<p>A record of a broader taxon does not count for a narrower expert
-taxon: a plot record of <code>Festuca ovina agg.</code> says nothing
-about <code>Festuca ovina</code> in the narrow sense.</p>
+<div class="figure">
+<img src="figures/taxon-counts.svg" class="r-plt" alt="Diagram: in EuroSL the genus Festuca contains Festuca rubra aggr., which contains the species Festuca rubra, Festuca nigrescens (synonym Festuca rubra subsp. commutata) and Festuca microphylla (synonym Festuca rubra subsp. microphylla). EUNIS names the aggregate and Festuca microphylla. Each plot record is first matched to a backbone concept: Festuca rubra L. to Festuca rubra (or, read in the wide sense, to the aggregate), Festuca rubra subsp. commutata to Festuca nigrescens, Festuca rubra subsp. microphylla to Festuca microphylla. From there it counts up the tree: Festuca rubra and Festuca nigrescens count for the aggregate, Festuca microphylla for itself. The aggregate does not count for Festuca microphylla below it." width="100%"><p class="caption">
+How the Festuca rubra records of the example plots count for the taxa
+EUNIS names. Each record is matched to a backbone concept
+(<code>backbone_concept</code>) and counts for the closest expert taxon
+at or above it (<code>TaxonConcept</code>), never for a narrower one.
+</p>
+</div>
+<p>The name <em>Festuca rubra</em> shows why a name alone does not tell
+the extent of a taxon. EuroSL, following Euro+Med, divides <em>Festuca
+rubra</em> aggr. into several species, among them <em>F. rubra</em> in
+the narrow sense, <em>F. nigrescens</em> and <em>F. microphylla</em>;
+many floras treat the latter two as subspecies of <em>F. rubra</em>, so
+a record of <code>Festuca rubra L.</code> may mean the species or the
+whole aggregate. The example plots hold all of these names. EUNIS names
+the aggregate and <em>F. microphylla</em>, so the records count as
+follows:</p>
+<ul>
+<li>
+<code>Festuca rubra L.</code> is matched to the species in the
+narrow sense and counts for the aggregate. Either reading of the name
+gives the same result here, because EUNIS does not name the narrow
+species.</li>
+<li>
+<code>Festuca rubra subsp. commutata</code> is a synonym of <em>F.
+nigrescens</em>, which EUNIS does not name; it counts for the aggregate
+as well.</li>
+<li>
+<code>Festuca rubra subsp. microphylla</code> is a synonym of <em>F.
+microphylla</em> and counts for it, the closest expert taxon, not for
+<em>F. rubra</em> as its name suggests. A species group that holds the
+aggregate counts it too.</li>
+<li>A record of <code>Festuca rubra L.</code> meant in the wide sense
+may include <em>F. microphylla</em>, but it does not count for it: a
+record of a broader taxon says nothing about a narrower expert
+taxon.</li>
+</ul>
+<p>Matching the names as strings would give each of the three records a
+different answer, depending on whether the tool keeps the subspecies,
+cuts the name to the binomial <em>Festuca rubra</em>, or looks up the
+synonym.</p>
 <p>The classification of the example plots (Calbi et al. in prep.) shows
 the matching in <code>res$taxon_resolution</code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -297,7 +463,7 @@ the matching in <code>res$taxon_resolution</code>:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">header</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>PlotObservationID <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">species</span><span class="op">$</span><span class="va">PlotObservationID</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, expert <span class="op">=</span> <span class="va">eunis</span>, mc <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"TaxonName"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"TaxonConcept"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                         scientificName</span></span>
 <span><span class="co">#&gt; 1                     Dryopteris filix-mas (L.) Schott</span></span>
 <span><span class="co">#&gt; 2                Cephalanthera longifolia (L.) Fritsch</span></span>
@@ -305,63 +471,218 @@ the matching in <code>res$taxon_resolution</code>:</p>
 <span><span class="co">#&gt; 4                                  Anemone nemorosa L.</span></span>
 <span><span class="co">#&gt; 5 Epipactis helleborine (L.) Crantz subsp. helleborine</span></span>
 <span><span class="co">#&gt; 6                 Sorbus aucuparia L. subsp. aucuparia</span></span>
-<span><span class="co">#&gt;                    TaxonName  status</span></span>
-<span><span class="co">#&gt; 1  Dryopteris filix-mas agg. matched</span></span>
-<span><span class="co">#&gt; 2   Cephalanthera longifolia matched</span></span>
-<span><span class="co">#&gt; 3        Prenanthes purpurea matched</span></span>
-<span><span class="co">#&gt; 4           Anemone nemorosa matched</span></span>
-<span><span class="co">#&gt; 5 Epipactis helleborine agg. matched</span></span>
-<span><span class="co">#&gt; 6           Sorbus aucuparia matched</span></span></code></pre></div>
+<span><span class="co">#&gt;                  TaxonConcept  status</span></span>
+<span><span class="co">#&gt; 1  Dryopteris filix-mas aggr. matched</span></span>
+<span><span class="co">#&gt; 2    Cephalanthera longifolia matched</span></span>
+<span><span class="co">#&gt; 3         Prenanthes purpurea matched</span></span>
+<span><span class="co">#&gt; 4            Anemone nemorosa matched</span></span>
+<span><span class="co">#&gt; 5 Epipactis helleborine aggr. matched</span></span>
+<span><span class="co">#&gt; 6            Sorbus aucuparia matched</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">obs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PlotObservationID"</span>, <span class="st">"TaxonName"</span>, <span class="st">"TaxonConcept"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    PlotObservationID                                            TaxonName</span></span>
+<span><span class="co">#&gt;               &lt;char&gt;                                               &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:              HU32                     Dryopteris filix-mas (L.) Schott</span></span>
+<span><span class="co">#&gt; 2:              HU32                Cephalanthera longifolia (L.) Fritsch</span></span>
+<span><span class="co">#&gt; 3:              HU32                               Prenanthes purpurea L.</span></span>
+<span><span class="co">#&gt; 4:              HU32                                  Anemone nemorosa L.</span></span>
+<span><span class="co">#&gt; 5:              HU32 Epipactis helleborine (L.) Crantz subsp. helleborine</span></span>
+<span><span class="co">#&gt; 6:              HU32                 Sorbus aucuparia L. subsp. aucuparia</span></span>
+<span><span class="co">#&gt;                   TaxonConcept</span></span>
+<span><span class="co">#&gt;                         &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:  Dryopteris filix-mas aggr.</span></span>
+<span><span class="co">#&gt; 2:    Cephalanthera longifolia</span></span>
+<span><span class="co">#&gt; 3:         Prenanthes purpurea</span></span>
+<span><span class="co">#&gt; 4:            Anemone nemorosa</span></span>
+<span><span class="co">#&gt; 5: Epipactis helleborine aggr.</span></span>
+<span><span class="co">#&gt; 6:            Sorbus aucuparia</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="name-matching-and-concept-mapping">Name matching and concept mapping<a class="anchor" aria-label="anchor" href="#name-matching-and-concept-mapping"></a>
+</h2>
+<p>A name in the plot data becomes a taxon of the expert system in three
+steps:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Name matching</strong> answers <em>which name of the
+backbone does this name stand for?</em> It removes the author citation,
+checks and corrects the spelling and follows a synonym to the accepted
+name. Every name has to pass this step, and it is what name resolution
+tools do against their checklist. It deals with names only.</li>
+<li>
+<strong>Concept assignment</strong> answers <em>which taxon concept
+of the backbone does the name mean?</em> The backbone is a closed list
+of taxon concepts, each with a defined extent, that is, a defined set of
+populations. A name can be matched without doubt and still leave open
+which of these concepts is meant, because the same name has been used
+for taxa of different extent. The name itself does not tell. Only the
+context, the other names used in the same survey or dataset, or explicit
+knowledge of how the name was used, for example the flora the surveyors
+followed, can decide. RESY assigns the concept the backbone gives the
+name; a wider reading has to be written into the data
+(<code>agg.</code>, <code>s. l.</code>). The result is
+<code>backbone_concept</code>, named by the accepted name of the
+concept.</li>
+<li>
+<strong>Counting for an expert taxon</strong> follows the hierarchy
+of the backbone from the assigned concept up to the closest taxon the
+expert system names. Once the concept is fixed, this step is
+unambiguous. The result is <code>TaxonConcept</code>.</li>
+</ol>
+<p>In the example plots, name matching changes many names, and many
+records count for a broader taxon than the one they were matched to:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">eunis</span><span class="op">)</span></span>
+<span><span class="va">as_written</span> <span class="op">&lt;-</span> <span class="fu">vegdata</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/vegdata/man/taxname.removeAuthors.html" class="external-link">taxname.removeAuthors</a></span><span class="op">(</span><span class="va">chk</span><span class="op">$</span><span class="va">scientificName</span><span class="op">)</span></span>
+<span><span class="va">renamed</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">chk</span><span class="op">$</span><span class="va">backbone_concept</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">chk</span><span class="op">$</span><span class="va">backbone_concept</span> <span class="op">!=</span> <span class="va">as_written</span></span>
+<span><span class="va">broader</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">chk</span><span class="op">$</span><span class="va">TaxonConcept</span><span class="op">)</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">chk</span><span class="op">$</span><span class="va">backbone_concept</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="va">chk</span><span class="op">$</span><span class="va">TaxonConcept</span> <span class="op">!=</span> <span class="va">chk</span><span class="op">$</span><span class="va">backbone_concept</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>names <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">chk</span><span class="op">)</span>,</span>
+<span>  renamed_by_name_matching <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">renamed</span><span class="op">)</span>,</span>
+<span>  counted_for_broader_expert_taxon <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">broader</span><span class="op">)</span>,</span>
+<span>  both <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">renamed</span> <span class="op">&amp;</span> <span class="va">broader</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                            names         renamed_by_name_matching </span></span>
+<span><span class="co">#&gt;                             1009                              182 </span></span>
+<span><span class="co">#&gt; counted_for_broader_expert_taxon                             both </span></span>
+<span><span class="co">#&gt;                              164                               43</span></span></code></pre></div>
+<p>Some of them show what each step does:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">examples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Bromus erectus Huds."</span>, <span class="st">"Tamus communis L."</span>,</span>
+<span>              <span class="st">"Galactites tomentosa Moench"</span>,</span>
+<span>              <span class="st">"Luzula multiflora (Ehrh.) Lej."</span>,</span>
+<span>              <span class="st">"Acer obtusatum Waldst. &amp; Kit. ex Willd."</span>,</span>
+<span>              <span class="st">"Rubus fruticosus L., nom. amb."</span>, <span class="st">"Lonicera japonica Thunb."</span><span class="op">)</span></span>
+<span><span class="va">two_steps</span> <span class="op">&lt;-</span> <span class="va">chk</span><span class="op">[</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">examples</span>, <span class="va">chk</span><span class="op">$</span><span class="va">scientificName</span><span class="op">)</span>,</span>
+<span>                 <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"backbone_concept"</span>, <span class="st">"match"</span>, <span class="st">"TaxonConcept"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">two_steps</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span><span class="va">two_steps</span></span>
+<span><span class="co">#&gt;                            scientificName      backbone_concept    match</span></span>
+<span><span class="co">#&gt; 1                    Bromus erectus Huds.      Bromopsis erecta    exact</span></span>
+<span><span class="co">#&gt; 2                       Tamus communis L.    Dioscorea communis    exact</span></span>
+<span><span class="co">#&gt; 3             Galactites tomentosa Moench Galactites tomentosus simplify</span></span>
+<span><span class="co">#&gt; 4          Luzula multiflora (Ehrh.) Lej.     Luzula multiflora    exact</span></span>
+<span><span class="co">#&gt; 5 Acer obtusatum Waldst. &amp; Kit. ex Willd.        Acer obtusatum    exact</span></span>
+<span><span class="co">#&gt; 6          Rubus fruticosus L., nom. amb.        Rubus plicatus    exact</span></span>
+<span><span class="co">#&gt; 7                Lonicera japonica Thunb.     Lonicera japonica    exact</span></span>
+<span><span class="co">#&gt;              TaxonConcept</span></span>
+<span><span class="co">#&gt; 1        Bromopsis erecta</span></span>
+<span><span class="co">#&gt; 2      Dioscorea communis</span></span>
+<span><span class="co">#&gt; 3   Galactites tomentosus</span></span>
+<span><span class="co">#&gt; 4 Luzula campestris aggr.</span></span>
+<span><span class="co">#&gt; 5       Acer opalus aggr.</span></span>
+<span><span class="co">#&gt; 6       Rubus sect. Rubus</span></span>
+<span><span class="co">#&gt; 7                Lonicera</span></span></code></pre></div>
+<ul>
+<li>
+<strong>A new name, the same taxon.</strong>
+<code>Bromus erectus</code>, <code>Tamus communis</code> and the
+spelling variant <code>Galactites tomentosa</code> are names of taxa
+that EuroSL accepts under another name. Name matching finds that name,
+the concept is not in doubt, and the expert system names the taxon
+itself. A name resolution tool does the same, although a global
+checklist may accept yet another name.</li>
+<li>
+<strong>The same name, counted for a broader taxon.</strong>
+<code>Luzula multiflora</code> and <code>Acer obtusatum</code> pass name
+matching unchanged, as correctly spelled accepted names. EUNIS names the
+aggregates they belong to, <code>Luzula campestris aggr.</code> and
+<code>Acer opalus aggr.</code>, not the species, so the records count
+for these. Only the hierarchy of the backbone makes the connection; with
+the matched name alone, the records would count for no taxon of the
+expert system.</li>
+<li>
+<strong>A name of unclear extent.</strong>
+<code>Rubus fruticosus L.</code> is an ambiguous name. Name matching
+takes it to the species its type belongs to,
+<code>Rubus plicatus</code>, but most surveyors use the name for the
+whole aggregate. Here the difference does not matter, because EUNIS
+names <code>Rubus sect. Rubus</code>, which holds both; had EUNIS named
+<code>Rubus plicatus</code>, the record would count for it, whatever the
+surveyor meant. Write <code>Rubus fruticosus agg.</code> in your data
+when you mean the aggregate.</li>
+<li>
+<strong>A genus in a species group</strong> stands for all its
+species. EUNIS names the genus <code>Lonicera</code> among the shrubs,
+so <code>Lonicera japonica</code>, a climber, counts as a shrub. In one
+of the example plots, a reed bed with 15% of this species, the shrub
+cover keeps the plot out of the reed bed types.</li>
+</ul>
+<p>The <em>Festuca rubra</em> records of the figure above show how
+context can decide which concept a name means. Some plots of the example
+data record <em>F. rubra</em> subsp. <em>commutata</em> (<em>F.
+nigrescens</em>) and <em>F. microphylla</em>; others only
+<code>Festuca rubra L.</code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fest</span> <span class="op">&lt;-</span> <span class="va">species</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^Festuca (rubra|nigrescens|microphylla)"</span>,</span>
+<span>                      <span class="va">species</span><span class="op">$</span><span class="va">scientificName</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">fest</span><span class="op">$</span><span class="va">name</span> <span class="op">&lt;-</span> <span class="fu">vegdata</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/vegdata/man/taxname.removeAuthors.html" class="external-link">taxname.removeAuthors</a></span><span class="op">(</span><span class="va">fest</span><span class="op">$</span><span class="va">scientificName</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">fest</span><span class="op">$</span><span class="va">name</span>, <span class="va">fest</span><span class="op">$</span><span class="va">PlotObservationID</span>,</span>
+<span>             <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" + "</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;                                  Festuca microphylla </span></span>
+<span><span class="co">#&gt;                                                    4 </span></span>
+<span><span class="co">#&gt; Festuca microphylla + Festuca rubra subsp. commutata </span></span>
+<span><span class="co">#&gt;                                                    1 </span></span>
+<span><span class="co">#&gt;                                   Festuca nigrescens </span></span>
+<span><span class="co">#&gt;                                                    1 </span></span>
+<span><span class="co">#&gt;                                        Festuca rubra </span></span>
+<span><span class="co">#&gt;                                                    9 </span></span>
+<span><span class="co">#&gt;                       Festuca rubra subsp. commutata </span></span>
+<span><span class="co">#&gt;                                                   12 </span></span>
+<span><span class="co">#&gt;                     Festuca rubra subsp. microphylla </span></span>
+<span><span class="co">#&gt;                                                    1</span></span></code></pre></div>
+<p><code>Festuca rubra</code> never occurs in a plot together with one
+of the narrower taxa. Where a survey distinguishes them elsewhere,
+<code>Festuca rubra</code> in that survey most likely means the species
+in the narrow sense; where a survey never does, it may mean the
+aggregate. The example data do not say which plots come from which
+survey, so the question stays open here; with your own data, check the
+names of each dataset or the flora it was recorded with.</p>
+<p>Name matching can be done with any reference list, global or
+regional. Assigning the concept needs knowledge of the data. Counting
+for an expert taxon needs a backbone that has the taxa of the expert
+system, aggregates included, and their place in a hierarchy; this is why
+the expert system declares its backbone.</p>
 </div>
 <div class="section level2">
 <h2 id="names-that-cannot-be-used">Names that cannot be used<a class="anchor" aria-label="anchor" href="#names-that-cannot-be-used"></a>
 </h2>
 <p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> lists the names that do not count for any
 expert taxon although they might, in two parts:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 1009 names checked: 970 matched (96.1%), 39 not matched (3.9%).</span></span>
+<span><span class="co">#&gt; 1009 names checked: 975 matched (96.6%), 34 not matched (3.4%).</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Potentially important (16):</span></span>
+<span><span class="co">#&gt; Potentially important (12):</span></span>
 <span><span class="co">#&gt;   broader than expert taxon (1): Salix cinerea L.</span></span>
-<span><span class="co">#&gt;   expert taxon not in backbone (4): Bupleurum baldense Turra,</span></span>
-<span><span class="co">#&gt;     Centaurea triumfetti All., Centaurea triumfettii All.,</span></span>
-<span><span class="co">#&gt;     Polygala nicaeensis Risso ex W.D.J.Koch</span></span>
-<span><span class="co">#&gt;   fuzzy unconfirmed (3): Hieracium sylvaticum (L.) L., Narcissus poëticus L.,</span></span>
-<span><span class="co">#&gt;     Populus canescens (Aiton) Sm.</span></span>
-<span><span class="co">#&gt;   level unclear (1): Alchemilla saxatilis (group)</span></span>
+<span><span class="co">#&gt;   concept unclear (1): Alchemilla saxatilis (group)</span></span>
 <span><span class="co">#&gt;   misapplied name (1): Valantia hispida auct. Fl. Tosc., non L.</span></span>
-<span><span class="co">#&gt;   not found (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
-<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Odontites rubra (Baumg.) Opiz,</span></span>
-<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.,</span></span>
-<span><span class="co">#&gt;     Taraxacum erythrosperma (group),</span></span>
+<span><span class="co">#&gt;   not found (3): Odontites rubra (Baumg.) Opiz, Rubus glandulosus Bellardi,</span></span>
+<span><span class="co">#&gt;     Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.</span></span>
+<span><span class="co">#&gt;   spelling unclear (6): Artemisia caerulescens L. var. palmata (Lam.) Fiori,</span></span>
+<span><span class="co">#&gt;     Cerastium arvense L. var. etruscum Fiori, Hieracium sylvaticum (L.) L.,</span></span>
+<span><span class="co">#&gt;     Juniperus communis L. subsp. saxatilis (Pall.) A.E.Murray,</span></span>
+<span><span class="co">#&gt;     Melica minuta L. var. arrecta (Kuntze) Fiori,</span></span>
 <span><span class="co">#&gt;     Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Probably unimportant (23):</span></span>
-<span><span class="co">#&gt;   coarse rank (23): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,</span></span>
+<span><span class="co">#&gt; Probably unimportant (22):</span></span>
+<span><span class="co">#&gt;   coarse rank (22): Allium sp., Anthoxanthum sp., Asparagus sp., Carex sp.,</span></span>
 <span><span class="co">#&gt;     Cirsium sp., Crocus sp., Cuscuta sp., Dianthus sp., Festuca sp., Galium sp.,</span></span>
 <span><span class="co">#&gt;     Hieracium sp., Linaria sp., Medicago sp., Odontites sp., Orchis sp.,</span></span>
-<span><span class="co">#&gt;     Potentilla sp., Ranunculus sp., Rubus sp., Taraxacum sp., Tragopogon sp.,</span></span>
-<span><span class="co">#&gt;     Trifolium sp., Vicia sp., Viola sp.</span></span></code></pre></div>
+<span><span class="co">#&gt;     Potentilla sp., Rubus sp., Taraxacum sp., Tragopogon sp., Trifolium sp.,</span></span>
+<span><span class="co">#&gt;     Vicia sp., Viola sp.</span></span></code></pre></div>
 <p>The names the backbone does not hold at all have the status
 <code>not_found</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">taxon_resolution</span></span>
 <span><span class="va">tr</span><span class="op">[</span><span class="va">tr</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="st">"not_found"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientificName"</span>, <span class="st">"reason"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                                                                    scientificName</span></span>
-<span><span class="co">#&gt; 461                                      Cerastium arvense L. var. etruscum Fiori</span></span>
+<span><span class="co">#&gt; 548                                                    Rubus glandulosus Bellardi</span></span>
 <span><span class="co">#&gt; 652                                                 Odontites rubra (Baumg.) Opiz</span></span>
 <span><span class="co">#&gt; 664 Tanacetum corymbosum (L.) Sch.Bip. var. tenuifolium (Willd.) Briq. et Cavill.</span></span>
-<span><span class="co">#&gt; 704                           Thymus striatus Vahl var. ophioliticus (Lac.) Fiori</span></span>
-<span><span class="co">#&gt; 712                                               Taraxacum erythrosperma (group)</span></span>
-<span><span class="co">#&gt; 943                           Artemisia caerulescens L. var. palmata (Lam.) Fiori</span></span>
 <span><span class="co">#&gt;                                                   reason</span></span>
-<span><span class="co">#&gt; 461 not in the backbone; genus used by the expert system</span></span>
+<span><span class="co">#&gt; 548 not in the backbone; genus used by the expert system</span></span>
 <span><span class="co">#&gt; 652 not in the backbone; genus used by the expert system</span></span>
-<span><span class="co">#&gt; 664 not in the backbone; genus used by the expert system</span></span>
-<span><span class="co">#&gt; 704 not in the backbone; genus used by the expert system</span></span>
-<span><span class="co">#&gt; 712 not in the backbone; genus used by the expert system</span></span>
-<span><span class="co">#&gt; 943 not in the backbone; genus used by the expert system</span></span></code></pre></div>
+<span><span class="co">#&gt; 664 not in the backbone; genus used by the expert system</span></span></code></pre></div>
 <p><strong>Potentially important</strong> names may change a
 classification:</p>
 <ul>
@@ -375,13 +696,18 @@ broader than the one the expert system names; determine it more
 precisely if possible.</li>
 <li>
 <code>expert taxon not in backbone</code>: the expert system names a
-taxon that the backbone lacks (for example an aggregate it does not
-distinguish), so the records of this species cannot count for it. This
-is for the authors of the expert system and of the backbone to
-resolve.</li>
+taxon that the backbone lacks, so the records of this species cannot
+count for it. This is for the authors of the expert system and of the
+backbone to resolve. An aggregate that the backbone lacks, where it has
+the species of the same name, is no such case: the records of that
+species and the taxa below it count for the aggregate (for example a
+record of <code>Hedera helix L.</code> for an expert taxon
+<code>Hedera helix agg.</code> where the backbone has only the species);
+records of the other species the aggregate may include do not.</li>
 <li>
-<code>level unclear</code>: an aggregate or <code>s. str.</code>
-name that the backbone cannot place.</li>
+<code>concept unclear</code>: the rank of the name is clear, but not
+the extent of the taxon meant: an aggregate that the backbone does not
+have, or an <code>s. str.</code> name.</li>
 </ul>
 <p><strong>Probably unimportant</strong> names cannot affect the rules:
 records determined only to genus or a higher rank, uncertain
@@ -389,57 +715,51 @@ determinations, and names of genera the expert system does not use.</p>
 <p>Names the backbone knows but the expert system does not use
 (<code>not_used</code>) are no problem: like all records, they count for
 the total cover and the number of species of a plot.</p>
-</div>
-<div class="section level2">
-<h2 id="other-name-matching-tools">Other name-matching tools<a class="anchor" aria-label="anchor" href="#other-name-matching-tools"></a>
-</h2>
-<p>Several tools standardise plant names. The Taxonomic Name Resolution
-Service (TNRS; Boyle et al. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>), available in R
-through the <a href="https://cran.r-project.org/package=TNRS" class="external-link">TNRS
-package</a>, corrects spellings and resolves synonyms to the accepted
-names of a global source such as World Flora Online, through an online
-service. It answers the question “what is the accepted name of this
-name?”.</p>
-<p>An expert system asks a further question: does a record count for a
-taxon the expert system names, which may be an aggregate, a section or a
-genus? This needs the hierarchy of taxon concepts, aggregates included,
-as EuroSL holds it (the <em>Festuca ovina</em> aggregate above). EuroSL
-is also the list the bundled expert systems declare, so their names and
-the backbone share one set of taxon concepts, and RESY ships it, so
-names are matched without a connection. Data that follow another list
-can be standardised with TNRS first; RESY then matches the accepted
-names along EuroSL.</p>
-</div>
-<div class="section level2">
-<h2 id="older-expert-systems">Older expert systems<a class="anchor" aria-label="anchor" href="#older-expert-systems"></a>
-</h2>
-<p>The published EUNIS-ESy releases list species aggregations in Section
-1: each aggregate name with the names it includes. For these expert
-systems the names in the plot data must be written as in the expert
-system; RESY merges the names each aggregation lists and classifies them
-as they are.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_2025</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resy_classify.html">resy_classify</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">header</span>, scheme <span class="op">=</span> <span class="st">"EUNIS"</span>,</span>
-<span>                          version <span class="op">=</span> <span class="st">"2025-10-03"</span><span class="op">)</span></span></code></pre></div>
+<p>The table of <code><a href="../reference/resy_check_taxonomy.html">resy_check_taxonomy()</a></code> relates every name as
+submitted to the backbone concept it was matched to and the expert taxon
+concept it counts for. RESY does not change the names in your data; the
+result of <code><a href="../reference/resy_classify.html">resy_classify()</a></code> holds them in
+<code>TaxonName</code> next to their <code>TaxonConcept</code>. Keep the
+table together with the name and version of the backbone
+(<code>eunis$backbone</code>) as the record of how the names were
+harmonised: backbones change between versions, and the same name may be
+matched differently a year later.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Boyle B, Hopkins N, Lu Z, Raygoza Garay JA et al. (<a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>) The taxonomic
-name resolution service: an online tool for automated standardization of
-plant names. – <em>BMC Bioinformatics</em> 14, 16. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">https://doi.org/10.1186/1471-2105-14-16</a></p>
+<p>Berendsohn WG (<a href="https://doi.org/10.2307/1222443" class="external-link">1995</a>)
+The concept of “potential taxa” in databases. – <em>Taxon</em> 44,
+207–212. <a href="https://doi.org/10.2307/1222443" class="external-link">https://doi.org/10.2307/1222443</a></p>
+<p>Boyle B, Hopkins N, Lu Z, Raygoza Garay JA, Mozzherin D, Rees T,
+Matasci N, Narro ML, Piel WH, Mckay SJ, Lowry S, Freeland C, Peet RK,
+Enquist BJ (<a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">2013</a>)
+The taxonomic name resolution service: an online tool for automated
+standardization of plant names. – <em>BMC Bioinformatics</em> 14, 16. <a href="https://doi.org/10.1186/1471-2105-14-16" class="external-link">https://doi.org/10.1186/1471-2105-14-16</a></p>
 <p>Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status
 and habitat type drive species pool completeness in a Mediterranean
 biodiversity hotspot.</p>
+<p>Chamberlain S, Szöcs E (<a href="https://f1000research.com/articles/2-191/v2" class="external-link">2013</a>) taxize:
+taxonomic search and retrieval in R. – <em>F1000Research</em> 2, 191. <a href="https://f1000research.com/articles/2-191/v2" class="external-link">https://f1000research.com/articles/2-191/v2</a></p>
 <p>Chytrý M, Tichý L, Hennekens SM, Knollová I et al. (<a href="https://doi.org/10.1111/avsc.12519" class="external-link">2020</a>) EUNIS Habitat
 Classification: expert system, characteristic species combinations and
 distribution maps of European habitats. – <em>Applied Vegetation
 Science</em> 23, 648–675. <a href="https://doi.org/10.1111/avsc.12519" class="external-link">https://doi.org/10.1111/avsc.12519</a></p>
+<p>Colling G (<a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">2026</a>) taxify:
+Offline Taxonomic Name Matching Against Darwin Core Backbones. – R
+package version 0.7.1. <a href="https://doi.org/10.32614/CRAN.package.taxify" class="external-link">https://doi.org/10.32614/CRAN.package.taxify</a></p>
 <p>Euro+Med (2006+) Euro+Med PlantBase – the information resource for
 Euro-Mediterranean plant diversity. <a href="https://europlusmed.org" class="external-link">https://europlusmed.org</a></p>
 <p>Jansen F, Dengler J (<a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">2010</a>) Plant
 names in vegetation databases – a neglected source of bias. –
 <em>Journal of Vegetation Science</em> 21, 1179–1186. <a href="https://doi.org/10.1111/j.1654-1103.2010.01209.x" class="external-link">https://doi.org/10.1111/j.1654-1103.2010.01209.x</a></p>
+<p>Kindt R (<a href="https://doi.org/10.1002/aps3.11388" class="external-link">2020</a>)
+WorldFlora: An R package for exact and fuzzy matching of plant names
+against the World Flora Online taxonomic backbone data. –
+<em>Applications in Plant Sciences</em> 8, e11388. <a href="https://doi.org/10.1002/aps3.11388" class="external-link">https://doi.org/10.1002/aps3.11388</a></p>
+<p>Santovito D, Chiarucci A, Rocchini D, Santi E et al. (<a href="https://doi.org/10.1016/j.ecoinf.2025.103543" class="external-link">2026</a>) Bridging
+biodiversity gaps: Assessing R tools for harmonising vascular plant
+records. – <em>Ecological Informatics</em> 93, 103543. <a href="https://doi.org/10.1016/j.ecoinf.2025.103543" class="external-link">https://doi.org/10.1016/j.ecoinf.2025.103543</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
