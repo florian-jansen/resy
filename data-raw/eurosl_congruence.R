@@ -17,8 +17,8 @@ suppressMessages({
 })
 
 args <- commandArgs(trailingOnly = TRUE)
-db <- if (length(args) >= 1) args[1] else
-  "/home/jansen/aGitRepos/reflists/EuroSL/results/EuroSL.sqlite"
+source("data-raw/eurosl_latest.R")
+db <- if (length(args) >= 1) args[1] else eurosl_latest()
 outdir <- if (length(args) >= 2) args[2] else "data-raw/eurosl-congruence"
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
@@ -108,7 +108,7 @@ resolve <- function(names) {
                           paste("candidate", label(cand))), NA_character_)
   data.table(Name = r$name, TaxonUsageID = r$usage, cid = r$concept, match = r$match,
              synonym = r$usage %in% sp$TaxonUsageID[sp$SYNONYM],
-             issue = fifelse(r$issue %in% "not_found", NA_character_, r$issue),
+             issue = fifelse(r$issue %in% c("not_found", "spelling_unclear"), NA_character_, r$issue),
              hint = hint)
 }
 

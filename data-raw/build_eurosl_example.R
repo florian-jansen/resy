@@ -13,7 +13,8 @@
 
 suppressMessages(pkgload::load_all(quiet = TRUE))
 
-eurosl <- "/home/jansen/aGitRepos/reflists/EuroSL/results/EuroSL.sqlite"
+source("data-raw/eurosl_latest.R")
+eurosl <- eurosl_latest()
 out <- "inst/extdata/eurosl_example.csv.xz"
 
 con <- DBI::dbConnect(RSQLite::SQLite(), eurosl)
@@ -51,7 +52,7 @@ for (scheme in c("Apennine-test", "EUNIS")) {
   a <- classify(eurosl, scheme)
   b <- classify(out, scheme)
   same_types <- identical(a$result.classification, b$result.classification)
-  cols <- c("scientificName", "TaxonName", "status", "importance")
+  cols <- c("scientificName", "TaxonConcept", "TaxonConceptID", "status", "importance")
   same <- function(x, y) all((x == y) %in% TRUE | (is.na(x) & is.na(y)))
   same_names <- nrow(a$taxon_resolution) == nrow(b$taxon_resolution) &&
     all(vapply(cols, function(k) same(a$taxon_resolution[[k]], b$taxon_resolution[[k]]),

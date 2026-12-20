@@ -43,6 +43,16 @@
   only the species `X`) is anchored at the species: records of the species and
   the taxa below it count for the aggregate instead of being reported as
   `expert taxon not in backbone`.
+* `EUNIS 2025-10-03-EuroSL` is rebuilt with the current EuroSL 2026-11-24 from
+  https://eurosl.infinitenature.org (aggregates now `aggr.`); the bundled
+  extract `eurosl_example.csv.xz` with it. Misspelled names of the release are
+  corrected (`data-raw/eurosl-congruence/EUNIS-2025-10-03_corrections.tsv`),
+  aggregates EuroSL lacks are renamed to their species (`Bupleurum baldense
+  aggr.` to *B. baldense* and *B. gussonei*,
+  `EUNIS-2025-10-03_additions.tsv`), hybrid formulas are
+  written as in EuroSL, and the 125 names EuroSL does not have (hybrids, algae,
+  cultivated forms, taxa missing in EuroSL) are deleted from the species groups
+  (see `EUNIS-2025-10-03_names_used.tsv`).
 * A name with `aff.` is matched to the taxon above the one it names (its
   aggregate, species or genus) instead of being ignored.
 
