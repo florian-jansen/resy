@@ -17,6 +17,20 @@
 #' the expert system, or they are broader than an expert taxon) or probably
 #' unimportant; `summary()` lists both.
 #'
+#' With the vegdata package (2.0.0 or later) installed, names are matched with
+#' [vegdata::taxname.match()]: as written, without author citation, as
+#' aggregate, as a spelling variant by the rules of botanical Latin (y/i, double
+#' letters, ph/f, gender endings: `Fagus sylvaticus`, `Festuca rupicolla`) and
+#' with a typo of one letter (`Fagus sylvatia`). A name farther from a backbone
+#' name is not matched: it may be another taxon (`Knautia ceretanica`, close to
+#' `K. ceretana`); `status` is `"spelling_unclear"` and `reason` gives the name
+#' it is close to. Names of several taxa (`Juncus effusus/conglomeratus`, also
+#' with `+` or ` or `) count for the lowest backbone taxon that holds all of
+#' them, an aggregate or the genus. Without vegdata, RESY matches names as
+#' written, without author citation and as aggregate, and names with `/` as
+#' above. Names marked `(cult.)` count only for an expert taxon written the
+#' same way.
+#'
 #' This is a purely offline check; no external name-resolution service is
 #' called.
 #'

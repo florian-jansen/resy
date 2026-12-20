@@ -10,13 +10,11 @@
 # names of the same length that R does not export; webR then links them to a
 # stub and fmatch() itself is unchanged.
 #
-# The App and the Maker match species names without vegdata, against EuroSL
-# prepared here: for each shipped expert system with a taxonomic backbone, the
-# part of EuroSL it names (with children, synonyms and ancestors) inside the
-# RESY library; the whole of EuroSL as a library loaded on demand (systems the
-# user brings, the Maker). EuroSL is read with vegdata from the option
-# `resy.backbone` or the environment variable RESY_BACKBONE (an SQLite or CSV
-# file), else from the list installed for vegdata.
+# The App and the Maker match species names against the whole of EuroSL,
+# prepared here with the names of the shipped expert systems resolved, as a
+# library loaded on demand. EuroSL is read from the option `resy.backbone` or
+# the environment variable RESY_BACKBONE (an SQLite or CSV file), else from a
+# release downloaded with resy_download_backbone() or the one RESY ships.
 #
 # A site may start with another system and other example plots than RESY's:
 # RESY_DEFAULT_SYSTEM (a shipped scheme, chosen first in the App and opened
@@ -173,9 +171,9 @@ loadNamespace("fastmatch")
 
 # EuroSL for the App and the Maker (see above).
 if (nzchar(Sys.getenv("RESY_BACKBONE"))) options(resy.backbone = Sys.getenv("RESY_BACKBONE"))
-eurosl <- RESY:::.resy_backbone_get("EuroSL")
+backbones <- list(EuroSL = RESY:::.resy_backbone_get("EuroSL"))
+experts <- list()
 classifications <- file.path(lib, "RESY", "extdata", "classifications")
-other_backbones <- list()
 for (scheme in list.dirs(classifications, full.names = FALSE, recursive = FALSE)) {
   for (version in list.dirs(file.path(classifications, scheme), full.names = FALSE, recursive = FALSE)) {
     parsed <- RESY::resy_load_expert(scheme = scheme, version = version, location = "package")
@@ -184,25 +182,22 @@ for (scheme in list.dirs(classifications, full.names = FALSE, recursive = FALSE)
     dir.create(target, recursive = TRUE, showWarnings = FALSE)
     saveRDS(parsed, file.path(target, paste0(version, ".rds")), compress = "xz")
     if (is.null(parsed$backbone)) next
-    target <- file.path(lib, "RESY", "extdata", "backbone", scheme)
-    dir.create(target, recursive = TRUE, showWarnings = FALSE)
-    # A system along another backbone (e.g. GermanSL) takes its part
-    # from the list installed for vegdata.
-    bb <- if (identical(parsed$backbone$name, "EuroSL")) eurosl else
-      RESY:::.resy_backbone_get(parsed$backbone$name, source = NULL,
-                                version = parsed$backbone$version)
-    other_backbones[[parsed$backbone$name]] <- bb
-    saveRDS(RESY:::.resy_backbone_prepare(bb, list(parsed)),
-            file.path(target, paste0(version, ".rds")), compress = "xz")
+    name <- parsed$backbone$name
+    # A system along another backbone (e.g. GermanSL) uses the release
+    # downloaded for it.
+    if (is.null(backbones[[name]]))
+      backbones[[name]] <- RESY:::.resy_backbone_get(name, source = NULL,
+                                                     version = parsed$backbone$version)
+    experts[[name]] <- c(experts[[name]], list(parsed))
   }
 }
-# The whole of each backbone the shipped systems use, one file per backbone.
+# The whole of each backbone the shipped systems use, one file per backbone,
+# with the names of those systems resolved.
 backbone <- file.path(work, "backbone")
 dir.create(backbone)
-saveRDS(RESY:::.resy_backbone_prepare(eurosl), file.path(backbone, "EuroSL.rds"), compress = "xz")
-for (name in setdiff(names(other_backbones), "EuroSL"))
-  saveRDS(RESY:::.resy_backbone_prepare(other_backbones[[name]]), file.path(backbone, paste0(name, ".rds")),
-          compress = "xz")
+for (name in names(backbones))
+  saveRDS(RESY:::.resy_backbone_prepare(backbones[[name]], experts[[name]] %||% list()),
+          file.path(backbone, paste0(name, ".rds")), compress = "xz")
 example_files <- Sys.getenv(c("RESY_EXAMPLE_SPECIES", "RESY_EXAMPLE_SITES"))
 if (any(nzchar(example_files))) {
   stopifnot(all(file.exists(example_files)))
@@ -233,7 +228,7 @@ file.create(file.path(lib, "RESY", "data", ".mount"))
 images <- list(resy = library_image(lib, "resy", function(x)
                  runtime_files(x) & (!startsWith(x, "RESY/data/") | endsWith(x, "/.mount")) &
                    !endsWith(x, "data_example_altitude.tif") &
-                   !grepl("^RESY/extdata/(esy_synonym_layer|eurosl_example)", x)),
+                   !grepl("^RESY/extdata/backbone/[^/]+\\.csv\\.xz$", x)),
                core = library_image(file.path(work, "core"), "core", runtime_files),
                tables = library_image(file.path(work, "tables"), "tables", runtime_files),
                gis = library_image(gis, "gis"),
@@ -247,7 +242,7 @@ writeLines(jsonlite::toJSON(c(list(resy = resy_version, commit = commit, r = web
                                    fastmatch = fm_version, eunis_versions = I(eunis_versions),
                                    backbone = list(name = "EuroSL",
                                                    url = "https://eurosl.infinitenature.org",
-                                                   version = eurosl$version),
+                                                   version = backbones$EuroSL$version),
                                    images = images),
                               as.list(site_options[nzchar(site_options)])),
                             auto_unbox = TRUE),

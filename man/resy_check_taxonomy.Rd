@@ -47,6 +47,20 @@ cannot be used are marked as potentially important (their genus is used by
 the expert system, or they are broader than an expert taxon) or probably
 unimportant; \code{summary()} lists both.
 
+With the vegdata package (2.0.0 or later) installed, names are matched with
+\code{\link[vegdata:taxname.match]{vegdata::taxname.match()}}: as written, without author citation, as
+aggregate, as a spelling variant by the rules of botanical Latin (y/i, double
+letters, ph/f, gender endings: \verb{Fagus sylvaticus}, \verb{Festuca rupicolla}) and
+with a typo of one letter (\verb{Fagus sylvatia}). A name farther from a backbone
+name is not matched: it may be another taxon (\verb{Knautia ceretanica}, close to
+\verb{K. ceretana}); \code{status} is \code{"spelling_unclear"} and \code{reason} gives the name
+it is close to. Names of several taxa (\verb{Juncus effusus/conglomeratus}, also
+with \code{+} or \code{or}) count for the lowest backbone taxon that holds all of
+them, an aggregate or the genus. Without vegdata, RESY matches names as
+written, without author citation and as aggregate, and names with \code{/} as
+above. Names marked \code{(cult.)} count only for an expert taxon written the
+same way.
+
 This is a purely offline check; no external name-resolution service is
 called.
 

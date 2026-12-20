@@ -3,35 +3,28 @@
 # An expert system whose Section 1 names a taxonomic backbone (instead of
 # listing species aggregations) is evaluated along the backbone's taxon tree: a
 # plot taxon counts for an expert taxon if the backbone places it at or below
-# that taxon. Names are resolved with vegdata, using only matching steps that
-# keep the taxon concept.
+# that taxon. Names are matched with vegdata::taxname.match() when vegdata is
+# installed, otherwise by RESY itself (.resy_match_names()), using only
+# matching steps that keep the taxon concept.
 
 .resy_backbone_cache <- new.env(parent = emptyenv())
-
-# Pointer from the deprecated synonym-layer functions to the backbone.
-.resy_backbone_hint <- paste(
-  "Expert systems with a taxonomic backbone (the bundled default versions)",
-  "match species names along the backbone; check names with resy_check_taxonomy().")
 
 # Matching steps of vegdata::taxname.match() that keep the taxon concept. Left
 # out: "infraspecific" and "genus" (widen a name). The "aggregate" step maps
 # agg./s. l. to the aggregate; its fallback "aggregate as species" is rejected.
 # "simplify" catches spelling variants by the rules of botanical Latin (y/i,
-# double letters, gender endings: Fagus sylvaticus, Festuca rupicolla); it is
-# used only where vegdata keeps rank markers and s. str./s. l. (keep.concept),
-# and it counts only for a name with an epithet whose genus stays as written:
-# the endings of genus names are too short to tell genera apart (Pycreus,
-# Picris), and another genus is no spelling variant (Bunias, Bunium).
-# "combination" matches names of several taxa ("Juncus effusus/conglomeratus",
-# "+", " or ") to the lowest taxon containing all of them: an aggregate, or
-# the genus. Misapplied names ("auct.") are never matched by vegdata.
+# double letters, gender endings: Fagus sylvaticus, Festuca rupicolla); vegdata
+# keeps rank markers and s. str./s. l. (keep.concept), and it counts only for a
+# name with an epithet whose genus stays as written: the endings of genus names
+# are too short to tell genera apart (Pycreus, Picris), and another genus is no
+# spelling variant (Bunias, Bunium). "fuzzy" takes typos only (one letter);
+# farther names are often correctly spelled names of other taxa (Knautia
+# ceretanica, near K. ceretana), reported with the name they are near
+# ("spelling_unclear"). "combination" matches names of several taxa ("Juncus
+# effusus/conglomeratus", "+", " or ") to the lowest taxon containing all of
+# them: an aggregate, or the genus. Misapplied names ("auct.") are never
+# matched by vegdata.
 .resy_backbone_steps <- c("exact", "aggregate", "simplify", "fuzzy", "accepted genus", "combination")
-
-# A "fuzzy" match counts only when the name differs from the backbone name by
-# at most this many letters (a typo). Farther matches are often correctly
-# spelled names of other species (Knautia ceretanica, near K. ceretana); they
-# are not matched (issue "spelling_unclear") and the near name is reported.
-.resy_fuzzy_max <- 1L
 
 # Genus of a name, without a hybrid sign.
 .resy_genus <- function(x) sub(" .*", "", sub("^(\u00d7\\s*|x )", "", trimws(x)))
@@ -43,14 +36,27 @@
 # matched to the taxon above the named one (its aggregate, species or genus).
 .resy_aff_re <- "(^|\\s)aff\\.(\\s|$)"
 # Names whose extent differs from the plain species.
-.resy_broad_re <- "\\s(aggr?\\.|s\\. ?l\\.|sensu lato|coll\\.|\\(group\\))(\\s|$)"
-.resy_strict_re <- "\\s(s\\. ?str\\.|sensu stricto)(\\s|$)"
-# Ranks (vegdata codes) a broad name may resolve to.
-.resy_broad_ranks <- c("AGG", "AG2", "AG3", "GRP", "SER", "SEC", "SGE")
-# Ranks from the genus upwards: records at these ranks are too coarse to count
-# for any species.
-.resy_coarse_ranks <- c("GAT", "TRI", "SFA", "FAM", "ORD", "ORA", "KLA", "UKL",
-                        "CL6", "ABT", "UAB", "ROOT")
+.resy_broad_re <- "\\s(aggr?\\.|s\\. ?l\\.|sens\\. ?lat\\.|sensu lato|coll\\.|\\(group\\))(\\s|$)"
+.resy_strict_re <- "\\s(s\\. ?str\\.|sens\\. ?str\\.|sensu stricto)(\\s|$)"
+# Planted taxa ("Fagus sylvatica (cult.)"): expert systems name them apart from
+# the wild taxon, so they are never matched to a backbone concept and count
+# only as written.
+.resy_cultivated_re <- "\\(cult\\.?\\)"
+# Classes of backbone ranks, by the rank names of EuroSL and the rank codes of
+# lists standardised by vegdata (GermanSL): `broad`, the ranks a broad name
+# (agg., s. l., coll.) may resolve to; `coarse`, the genus and the ranks above
+# it, whose records are too coarse to count for any species.
+.resy_rank_classes <- list(
+  broad = c("Aggregate", "Coll. species", "Aggregate group", "Species Group", "Section",
+            "Subsection bot.", "Subgenus", "Section list", "Unranked (infrageneric)",
+            "AGG", "AG2", "AG3", "GRP", "SER", "SEC", "SGE"),
+  coarse = c("Genus", "Tribe", "Subfamily", "Family", "Order", "Superorder", "Subclass",
+             "Class", "Subdivision", "Division", "Phylum", "Suprageneric Taxon", "taxon root",
+             "GAT", "TRI", "SFA", "FAM", "ORD", "ORA", "KLA", "UKL", "CL6", "ABT", "UAB", "ROOT")
+)
+
+# Whether each rank in `rank` belongs to rank class `class`.
+.resy_rank_is <- function(rank, class) rank %in% .resy_rank_classes[[class]]
 
 # Backbone declaration of a Section 1 body: the first line with text holds the
 # backbone name, its URL and optionally a version ("EuroSL
@@ -76,7 +82,7 @@
 #' @description
 #' `r lifecycle::badge("experimental")`
 #' Reads the taxonomic reference list that an expert system declares in
-#' Section 1 (for EUNIS: EuroSL), through the vegdata package.
+#' Section 1 (for EUNIS: EuroSL).
 #'
 #' Where the list comes from, in order:
 #' 1. `source`, if given: a path to an SQLite file holding the list in a table
@@ -84,22 +90,27 @@
 #'    the list;
 #' 2. the option `resy.backbone` (same forms), e.g.
 #'    `options(resy.backbone = "~/EuroSL.sqlite")`;
-#' 3. the reference list of that name installed for vegdata
-#'    (see `vegdata::taxref_download_eurosl()`); if there is none, the list
-#'    named after backbone name and version (e.g. `"GermanSL 1.5"`, see
-#'    `vegdata::taxref_download_germansl()`).
+#' 3. a release downloaded with [resy_download_backbone()], or the release
+#'    that ships with RESY; the version the expert system declares comes
+#'    first.
 #'
-#' The list is read once per session; a list read from a file is also kept in
-#' RESY's cache directory (see [resy_load_expert()]) for later sessions.
+#' A list in the EuroSL layout (columns `TaxonUsageID`, `TaxonName`, `status`,
+#' `TaxonConceptID`, `TaxonRank`, `parentTaxonID`) and a list standardised by
+#' the vegdata package are both read. The list is read once per session; a
+#' list read from a file is also kept in RESY's cache directory (see
+#' [resy_load_expert()]) for later sessions.
 #'
 #' @param expert A `resy_parsed_expert` (from [resy_load_expert()]) declaring
 #'   a backbone, or the backbone name (e.g. `"EuroSL"`).
 #' @param source Optional path to an SQLite or CSV file, or a data frame; see
 #'   above.
-#' @return A `data.table` with one row per name of the reference list, in the
-#'   standardised vegdata form (columns `TaxonUsageID`, `TaxonName`,
-#'   `TaxonConceptID`, `SYNONYM`, `taxonRank`, `parentTaxonConceptID`, ...).
-#' @seealso [resy_check_taxonomy()], [resy_classify()]
+#' @return A `data.table` with one row per name of the reference list
+#'   (columns `TaxonUsageID`, `TaxonName`, `TaxonConceptID`, `SYNONYM`,
+#'   `taxonRank`, `parentTaxonConceptID`).
+#' @examples
+#' bb <- resy_backbone("EuroSL")
+#' nrow(bb)
+#' @seealso [resy_download_backbone()], [resy_check_taxonomy()], [resy_classify()]
 #' @export
 resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   name <- if (inherits(expert, "resy_parsed_expert")) expert$backbone$name else expert
@@ -109,59 +120,139 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   .resy_backbone_get(name, source, version)$list
 }
 
+# Where a backbone can be downloaded from, by name. Adding a backbone is one
+# entry: the URL of its SQLite file (gzip-compressed or not) holding a table
+# named after the backbone.
+.resy_backbone_sources <- list(
+  EuroSL = "https://eurosl.infinitenature.org/EuroSL/latest/EuroSL.sqlite.gz"
+)
+
 # The backbone `name` with its lookups, cached per session: `list` (the
 # reference list), `concept_of` (usage -> accepted concept), `parent`,
-# `name_of` and `rank_of` (by accepted concept). `version` is the declared
-# version of the backbone; vegdata names some lists by name and version
-# ("GermanSL 1.5").
+# `name_of` and `rank_of` (by accepted concept) and `version`. `version` is
+# the version the expert system declares; it picks among the backbones RESY
+# has.
 .resy_backbone_get <- function(name, source = getOption("resy.backbone"), version = NULL) {
-  # A backbone prepared with .resy_backbone_build() and saved as RDS
-  if (is.character(source) && grepl("\\.rds$", source, ignore.case = TRUE)) {
-    key <- paste(name, normalizePath(source, mustWork = FALSE))
-    if (is.null(.resy_backbone_cache[[key]])) {
-      if (!file.exists(source)) stop("Backbone file not found: ", source, call. = FALSE)
-      bb <- readRDS(source)
-      bb$memo <- new.env(parent = emptyenv())
-      # lookups prepared with the file (.resy_backbone_prepare())
-      bb$memo$keys <- bb$keys
-      bb$memo$expert <- bb$expert
-      bb$keys <- bb$expert <- NULL
-      .resy_backbone_cache[[key]] <- bb
-    }
-    return(.resy_backbone_cache[[key]])
-  }
-  if (!requireNamespace("vegdata", quietly = TRUE))
-    stop("Expert systems with a taxonomic backbone need the vegdata package, ",
-         "or a prepared backbone (options(resy.backbone = <.rds file>)).", call. = FALSE)
-  # Without a source, vegdata reads the reference list installed for it; its
-  # file only identifies the list for the cache.
-  path <- source
-  if (is.null(source)) {
-    path <- tryCatch(vegdata::db_path(tolower(name)), error = function(e) NULL)
-  }
-  key <- if (is.data.frame(source)) rlang::hash(source) else
-    paste(name, if (is.null(source)) version, normalizePath(path %||% "", mustWork = FALSE))
+  path <- if (is.null(source)) .resy_backbone_locate(name, version) else source
+  key <- if (is.data.frame(path)) rlang::hash(path) else
+    paste(name, normalizePath(path, winslash = "/", mustWork = FALSE))
   if (!is.null(.resy_backbone_cache[[key]])) return(.resy_backbone_cache[[key]])
 
-  # A backbone read from a file is kept in RESY's cache directory, so that later
-  # sessions skip reading and standardising the list.
-  file <- if (is.character(path) && file.exists(path))
-    .resy_cache_file(path, scheme = "backbone", version = name)
-  bb <- .resy_cache_read(file)
-  if (is.null(bb)) {
-    bb <- .resy_backbone_build(name, .resy_backbone_read(name, source), version)
-    .resy_cache_write(file, bb, path)
+  if (is.character(path) && grepl("\\.rds$", path, ignore.case = TRUE)) {
+    # a backbone prepared with .resy_backbone_prepare(), with its lookups
+    if (!file.exists(path)) stop("Backbone file not found: ", path, call. = FALSE)
+    bb <- readRDS(path)
+  } else {
+    # A list read from a file is kept prepared in RESY's cache directory, so
+    # that later sessions skip reading it and computing its lookups.
+    file <- if (is.character(path)) .resy_cache_file(path, scheme = "backbone", version = name)
+    bb <- .resy_cache_read(file)
+    if (is.null(bb)) {
+      bb <- .resy_backbone_from(.resy_backbone_standardise(.resy_backbone_read(name, path)))
+      if (!is.null(file)) {
+        bb <- .resy_backbone_prepare(bb)
+        .resy_cache_write(file, bb, path)
+      }
+    }
   }
-  bb$memo <- new.env(parent = emptyenv())
+  bb <- .resy_backbone_memo(bb)
   .resy_backbone_cache[[key]] <- bb
   bb
 }
 
+# The backbone `bb` with a memo of the session holding the lookups computed
+# beforehand by .resy_backbone_prepare(); the others are computed when needed.
+.resy_backbone_memo <- function(bb) {
+  bb$memo <- new.env(parent = emptyenv())
+  for (k in c("keys", "expert")) {
+    if (!is.null(bb[[k]])) assign(k, bb[[k]], envir = bb$memo)
+    bb[[k]] <- NULL
+  }
+  bb
+}
+
+# Folder of the backbones that ship with RESY, one file per backbone and
+# version (`<name>_<version>.csv.xz`).
+.resy_backbone_shipped_dir <- function() {
+  dir <- system.file("extdata", "backbone", package = "RESY")
+  if (nzchar(dir)) normalizePath(dir, winslash = "/") else ""
+}
+
+# Folder of the backbones downloaded with resy_download_backbone().
+.resy_backbone_user_dir <- function() {
+  file.path(tools::R_user_dir("RESY", "data"), "backbone")
+}
+
+# The file of backbone `name` to read when no source is given: the declared
+# `version` before any other, a downloaded backbone before the one that ships
+# with RESY. Another version than the declared one is used with a
+# message; none at all is an error that says how to get one.
+.resy_backbone_locate <- function(name, version = NULL) {
+  pattern <- paste0("^", name, "_(.+)\\.(sqlite|csv\\.xz)$")
+  files <- c(list.files(.resy_backbone_user_dir(), pattern = pattern, full.names = TRUE),
+             list.files(.resy_backbone_shipped_dir(), pattern = pattern, full.names = TRUE))
+  if (!length(files))
+    stop("Backbone '", name, "' is not available. Download it with ",
+         "resy_download_backbone(\"", name, "\") or set ",
+         "options(resy.backbone = <path to its SQLite or CSV file>).", call. = FALSE)
+  have <- sub(pattern, "\\1", basename(files))
+  want <- version %||% NA_character_
+  if (!is.na(want) && want %in% have) return(files[match(want, have)])
+  pick <- files[order(have, decreasing = TRUE)][1L]
+  if (!is.na(want))
+    message("The expert system declares ", name, " ", want, "; using ", name, " ",
+            sub(pattern, "\\1", basename(pick)), ".")
+  pick
+}
+
+#' Download a taxonomic backbone
+#'
+#' @description
+#' `r lifecycle::badge("experimental")`
+#' Downloads the whole of a taxonomic backbone (for EUNIS: EuroSL) into RESY's
+#' data folder, where [resy_classify()] and [resy_backbone()] find it. RESY
+#' ships the release of EuroSL its expert systems declare; use this to work
+#' with a newer release.
+#'
+#' @param name Name of the backbone, e.g. `"EuroSL"`.
+#' @param url Where to download it from; by default the published file of the
+#'   backbone.
+#' @return The path of the downloaded file, invisibly.
+#' @examples
+#' \dontrun{
+#' resy_download_backbone("EuroSL")
+#' }
+#' @seealso [resy_backbone()]
+#' @export
+resy_download_backbone <- function(name = "EuroSL", url = .resy_backbone_sources[[name]]) {
+  if (is.null(url)) stop("No download address known for backbone '", name, "'.", call. = FALSE)
+  if (!requireNamespace("RSQLite", quietly = TRUE))
+    stop("Reading a backbone from SQLite needs the RSQLite package.", call. = FALSE)
+  tmp <- tempfile(fileext = if (grepl("\\.gz$", url)) ".sqlite.gz" else ".sqlite")
+  on.exit(unlink(tmp))
+  utils::download.file(url, tmp, mode = "wb", quiet = TRUE)
+  db <- tmp
+  if (grepl("\\.gz$", tmp)) {
+    db <- sub("\\.gz$", "", tmp)
+    on.exit(unlink(db), add = TRUE)
+    inp <- gzfile(tmp, "rb")
+    out <- file(db, "wb")
+    while (length(chunk <- readBin(inp, "raw", 1e7))) writeBin(chunk, out)
+    close(inp); close(out)
+  }
+  version <- attr(.resy_backbone_standardise(.resy_backbone_read(name, db)), "version")
+  dir <- .resy_backbone_user_dir()
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  dest <- file.path(dir, paste0(name, "_", if (is.na(version)) "unknown" else version, ".sqlite"))
+  file.copy(db, dest, overwrite = TRUE)
+  message("Saved ", name, if (!is.na(version)) paste0(" ", version), " to ", dest)
+  invisible(dest)
+}
+
 # The reference list `name` from `source`: a data frame, an SQLite file with a
-# table `name`, or a (compressed) CSV file; without a source, the name for
-# vegdata to look up.
+# table `name`, or a (compressed) CSV file.
 .resy_backbone_read <- function(name, source) {
-  if (is.null(source) || is.data.frame(source)) return(source %||% name)
+  if (is.data.frame(source)) return(source)
   if (!file.exists(source)) stop("Backbone file not found: ", source, call. = FALSE)
   if (grepl("\\.csv(\\.(gz|xz|bz2))?$", source, ignore.case = TRUE)) {
     return(utils::read.csv(source, colClasses = "character", na.strings = "",
@@ -174,34 +265,38 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   DBI::dbReadTable(con, name)
 }
 
-# The standardised reference list with the lookups RESY uses: `list`,
-# `concept_of` (usage -> accepted concept), `parent`, `name_of`, `rank_of` (by
-# accepted concept) and `version`. A list vegdata does not know by `name` is
-# looked up by name and `version`.
-.resy_backbone_build <- function(name, refl, version = NULL) {
-  sp <- suppressMessages(vegdata::tax("all", refl = refl))
-  if (is.null(sp) && is.character(refl) && !is.na(version %||% NA))
-    sp <- suppressMessages(vegdata::tax("all", refl = paste(name, version)))
-  if (is.null(sp))
-    stop("Backbone '", name, "' is not available. Install it for vegdata ",
-         "(e.g. vegdata::taxref_download_eurosl()) or set ",
-         "options(resy.backbone = <path to the SQLite file>).", call. = FALSE)
+# A reference list in the columns RESY reads, with its version. Lists in the
+# EuroSL layout (`status`, `TaxonRank`, `parentTaxonID`) and lists already
+# standardised by vegdata (`SYNONYM`, `taxonRank`, `parentTaxonConceptID`) are
+# both read. The version comes from `EditStatus` ("version 2026-11-24").
+.resy_backbone_standardise <- function(sp) {
   sp <- data.table::as.data.table(sp)
+  if (!"SYNONYM" %in% names(sp)) {
+    if (!"status" %in% names(sp))
+      stop("A backbone needs a column `status` (Accepted/Synonym) or `SYNONYM`.", call. = FALSE)
+    sp[, SYNONYM := status %in% "Synonym"]
+  }
+  sp[, SYNONYM := as.logical(SYNONYM)]
+  if (!"taxonRank" %in% names(sp)) sp[, taxonRank := TaxonRank]
+  if (!"parentTaxonConceptID" %in% names(sp))
+    sp[, parentTaxonConceptID := data.table::fifelse(SYNONYM, NA_character_, as.character(parentTaxonID))]
+  need <- c("TaxonUsageID", "TaxonName", "TaxonConceptID")
+  if (length(miss <- setdiff(need, names(sp))))
+    stop("A backbone needs the column(s) ", paste(miss, collapse = ", "), ".", call. = FALSE)
   edit <- if ("EditStatus" %in% names(sp)) sp$EditStatus else character()
   version <- utils::head(sub("^version ", "", edit[grepl("^version ", edit)]), 1L)
-  .resy_backbone_from(sp, if (length(version)) version else NA_character_)
+  data.table::setattr(sp, "version", if (length(version)) version else NA_character_)
+  sp
 }
 
 # The lookups of a standardised reference list `sp`. Only the columns RESY
 # reads are kept.
-.resy_backbone_from <- function(sp, version) {
+.resy_backbone_from <- function(sp, version = attr(sp, "version")) {
   sp <- sp[, c("TaxonUsageID", "TaxonName", "TaxonConceptID", "SYNONYM", "taxonRank",
                "parentTaxonConceptID"), with = FALSE]
   # IDs are looked up by name: numeric IDs (GermanSL) would index by position
   ids <- c("TaxonUsageID", "TaxonConceptID", "parentTaxonConceptID")
   sp[, (ids) := lapply(.SD, as.character), .SDcols = ids]
-  # vegdata takes the list as it is only when it is marked as standardised
-  data.table::setattr(sp, "standardised", TRUE)
   acc <- sp[!sp$SYNONYM %in% TRUE]
   list(
     list       = sp,
@@ -209,7 +304,7 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     parent     = stats::setNames(acc$parentTaxonConceptID, acc$TaxonConceptID),
     name_of    = stats::setNames(acc$TaxonName, acc$TaxonConceptID),
     rank_of    = stats::setNames(acc$taxonRank, acc$TaxonConceptID),
-    version    = version
+    version    = version %||% NA_character_
   )
 }
 
@@ -232,7 +327,7 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     base <- new
     base[aff] <- trimws(gsub("\\s+", " ", gsub(.resy_aff_re, " ", new[aff], ignore.case = TRUE)))
     ub <- unique(base)
-    m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(ub, bb) else .resy_match_light(ub, bb)
+    m <- .resy_match_names(ub, bb)
     m <- m[fastmatch::fmatch(base, ub)]
     m$name <- new
     concept <- unname(bb$concept_of[m$usage])
@@ -242,9 +337,9 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     issue <- data.table::fcase(
       grepl(.resy_uncertain_re, m$name, ignore.case = TRUE), "uncertain_determination",
       m$match %in% "misapplied name", "misapplied_name",
-      m$match %in% c("fuzzy (too far)", "simplify (other genus)"), "spelling_unclear",
+      is.na(m$usage) & !is.na(m$near), "spelling_unclear",
       m$match %in% "aggregate as species", "concept_unclear",
-      !is.na(concept) & grepl(.resy_broad_re, m$name) & !rank %in% .resy_broad_ranks,
+      !is.na(concept) & grepl(.resy_broad_re, m$name) & !.resy_rank_is(rank, "broad"),
       "concept_unclear",
       grepl(.resy_strict_re, m$name), "concept_unclear",
       is.na(concept), "not_found",
@@ -253,56 +348,54 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     done <- data.table::rbindlist(list(done, data.table::data.table(
       name = m$name, usage = m$usage, concept = concept,
       accepted = unname(bb$name_of[concept]), match = m$match, issue = issue,
-      near = m$near)))
+      near = m$near)), fill = TRUE)
     memo$match <- done
   }
   done[fastmatch::fmatch(u, done$name)]
 }
 
-# Whether names are matched with vegdata: when it is installed, unless
-# options(resy.backbone_match = "light") asks for RESY's own matching.
+# Whether names are matched with vegdata (2.0.0 or later): when it is
+# installed, unless options(resy.backbone_match = "light") asks for RESY's own
+# matching.
 .resy_backbone_vegdata <- function() {
   !identical(getOption("resy.backbone_match"), "light") &&
-    requireNamespace("vegdata", quietly = TRUE)
+    requireNamespace("vegdata", quietly = TRUE) &&
+    utils::packageVersion("vegdata") >= "2.0.0"
 }
 
-# Matching with vegdata::taxname.match(): columns name, usage, match and near
-# (the backbone name of a fuzzy match that is too far to count).
+# Matching of names against a backbone: with vegdata when it is installed
+# (.resy_match_vegdata()), otherwise RESY's own matching without spelling
+# correction (.resy_match_light()). Planted taxa ("(cult.)") are never matched.
+# Columns name, usage, match and near (for a name that is not matched, the
+# backbone names it is close to in spelling).
+.resy_match_names <- function(names, bb) {
+  m <- if (.resy_backbone_vegdata()) .resy_match_vegdata(names, bb) else .resy_match_light(names, bb)
+  cult <- grepl(.resy_cultivated_re, names)
+  m$usage[cult] <- NA_character_
+  m$match[cult] <- "none"
+  m$near[cult] <- NA_character_
+  m
+}
+
+# Matching with vegdata::taxname.match(): columns name, usage, match and near.
 .resy_match_vegdata <- function(names, bb) {
-  steps <- .resy_backbone_steps
-  args <- list(names, refl = bb$list, check.file = NULL)
-  # older vegdata cannot keep the concept in step "simplify"
-  # older vegdata: without the steps it does not know, and without "simplify"
-  # where it cannot keep the concept
-  steps <- intersect(steps, eval(formals(vegdata::taxname.match)$steps))
-  if ("keep.concept" %in% names(formals(vegdata::taxname.match))) {
-    args$keep.concept <- TRUE
-  } else {
-    steps <- setdiff(steps, "simplify")
-  }
-  args$steps <- steps
   m <- data.table::as.data.table(suppressMessages(suppressWarnings(
-    do.call(vegdata::taxname.match, args))))
+    vegdata::taxname.match(names, refl = bb$list, steps = .resy_backbone_steps, max.dist = 1,
+                           keep.concept = TRUE, check.file = NULL))))
   m <- unique(m, by = "Name")
   m <- m[fastmatch::fmatch(names, m$Name)]
   usage <- m$TaxonUsageID
   match <- m$match
-  near <- rep(NA_character_, length(names))
-  reject <- function(k, label) {
-    near[k] <<- m$TaxonName[k]
-    usage[k] <<- NA_character_
-    match[k] <<- label
-  }
-  fuzzy <- which(match %in% "fuzzy")
-  if (length(fuzzy)) {
-    d <- mapply(function(a, b) utils::adist(a, b)[1, 1], m$CleanName[fuzzy], m$TaxonName[fuzzy])
-    reject(fuzzy[d > .resy_fuzzy_max], "fuzzy (too far)")
-  }
+  near <- if ("near" %in% names(m)) m$near else rep(NA_character_, length(names))
+  # a simplified name counts only with an epithet and its genus as written
   simp <- which(match %in% "simplify")
   if (length(simp)) {
     epithet <- grepl("^\\S+ +\\S", sub("^(\u00d7\\s*|x )", "", trimws(m$CleanName[simp])))
     same_genus <- .resy_genus(m$CleanName[simp]) == .resy_genus(m$TaxonName[simp])
-    reject(simp[!(epithet & same_genus)], "simplify (other genus)")
+    k <- simp[!(epithet & same_genus)]
+    near[k] <- m$TaxonName[k]
+    usage[k] <- NA_character_
+    match[k] <- "none"
   }
   data.table::data.table(name = names, usage = usage, match = match, near = near)
 }
@@ -310,9 +403,15 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
 # RESY's own matching, without vegdata: a name as written, without its author
 # citation, or a genus written as "X sp."; an aggregate (agg., aggr., s. l.,
 # coll.) only as an aggregate of the backbone ("aggregate as species" when the
-# backbone has the species only); misapplied names (auct.) never. There is no
-# correction of spelling. Columns name, usage, match.
+# backbone has the species only); misapplied names (auct.) never; names of
+# several taxa written with "/" as the lowest taxon holding all of them. There
+# is no correction of spelling. Columns name, usage, match, near.
 .resy_match_light <- function(names, bb) {
+  slash <- grepl("/", .resy_name_key(names), fixed = TRUE)
+  if (any(slash)) {
+    out <- rbind(.resy_match_light(names[!slash], bb), .resy_match_alternatives(names[slash], bb))
+    return(out[match(names, out$name)])
+  }
   keys <- .resy_backbone_keys(bb)
   look <- function(x) unname(keys[x])
   k <- .resy_name_key(names)
@@ -328,15 +427,64 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   auct <- grepl(" auct\\.?( |$)", names)
   usage[auct | usage %in% "ambiguous"] <- NA_character_
   data.table::data.table(
-    name = names, usage = usage, near = NA_character_,
+    name = names, usage = usage,
     match = data.table::fcase(auct, "misapplied name", !is.na(usage) & broad, "aggregate",
                               !is.na(usage), "exact", as_species, "aggregate as species",
-                              default = "none"))
+                              default = "none"),
+    near = NA_character_)
 }
 
-# Lookup key of a name: single spaces, hybrids as "x ", "aggr." as "agg.",
+# Records naming several species the recorder could not tell apart
+# ("Juncus inflexus/effusus/conglomeratus", "Rumex crispus/R. obtusifolius"):
+# each alternative is matched on its own, and the record stands for the lowest
+# backbone taxon that holds all of them ("alternatives"), so it counts only for
+# expert taxa at or above that taxon. When an alternative is not matched, the
+# record is not matched either.
+.resy_match_alternatives <- function(names, bb) {
+  alts <- lapply(names, .resy_slash_alternatives)
+  m <- .resy_match_names(unique(unlist(alts)), bb)
+  ok <- m$match %in% c("exact", "aggregate")
+  concept_of <- stats::setNames(ifelse(ok, unname(bb$concept_of[m$usage]), NA_character_), m$name)
+  acc <- bb$list[!bb$list$SYNONYM %in% TRUE]
+  usage <- vapply(alts, function(a) {
+    cc <- unname(concept_of[a])
+    if (length(a) < 2L || anyNA(cc)) return(NA_character_)
+    common <- .resy_backbone_common_ancestor(cc, bb$parent)
+    if (is.na(common)) NA_character_ else acc$TaxonUsageID[match(common, acc$TaxonConceptID)]
+  }, character(1))
+  data.table::data.table(name = names, usage = usage,
+                         match = ifelse(is.na(usage), "none", "alternatives"), near = NA_character_)
+}
+
+# The alternatives of a record "Genus a/b/c" or "Genus a/G. b/Other c" as full
+# names.
+.resy_slash_alternatives <- function(x) {
+  x <- gsub("\\s*/\\s*", "/", gsub("\\s+", " ", trimws(x)))
+  genus <- sub(" .*", "", x)
+  parts <- strsplit(sub("^\\S+ ", "", x), "/", fixed = TRUE)[[1L]]
+  parts <- parts[nzchar(parts)]
+  vapply(parts, function(p) {
+    if (grepl("^[A-Z]\\. ", p)) paste(genus, sub("^[A-Z]\\. ", "", p))
+    else if (grepl("^[A-Z]", p)) p
+    else paste(genus, p)
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# The lowest concept that is an ancestor of (or equal to) every concept in
+# `concepts`, NA when they share none.
+.resy_backbone_common_ancestor <- function(concepts, parent) {
+  anc <- .resy_backbone_ancestors(concepts, parent)
+  per <- split(anc$ancestor, anc$concept)
+  shared <- Reduce(intersect, per)
+  if (!length(shared)) return(NA_character_)
+  first <- anc[anc$concept == concepts[1L]]
+  first$ancestor[first$ancestor %in% shared][which.min(first$depth[first$ancestor %in% shared])]
+}
+
+# Lookup key of a name: without a remark "(= ...)", single spaces, hybrids as "x ", "aggr." as "agg.",
 # "ssp." as "subsp.", and "X sp." as the genus X.
 .resy_name_key <- function(x) {
+  x <- gsub("\\s*\\(=[^)]*\\)", "", x)
   x <- gsub("\u00d7\\s*", "x ", x)
   x <- gsub("\\s+", " ", trimws(x))
   x <- gsub(" aggr\\.?( |$)", " agg.\\1", x)
@@ -381,37 +529,11 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   keys
 }
 
-# The backbone restricted to `concepts`, everything the backbone places below
-# them and their ancestors, each with all its names. Plot taxa outside the
-# restriction are not matched. Used for the expert systems of the RESY App.
-.resy_backbone_subset <- function(bb, concepts) {
-  concepts <- unique(concepts[!is.na(concepts)])
-  kids <- split(names(bb$parent), unname(bb$parent))
-  keep <- concepts
-  frontier <- concepts
-  while (length(frontier)) {
-    frontier <- setdiff(unlist(kids[frontier], use.names = FALSE), keep)
-    keep <- c(keep, frontier)
-  }
-  keep <- union(keep, .resy_backbone_ancestors(concepts, bb$parent)$ancestor)
-  out <- .resy_backbone_from(bb$list[bb$list$TaxonConceptID %in% keep], bb$version)
-  out$subset <- TRUE
-  out
-}
-
-# A backbone ready to be saved as RDS for sessions without vegdata (the RESY
-# App): with `experts` (parsed expert systems), restricted to the taxa they
-# name (see .resy_backbone_subset()), and with the lookup keys of the light
-# matching and the resolved names of the expert systems computed beforehand.
+# A backbone ready to be saved as RDS for the pages (the RESY App), with the
+# lookup keys of the matching and the resolved names of
+# the expert systems `experts` (parsed) computed beforehand.
 .resy_backbone_prepare <- function(bb, experts = list()) {
-  if (length(experts)) {
-    concepts <- unlist(lapply(experts, function(p)
-      .resy_backbone_match(.resy_expert_used(p), bb)$concept))
-    bb <- .resy_backbone_subset(bb, concepts)
-  }
-  bb$memo <- new.env(parent = emptyenv())
-  old <- options(resy.backbone_match = "light")
-  on.exit(options(old))
+  bb$memo <- bb$memo %||% new.env(parent = emptyenv())
   bb$keys <- .resy_backbone_keys(bb)
   for (p in experts) .resy_backbone_expert(p, bb)
   bb$expert <- bb$memo$expert
@@ -527,7 +649,7 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   above_of <- tapply(unname(ex$rep_of[above$concept]), above$ancestor,
                      function(x) paste(utils::head(unique(x), 3L), collapse = ", "))
   is_above <- is.na(counts_as) & !is.na(m$concept) & m$concept %in% names(above_of)
-  coarse <- unname(bb$rank_of[m$concept]) %in% .resy_coarse_ranks
+  coarse <- .resy_rank_is(unname(bb$rank_of[m$concept]), "coarse")
 
   # expert names without a backbone concept, by genus and epithet: plot taxa of
   # the same species cannot count for them
@@ -538,14 +660,6 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
   same_stem[is.na(same_stem)] <- unname(unresolved_of[stem(m$accepted[is.na(same_stem)])])
 
   ref_genera <- unique(sub(" .*", "", ex$names))
-  # In a backbone restricted to the taxa of the expert system (the RESY App), a
-  # name that is not found is outside those taxa; only one of the same genus
-  # and epithet as an expert taxon may be a variant of it.
-  if (isTRUE(bb$subset)) {
-    near <- tapply(ex$names, stem(ex$names), paste, collapse = ", ")
-    outside <- !is.na(m$issue) & m$issue == "not_found" & is.na(near[stem(taxa)])
-    m$issue[outside] <- "outside_expert_taxa"
-  }
   genus <- sub(" .*", "", sub("^(cf\\.?|aff\\.)\\s+", "", taxa, ignore.case = TRUE))
   relevant_genus <- genus %in% ref_genera
 
@@ -562,7 +676,6 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     status == "broader_than_expert_taxon", "important",
     status == "expert_taxon_not_in_backbone", "important",
     status == "coarse_rank", "unimportant",
-    status == "outside_expert_taxa", "unimportant",
     relevant_genus, "important",
     default = "unimportant")
   reason <- data.table::fcase(
@@ -570,7 +683,6 @@ resy_backbone <- function(expert, source = getOption("resy.backbone")) {
     status == "broader_than_expert_taxon",
     paste0("broader than expert taxon ", above_of[m$concept], ": not counted"),
     status == "coarse_rank", "genus or higher rank: not counted",
-    status == "outside_expert_taxa", "not among the taxa of the expert system",
     status == "expert_taxon_not_in_backbone",
     paste0("expert taxon ", same_stem, " has no backbone concept: not counted"),
     status == "concept_unclear", "rank is clear, but not the extent of the taxon (s. l./agg./s. str.)",

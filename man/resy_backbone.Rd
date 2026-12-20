@@ -14,14 +14,14 @@ a backbone, or the backbone name (e.g. \code{"EuroSL"}).}
 above.}
 }
 \value{
-A \code{data.table} with one row per name of the reference list, in the
-standardised vegdata form (columns \code{TaxonUsageID}, \code{TaxonName},
-\code{TaxonConceptID}, \code{SYNONYM}, \code{taxonRank}, \code{parentTaxonConceptID}, ...).
+A \code{data.table} with one row per name of the reference list
+(columns \code{TaxonUsageID}, \code{TaxonName}, \code{TaxonConceptID}, \code{SYNONYM},
+\code{taxonRank}, \code{parentTaxonConceptID}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 Reads the taxonomic reference list that an expert system declares in
-Section 1 (for EUNIS: EuroSL), through the vegdata package.
+Section 1 (for EUNIS: EuroSL).
 
 Where the list comes from, in order:
 \enumerate{
@@ -30,15 +30,21 @@ named after the backbone, a (compressed) CSV file, or a data frame with
 the list;
 \item the option \code{resy.backbone} (same forms), e.g.
 \code{options(resy.backbone = "~/EuroSL.sqlite")};
-\item the reference list of that name installed for vegdata
-(see \code{vegdata::taxref_download_eurosl()}); if there is none, the list
-named after backbone name and version (e.g. \code{"GermanSL 1.5"}, see
-\code{vegdata::taxref_download_germansl()}).
+\item a release downloaded with \code{\link[=resy_download_backbone]{resy_download_backbone()}}, or the release
+that ships with RESY; the version the expert system declares comes
+first.
 }
 
-The list is read once per session; a list read from a file is also kept in
-RESY's cache directory (see \code{\link[=resy_load_expert]{resy_load_expert()}}) for later sessions.
+A list in the EuroSL layout (columns \code{TaxonUsageID}, \code{TaxonName}, \code{status},
+\code{TaxonConceptID}, \code{TaxonRank}, \code{parentTaxonID}) and a list standardised by
+the vegdata package are both read. The list is read once per session; a
+list read from a file is also kept in RESY's cache directory (see
+\code{\link[=resy_load_expert]{resy_load_expert()}}) for later sessions.
+}
+\examples{
+bb <- resy_backbone("EuroSL")
+nrow(bb)
 }
 \seealso{
-\code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}}, \code{\link[=resy_classify]{resy_classify()}}
+\code{\link[=resy_download_backbone]{resy_download_backbone()}}, \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}}, \code{\link[=resy_classify]{resy_classify()}}
 }

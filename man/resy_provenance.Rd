@@ -13,13 +13,12 @@ resy_provenance(x)
 \value{
 A one-row data frame with columns \code{scheme}, \code{version},
 \code{expert_file}, \code{expert_md5}, \code{release_doi}, \code{identical_to_release},
-\code{backbone}, \code{backbone_url}, \code{backbone_version}, \code{backbone_version_used},
-\code{synonym_layer_built}, \code{synonym_layer_taxify} and \code{resy_version}.
+\code{backbone}, \code{backbone_url}, \code{backbone_version}, \code{backbone_version_used}
+and \code{resy_version}.
 \code{identical_to_release} is \code{NA} when no published release of that scheme
 and version is known (for example a user's own system); the
 \verb{backbone*} columns are \code{NA} for an expert system without a backbone
-(\code{backbone_version_used} also for a parsed expert system), and the
-\verb{synonym_layer_*} columns are \code{NA} when no synonym layer was used.
+(\code{backbone_version_used} also for a parsed expert system).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -30,10 +29,7 @@ its content, the DOI of the published release, and whether the file is
 byte-identical to the published \code{.txt}. For an expert system with a
 taxonomic backbone, the backbone it declares (name, URL, version) is added,
 and for a classification result also the version of the backbone that was
-actually used. For a result of \code{\link[=resy_classify]{resy_classify()}} with the deprecated
-\code{resolve_taxa = TRUE} and the bundled synonym layer, the build date of that
-layer and the \href{https://github.com/gcol33/taxify}{taxify} version it was built
-with are added.
+actually used.
 }
 \examples{
 resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2021-06-01"))

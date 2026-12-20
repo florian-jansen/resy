@@ -8,18 +8,14 @@ suppressPackageStartupMessages({
 
 .page <- new.env()
 
-# Species names are matched without vegdata, against the backbone prepared for
-# the pages: a shipped system brings the part of its backbone it names
-# (extdata/backbone/<scheme>/<version>.rds); other systems use the whole list,
-# which the page loads on demand and names with resy_page_backbone(): a folder
-# with one file per backbone (EuroSL.rds, GermanSL.rds), or one file, EuroSL.
-options(resy.backbone_match = "light")
-# Expert systems with species aggregations (the published releases) still go
-# through the name cleaning that RESY deprecates for its users.
+# Species names are matched against the whole backbone prepared for the
+# pages, which the page loads on demand and names with resy_page_backbone(): a
+# folder with one file per backbone (EuroSL.rds, GermanSL.rds), or one file,
+# EuroSL. The names of the shipped systems are resolved in it beforehand.
+# Expert systems with species aggregations (the published releases) match
+# names as written and without their author citation.
 .page_clean_names <- function(x) {
-  old <- options(lifecycle_verbosity = "quiet")
-  on.exit(options(old))
-  resy_clean_names(x)
+  RESY:::.resy_strip_authors(RESY:::.resy_name_key(x))
 }
 resy_page_backbone <- function(path) {
   .page$full_backbone <- path
@@ -34,31 +30,9 @@ resy_page_backbone <- function(path) {
   if (file.exists(file)) file
 }
 
-# The prepared backbone a parsed expert system uses, NULL when it has none or
-# the whole list is not loaded yet.
-.page_backbone_source <- function(parsed) {
-  if (is.null(parsed$backbone)) return(NULL)
-  src <- parsed$source
-  shipped <- if (.page_shipped(parsed))
-    system.file("extdata", "backbone", src$scheme, paste0(src$version, ".rds"), package = "RESY") else ""
-  if (nzchar(shipped)) shipped else .page_full_backbone(parsed$backbone$name)
-}
-
-# Whether a parsed system is the shipped file of its scheme and version (a
-# file the user brings may have the same name but other taxa).
-.page_shipped <- function(parsed) {
-  src <- parsed$source
-  if (is.null(src$scheme) || is.null(src$version) || is.na(src$scheme) || is.na(src$version))
-    return(FALSE)
-  path <- tryCatch(resy_expert_path(src$scheme, src$version), error = function(e) "")
-  nzchar(path) && identical(normalizePath(path, mustWork = FALSE),
-                            normalizePath(src$file %||% "", mustWork = FALSE))
-}
-
 # Points RESY to the backbone of the system in use before names are matched.
 .page_set_backbone <- function() {
-  options(resy.backbone = .page$system$backbone_source %||%
-            .page_full_backbone(.page$system$parsed$backbone$name))
+  options(resy.backbone = .page_full_backbone(.page$system$parsed$backbone$name))
 }
 
 .page_json <- function(x, ...) jsonlite::toJSON(x, auto_unbox = TRUE, na = "null", dataframe = "rows", ...)
@@ -118,7 +92,8 @@ resy_page_set_expert <- function(scheme = "EUNIS", version = NULL, path = NULL) 
     n_species = if (is.null(parsed$backbone)) length(parsed$aggs) else
       length(RESY:::.resy_expert_used(parsed)),
     backbone = parsed$backbone$name,
-    needs_backbone = !is.null(parsed$backbone) && is.null(sys$backbone_source),
+    needs_backbone = !is.null(parsed$backbone) &&
+      is.null(.page_full_backbone(parsed$backbone$name)),
     header_cols = I(sys$header_cols),
     derived_cols = I(sys$derived_cols),
     names = sys$names,
@@ -191,7 +166,6 @@ resy_page_set_expert <- function(scheme = "EUNIS", version = NULL, path = NULL) 
   .page$system <- list(
     scheme = scheme,
     parsed = parsed,
-    backbone_source = .page_backbone_source(parsed),
     eunis = eunis,
     names = names,
     header_cols = header_cols,
@@ -282,8 +256,10 @@ resy_page_set_expert <- function(scheme = "EUNIS", version = NULL, path = NULL) 
 
 # Sites as the header table for the classifier. For a system that reads the
 # EUNIS-ESy site columns this adds ecoregion, country, and optionally coast and
-# dune flags from the plot position. Plots without a position get these columns
-# as missing values, whichever other plots share their batch.
+# dune flags from the plot position. A column the sites file already has is
+# kept as it is, as resy_harmonize_eunis() keeps Ecoreg and Country. Plots
+# without a position get the derived columns as missing values, whichever other
+# plots share their batch.
 .page_site_input <- function(si) {
   for (col in setdiff(names(si), c("PlotObservationID", "Country"))) {
     si[[col]] <- utils::type.convert(si[[col]], as.is = TRUE)
@@ -337,15 +313,18 @@ resy_page_sites_cached <- function(path, coast_dunes = TRUE, coast_buffer = 5000
   si$Longitude <- .page_number(si$Longitude)
   si$Latitude <- .page_number(si$Latitude)
   placed <- !is.na(si$Longitude) & !is.na(si$Latitude)
+  derived <- .page_eunis_site_cols
+  if (!isTRUE(coast_dunes)) derived <- setdiff(derived, c("Coast_EEA", "Dunes_Bohn"))
+  coast <- isTRUE(coast_dunes) && !all(c("Coast_EEA", "Dunes_Bohn") %in% names(si))
   out <- if (!any(placed)) si else {
     h <- resy_harmonize_eunis(
       data = si[placed, ], source_crs = 4326,
-      run_coast_dunes = isTRUE(coast_dunes), coast_buffer = coast_buffer, verbose = FALSE
+      run_coast_dunes = coast, coast_buffer = coast_buffer, verbose = FALSE
     )
     as.data.frame(data.table::rbindlist(list(as.data.frame(h$sites), si[!placed, ]), fill = TRUE))
   }
-  derived <- .page_eunis_site_cols
-  if (!isTRUE(coast_dunes)) derived <- setdiff(derived, c("Coast_EEA", "Dunes_Bohn"))
+  at <- match(out$PlotObservationID, si$PlotObservationID)
+  for (col in intersect(derived, names(si))) out[[col]] <- si[[col]][at]
   for (col in setdiff(derived, names(out))) out[[col]] <- NA
   out
 }

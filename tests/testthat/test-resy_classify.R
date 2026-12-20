@@ -170,29 +170,3 @@ test_that("without species_col, TaxonName is used before scientificName", {
                "Fagus sylvatica")
 })
 
-test_that("resolve_taxa = TRUE reports resolution and never guesses unknowns", {
-  local_legacy()
-  obs <- data.table::data.table(
-    PlotObservationID = c("p1", "p1", "p2"),
-    TaxonName         = c("Fagus sylvatica",
-                          "Xxx nonexistentus",   # not in any backbone
-                          "Yyy alsoinvented"),
-    Cover_Perc        = c(40, 5, 30)
-  )
-  header <- data.frame(PlotObservationID = c("p1", "p2"))
-
-  res <- suppressMessages(
-    resy_classify(obs, header, scheme = "Apennine-test", version = "2026-06-27",
-                  resolve_taxa = TRUE, mc = 1L)
-  )
-  tr <- res$taxon_resolution
-  expect_s3_class(tr, "summary.resy_taxa")
-  expect_equal(c(tr$n_records, tr$unmatched), c(3L, 2L))
-
-  # The invented names are not silently remapped: they survive verbatim in the
-  # observations passed to the solver.
-  expect_true(all(c("Xxx nonexistentus", "Yyy alsoinvented") %in%
-                    res$obs$TaxonName))
-  # A plot whose only taxa are unknown cannot match any type.
-  expect_equal(unname(res$result.classification[["p2"]]), "?")
-})

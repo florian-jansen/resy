@@ -115,9 +115,8 @@ export function ensureGeography(webR) {
     await mountLibraries(webR, [['tables', tables]]);
   });
 }
-// The whole backbones, prepared for matching without vegdata, for expert
-// systems the user brings and for the Maker (a shipped system brings the part
-// of its backbone it names): one file per backbone (EuroSL.rds, GermanSL.rds).
+// The whole backbones, prepared for matching, for every expert system with a
+// backbone and for the Maker: one file per backbone (EuroSL.rds, GermanSL.rds).
 // Tells R where they are and returns the path of EuroSL in the session.
 export function ensureBackbone(webR) {
   return once(webR, 'backbone', async () => {

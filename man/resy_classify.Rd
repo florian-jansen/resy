@@ -13,8 +13,6 @@ resy_classify(
   location = c("user", "package"),
   id_col = NULL,
   species_col = NULL,
-  resolve_taxa = lifecycle::deprecated(),
-  synonyms = lifecycle::deprecated(),
   mc = max(1L, floor(parallel::detectCores() * 0.75)),
   expert = NULL
 )
@@ -24,7 +22,10 @@ resy_classify(
 describing plot id, the species name (see \code{species_col}), and the cover
 \code{Cover_Perc}. Darwin Core names are accepted: \code{eventID} for the plot id,
 \code{scientificName} for the species, and \code{organismQuantity} for the cover when
-\code{organismQuantityType} is a percent cover such as \code{"\\\% cover"}.}
+\code{organismQuantityType} is a percent cover such as \code{"\\\% cover"}. Rows of
+the same plot and species name, such as one species recorded in several
+layers, are merged into one record whose cover combines the layer covers
+assuming random overlap (Fischer 2015, \doi{10.1111/avsc.12130}).}
 
 \item{header}{Plot header data frame with one row per plot; required for
 evaluating $$C/$$N. Darwin Core \code{country} is accepted for \code{Country}, and
@@ -51,11 +52,6 @@ taxon concept of the expert system each record counts for is written to
 \code{obs$TaxonConceptID} (\code{NA} when it counts for none). \code{TaxonConcept} and
 \code{TaxonConceptID} columns of \code{obs} are replaced.}
 
-\item{resolve_taxa, synonyms}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Resolution
-of names through the synonym layer (\code{\link[=resy_resolve_taxa]{resy_resolve_taxa()}}) for expert
-systems with Section 1 aggregations. Expert systems with a taxonomic
-backbone always match names along the backbone.}
-
 \item{mc}{Number of CPU cores to use.}
 
 \item{expert}{An expert system already read with \code{\link[=resy_load_expert]{resy_load_expert()}}. When
@@ -70,11 +66,8 @@ taxonomic backbone, \code{taxon_resolution} is the table of plot taxon names
 matched against the backbone (as from \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}}); its
 \code{summary()} lists the names not matched, split into potentially important
 and probably unimportant ones, and \code{backbone_version} is the version of the
-backbone used. With the deprecated \code{resolve_taxa = TRUE},
-\code{taxon_resolution} is the \code{summary()} of the \code{\link[=resy_resolve_taxa]{resy_resolve_taxa()}} result;
-otherwise it is \code{NULL}. The
-expert-system release and, when the bundled synonym layer was used, its
-build are reported by \code{\link[=resy_provenance]{resy_provenance()}}.
+backbone used; otherwise both are \code{NULL}. The expert-system release is
+reported by \code{\link[=resy_provenance]{resy_provenance()}}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

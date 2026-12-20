@@ -44,6 +44,18 @@ test_that(".resy_classify_choice returns '+' when tied at a level", {
   expect_equal(result, "+")
 })
 
+test_that(".resy_classify_choice returns '+' for a top tie, never a lower type", {
+  # T1 and T2 tie at the highest matched priority (3); T3 is the only match at
+  # priority 1. The tied plot is assigned to both, so it is "+", not T3.
+  priority <- factor(c(3, 3, 1), levels = c(1, 2, 3))
+  names <- c("T1", "T2", "T3")
+  expect_equal(.resy_classify_choice(c("T1", "T2", "T3"), priority, names), "+")
+  # Two tied levels above a unique one.
+  priority <- factor(c("C", "C", "B", "B", "A"), levels = c("A", "B", "C"))
+  names <- c("T1", "T2", "T3", "T4", "T5")
+  expect_equal(.resy_classify_choice(names, priority, names), "+")
+})
+
 test_that(".resy_classify_choice with all matches at same priority", {
   priority <- factor(c(1, 1, 1), levels = c(1))
   names <- c("T1", "T2", "T3")
@@ -59,10 +71,9 @@ test_that(".resy_classify_choice with three priorities and three matches", {
   expect_equal(result, "T3")
 })
 
-test_that(".resy_classify_choice skips tied priority level and uses next", {
-  # Levels examined in reverse: C, B, A.
-  # T1 and T2 tied at A, T3 unique at B, T4 unique at C (no match).
-  # First unique level reached in reverse order is B -> T3.
+test_that(".resy_classify_choice ignores a tie below the highest matched priority", {
+  # T1 and T2 tie at A, T3 is the only match at B, the highest matched
+  # priority (T4 at C does not match) -> T3.
   priority <- factor(c("A", "A", "B", "C"), levels = c("A", "B", "C"))
   names <- c("T1", "T2", "T3", "T4")
   result <- .resy_classify_choice(c("T1", "T2", "T3"), priority, names)

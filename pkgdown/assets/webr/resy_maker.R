@@ -190,7 +190,7 @@ resy_maker_suggest_synonyms <- function(rules_json, backbone_path) {
   listed <- unique(c(names(parsed$aggs), RESY:::.resy_expert_used(parsed)))
   lc <- RESY:::.resy_backbone_match(listed, bb)$concept
   # a genus (or higher) of the list stands for records determined to it only
-  lc[unname(bb$rank_of[lc]) %in% RESY:::.resy_coarse_ranks] <- NA
+  lc[RESY:::.resy_rank_is(unname(bb$rank_of[lc]), "coarse")] <- NA
   species_of <- tapply(listed[!is.na(lc)], lc[!is.na(lc)], `[`, 1L)
   uc <- RESY:::.resy_backbone_match(unknown, bb)$concept
   anc <- RESY:::.resy_backbone_ancestors(uc, bb$parent)
@@ -213,7 +213,7 @@ resy_maker_suggest_synonyms <- function(rules_json, backbone_path) {
 # The species names the system in `rules_json` (with a backbone) uses, each
 # with how the backbone (the whole list, see resy_page_backbone()) reads it:
 # `status` "accepted" (an accepted name of the backbone), "renamed" (a synonym
-# or spelling of `accepted`), or why it is not matched ("level_unclear",
+# or spelling of `accepted`), or why it is not matched ("concept_unclear",
 # "misapplied_name", "uncertain_determination", "spelling_unclear", "not_found").
 resy_maker_taxonomy <- function(rules_json) {
   parsed <- .maker_system(rules_json)$parsed

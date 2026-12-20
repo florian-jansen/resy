@@ -11,15 +11,22 @@ A plain coordinate list with 5 multiline features. See
 \code{segments}, \code{segment_bbox} and \code{segment_feature} index the line segments.
 }
 \source{
-European Environment Agency: Regional seas around Europe.
+European Environment Agency (2018): Europe's Seas, version 1,
+  December 2018. \url{https://www.eea.europa.eu/en/datahub/datahubitem-view/7144675c-5c84-456f-92e0-8f832239d880}, Licence CC-BY 4.0.
 }
 \usage{
 data(coastline_regions_epsg25832)
+}
+\value{
+A plain coordinate list with 5 multiline features.
 }
 \description{
 The regional seas around Europe (Marine Strategy Framework Directive regions)
 in EPSG:25832. The dataset holds the list \code{co}; \code{attributes$COAST_EEA}
 gives the coast code of each sea (for example \code{MED_COAST}). Used to set
 \code{Coast_EEA} in \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}}.
+}
+\examples{
+data(coastline_regions_epsg25832)
 }
 \keyword{internal}

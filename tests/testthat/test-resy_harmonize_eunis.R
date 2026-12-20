@@ -52,10 +52,9 @@ test_that("resy_harmonize_eunis accepts data frame with required columns", {
     )
   
   expect_type(res, "list")
-  expect_true(all(c("sites", "species_checked") %in% names(res)))
+  expect_identical(names(res), "sites")
   expect_s3_class(res$sites, "data.frame")
   expect_equal(nrow(res$sites), nrow(test_data))
-  expect_null(res$species_checked)
   
 })
 

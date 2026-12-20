@@ -87,9 +87,7 @@ testthat::test_that("Maker parsing changes with rules and synonyms", {
 })
 
 testthat::test_that("systems with a backbone match names along the prepared EuroSL", {
-  testthat::skip_if_not_installed("vegdata")
-  bb <- RESY:::.resy_backbone_get("EuroSL",
-                                  system.file("extdata", "eurosl_example.csv.xz", package = "RESY"))
+  bb <- RESY:::.resy_backbone_get("EuroSL")
   path <- tempfile(fileext = ".rds")
   saveRDS(RESY:::.resy_backbone_prepare(bb), path)
   resy_page_backbone(path)

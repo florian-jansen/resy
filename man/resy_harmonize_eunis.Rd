@@ -7,9 +7,6 @@
 resy_harmonize_eunis(
   data,
   source_crs = NULL,
-  run_taxonomy = lifecycle::deprecated(),
-  species_data = lifecycle::deprecated(),
-  parsed = lifecycle::deprecated(),
   run_coast_dunes = FALSE,
   coast_buffer = 5000,
   verbose = interactive()
@@ -30,10 +27,6 @@ Ignored when \code{data} is an \code{sf} object, which carries its own CRS.
 The optional package \code{sf} is required for \code{sf} input and CRS codes other
 than 4326, 4258 and 25832.}
 
-\item{run_taxonomy, species_data, parsed}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
-Check the species names with \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}} instead, or read the
-\code{taxon_resolution} of the \code{\link[=resy_classify]{resy_classify()}} result.}
-
 \item{run_coast_dunes}{Logical; if \code{TRUE}, assigns \code{Coast_EEA} and
 \code{Dunes_Bohn} flags via spatial intersection.}
 
@@ -49,9 +42,8 @@ A named list:
 \item{\code{sites}}{Tibble of harmonised plot data, geometry dropped,
 WGS84 \code{Longitude} and \code{Latitude} added, and the same values as
 \code{DEG_LON} and \code{DEG_LAT}, the header fields EUNIS-ESy reads.}
-\item{\code{species_checked}}{Output from \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}} with the
-deprecated \code{run_taxonomy = TRUE}, otherwise \code{NULL}.}
 }
+Species names are checked with \code{\link[=resy_check_taxonomy]{resy_check_taxonomy()}}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

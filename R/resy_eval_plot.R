@@ -429,7 +429,7 @@ resy_eval_plot <- function(res, p, type = character(), lower = TRUE, siblings = 
                               "species of", groups(rest, code)), unit = ""))
   }
   switch(code,
-    "###" = , "##D" = list(words = paste("number of species of", except(rest, code)), unit = ""),
+    "###" = list(words = paste("number of species of", except(rest, code)), unit = ""),
     "##Q" = list(words = paste("sum of square-root covers of", except(rest, code)), unit = ""),
     "##C" = list(words = paste("summed cover of", except(rest, code)), unit = "%"),
     "#TC" = list(words = paste("total cover of", except(rest, code)), unit = "%"),

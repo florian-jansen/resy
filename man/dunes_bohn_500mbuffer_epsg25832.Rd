@@ -9,18 +9,30 @@
 A plain list for 367 polygon features: \code{rings} holds two-column
 coordinate matrices, \code{feature}, \code{part} and \code{ring} identify each ring,
 \code{ring_bbox} and \code{bbox} hold bounding boxes, \code{attributes} holds the feature
-table, and \code{crs} is the EPSG code. Ring 1 is the shell; later rings are holes.
+table, and \code{crs} is the EPSG code. Ring 1 is the shell; later rings are
+holes.
 }
 \source{
-Bohn, U. et al.: Map of the Natural Vegetation of Europe.
+Bohn U, Neuhäusl R, Gollub G, Hettwer C, Neuhäuslová Z & Schlüter H
+(Eds) (2000–2003) Map of the Natural Vegetation of Europe. Scale
+1:2,500,000. Münster: Landwirtschaftsverlag.
 }
 \usage{
 data(dunes_bohn_500mbuffer_epsg25832)
+}
+\value{
+A plain list for 367 polygon features.
 }
 \description{
 Polygons of the coastal vegetation (formation P) of the Map of the Natural
 Vegetation of Europe (Bohn et al.), buffered by 500 m, in EPSG:25832. The
 dataset holds the list \code{bohn}; \code{attributes$DUNE} marks dune polygons.
-Used to set \code{Dunes_Bohn} in \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}}.
+Used to set \code{Dunes_Bohn} in \code{\link[=resy_harmonize_eunis]{resy_harmonize_eunis()}}. Reference: Bohn U,
+Neuhäusl R, Gollub G, Hettwer C, Neuhäuslová Z & Schlüter H (Eds)
+(2000–2003) Map of the Natural Vegetation of Europe. Scale 1:2,500,000.
+Münster: Landwirtschaftsverlag.
+}
+\examples{
+data(dunes_bohn_500mbuffer_epsg25832)
 }
 \keyword{internal}

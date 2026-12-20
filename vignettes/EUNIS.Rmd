@@ -14,8 +14,7 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  eval = requireNamespace("vegdata", quietly = TRUE) &&
-    requireNamespace("sf", quietly = TRUE)
+  eval = requireNamespace("sf", quietly = TRUE)
 )
 ```
 
@@ -35,19 +34,12 @@ library(sf)
 library(RESY)
 ```
 
-RESY reads EuroSL with the [vegdata](https://cran.r-project.org/package=vegdata)
-package. For your own data, install EuroSL once with
-`vegdata::taxref_download_eurosl()`. This vignette uses the part of EuroSL that
-ships with RESY and covers the example data:
-
-```{r backbone}
-options(resy.backbone = system.file("extdata", "eurosl_example.csv.xz",
-                                    package = "RESY"))
-```
+RESY ships the EuroSL release the EUNIS expert system declares;
+`resy_download_backbone("EuroSL")` downloads a newer one.
 
 ### Load the example data
 
-The example data include the species table with the vegetation relevés and the header table with the location of each relevé.
+The Apennine example data (Calbi et al. in prep.) include the species table with the vegetation relevés and the header table with the location of each relevé.
 
 First, load the vegetation relevés:
 
@@ -268,6 +260,8 @@ resy_expert_tree(parsed_expert_file, fill = TRUE) |>
 ```
 
 ## References
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
 Chytrý M, Řezníčková M, Novotný P, Holubová D et al. ([2024](https://doi.org/10.1111/avsc.12798)) FloraVeg.EU – an online database of European vegetation, habitats and flora. &ndash; _Applied Vegetation Science_ 27, e12798. [https://doi.org/10.1111/avsc.12798](https://doi.org/10.1111/avsc.12798)
 

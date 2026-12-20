@@ -96,8 +96,8 @@ async function applySystem(s, first = false, target = system) {
   }
   if (first) { status('Reading the expert system…'); stage('parse'); }
   const out = JSON.parse(await s.webR.evalRString(target.call));
-  // A system that is not shipped with RESY matches its names against the
-  // whole of EuroSL, loaded once per session.
+  // A system with a backbone matches its names against the whole backbone,
+  // loaded once per session.
   if (out.needs_backbone) {
     if (first) status('Loading the taxonomic backbone…');
     await ensureBackbone(s.webR);
@@ -235,7 +235,7 @@ function showSystem(out) {
   };
   const own = out.header_cols.filter((c) => !out.derived_cols.includes(c));
   let text = `The ${escapeHtml(systemLabel(out))} expert system includes ${out.n_types.toLocaleString()} ${out.eunis ? 'habitat ' : ''}types and ${out.n_species.toLocaleString()} species.`;
-  if (out.derived_cols.length) text += ` RESY derives ${codes(out.derived_cols)} from <code>Longitude</code> and <code>Latitude</code>.`;
+  if (out.derived_cols.length) text += ` RESY derives ${codes(out.derived_cols)} from <code>Longitude</code> and <code>Latitude</code>, unless the sites file has ${out.derived_cols.length > 1 ? 'those columns' : 'that column'}.`;
   if (own.length) text += ` It ${out.derived_cols.length ? 'also ' : ''}reads ${codes(own)} from the sites file if ${own.length > 1 ? 'those columns are' : 'that column is'} present.`;
   if (!out.header_cols.length) text += ' It reads no columns from the sites file.';
   if (out.doi) text += ` Release: <a href="https://doi.org/${escapeHtml(out.doi)}">doi:${escapeHtml(out.doi)}</a>.`;
@@ -475,7 +475,7 @@ async function run() {
     if (dwc && col.unit < 0) throw new Error('Add an organismQuantityType column with percent cover units, or choose a percent cover column.');
 
     status('Reading the sites file…');
-    const wanted = [...new Set([...system.info.header_cols.filter((c) => !system.info.derived_cols.includes(c)), ...(system.info.eunis ? ['Country', 'Altitude (m)'] : [])])];
+    const wanted = [...new Set([...system.info.header_cols, ...(system.info.eunis ? ['Country', 'Altitude (m)'] : [])])];
     const sites = await readSites(si, wanted);
     const source = await groupedSpecies(sp, delim, col.id);
     result = newResults({ blob: source, delim, col, sites, opts, header: `PlotObservationID\tname\tcover${dwc ? '\torganismQuantityType' : ''}` }, sites.lon.length);

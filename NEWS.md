@@ -1,3 +1,25 @@
+# RESY 1.0
+
+## Breaking changes
+
+* Several functions were renamed
+* RDS expert-system files are no longer supported
+* Some functions are now internal
+* The synonym layer and `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()` are removed
+
+## Major changes
+
+* Species-name matching along the taxonomic backbone of an expert system
+  (EuroSL), with spelling variants and typos matched by vegdata
+* Support for selecting and comparing versioned EUNIS expert systems
+* Richer explanations of classifications
+* The browser tools now include an expert-system editor for building, testing, and exporting rules
+* This release also adds Darwin Core column support and improves performance and validation
+* Update of the homepage
+* A species recorded in several layers of a plot counts once: its rows are
+  merged and the layer covers combined assuming random overlap (Fischer 2015)
+
 # RESY 0.3
 
 ## Groups of groups, backbones and the App
@@ -12,8 +34,6 @@
   not only EuroSL.
 * App and Maker take a file dropped onto a file field or its label; a file
   dropped beside it is no longer opened or saved by the browser.
-* A backbone that vegdata names by name and version (`GermanSL 1.5`) is found
-  from the declared name and version (`GermanSL`, `1.5`).
 * Backbones with numeric taxon IDs (GermanSL) resolved names to wrong concepts
   and ranks, because IDs were looked up by position; IDs are now read as text.
 * Spelling variants are matched by the rules of botanical Latin
@@ -44,8 +64,7 @@
   the taxa below it count for the aggregate instead of being reported as
   `expert taxon not in backbone`.
 * `EUNIS 2025-10-03-EuroSL` is rebuilt with the current EuroSL 2026-11-24 from
-  https://eurosl.infinitenature.org (aggregates now `aggr.`); the bundled
-  extract `eurosl_example.csv.xz` with it. Misspelled names of the release are
+  https://eurosl.infinitenature.org (aggregates now `aggr.`). Misspelled names of the release are
   corrected (`data-raw/eurosl-congruence/EUNIS-2025-10-03_corrections.tsv`),
   aggregates EuroSL lacks are renamed to their species (`Bupleurum baldense
   aggr.` to *B. baldense* and *B. gussonei*,
@@ -59,65 +78,46 @@
 * Section 1 of an expert system can now declare a taxonomic backbone instead
   of listing species aggregations (`.txt`: `SECTION 1: Taxonomic backbone`
   followed by `EuroSL https://eurosl.infinitenature.org <version>`; `.json`: a
-  `backbone` object in place of `synonyms`). Plot taxa are then resolved to the
-  backbone's taxon concepts with vegdata (concept-aware: s. l./agg./s. str.
-  kept apart, `auct.` never matched, cf./aff./? ignored) and count for an
-  expert taxon if the backbone places them at or below it.
-* New `resy_backbone()` loads the backbone (option `resy.backbone` points to a
-  local SQLite file or data frame). vegdata (>= 2.0.0), DBI and RSQLite are
-  suggested.
-* `resy_classify()` and `resy_check_taxonomy()` report the plot taxon names
-  that cannot be used, split into potentially important and probably
-  unimportant ones (`summary(res$taxon_resolution)`).
-* New default versions `EUNIS 2025-10-03-EuroSL` and
-  `Apennine-test 2026-06-27-EuroSL`: derived from the published releases, with
-  Section 1 replaced by the EuroSL backbone and species names updated to
-  accepted EuroSL names (`data-raw/build_eurosl_experts.R`). The published
-  releases stay unchanged; pass `version = "2025-10-03"` for the old matching.
-* The synonym layer (`resy_read_synonyms()`, `resy_resolve_taxa()`,
-  `resy_canonical_species()`) is anchored on the newest published release and
-  refuses expert systems with a backbone.
-* `resy_diff_expert()` reports a changed backbone (`section = "backbone"`).
-* New default `Apennine-test 2026-11-25` (`data-raw/build_apennine_test.R`):
-  broad types forest, non-forest and the new wetland type are wider, and there
-  are new forest (beech-fir, chestnut, thermophilous deciduous, holm oak,
-  riparian), grassland and scrub (Ampelodesmos, dry and annual grassland, heath
-  and maquis, coastal dunes) and wetland types (open water, marsh, saltmarsh).
-  All 200 example plots now get a type (92 did not before). Groups may name a
-  genus, which stands for all its species.
-* `resy_provenance()` reports the declared backbone (`backbone`,
-  `backbone_url`, `backbone_version`) and, for a result, the version used
-  (`backbone_version_used`).
-* A backbone read from a file is cached in RESY's cache directory. Name matches
-  and the resolved names of an expert system are kept for the session, so
-  classifying data in parts matches each name once.
-* Without vegdata (or with `options(resy.backbone_match = "light")`), RESY
-  matches names itself: as written, without author citation, aggregates only
-  to aggregates; no correction of spelling.
-* RESY App and Maker: the shipped systems with a backbone bring the part of
-  EuroSL they name (with children, synonyms and ancestors); systems the user
-  brings and the Maker load the whole of EuroSL (2.4 MB) on demand, in place
-  of the synonym layer. The App lists the potentially important names that
-  count for no taxon. The shipped systems are parsed when the bundle is built.
-  In the Maker, new systems use EuroSL; the species tab of a system with a
-  backbone shows how EuroSL reads its names and renames synonyms in the groups
-  to accepted names; a system with a species list can switch to EuroSL, and
-  its name suggestions come from EuroSL.
-* `inst/extdata/eurosl_example.csv.xz`: the part of EuroSL the example data and
-  the bundled expert systems need, for examples, vignettes and tests
-  (`data-raw/build_eurosl_example.R`).
+  `backbone` object in place of `synonyms`). Plot taxa are resolved to the
+  backbone's taxon concepts and count for an expert taxon if the backbone
+  places them at or below it. The resolved names of an expert system are kept
+  for the session, so classifying data in parts matches each name once.
+* Names are matched with `vegdata::taxname.match()` (vegdata 2.0.0 or later,
+  see above) when vegdata is installed. Without it, as in the App, RESY
+  matches names as written, without author citation, aggregates (`agg.`,
+  `aggr.`, `s. l.`, `sens. lat.`) only to aggregates, and names written as
+  alternatives (`Betula pendula/pubescens`) as the lowest backbone taxon that
+  holds all of them, with no correction of spelling. `auct.` is never
+  matched, `cf.`/`?` are ignored, and `(cult.)` names count only as written.
+  A name of several taxa that counts for the genus or higher is reported as
+  `coarse rank`.
+* The whole EuroSL release 2026-11-24 ships with RESY
+  (`inst/extdata/backbone/`, 1.6 MB, `data-raw/build_backbone.R`).
+  `resy_download_backbone()` downloads a newer release into the user data
+  directory, where RESY finds it; `options(resy.backbone = <path>)` names a
+  list elsewhere (CSV, or SQLite with RSQLite).
+* RESY App and Maker load the whole of EuroSL on demand, prepared when the
+  bundle is built with its lookups and the names of the
+  shipped systems resolved; in R, a backbone read from file is cached the
+  same way, so later sessions skip these steps. The App lists the
+  potentially important names that count for no taxon. The shipped systems
+  are parsed when the bundle is built. In the Maker, new systems use EuroSL;
+  the species tab of a system with a backbone shows how EuroSL reads its names
+  and renames synonyms in the groups to accepted names; a system with a
+  species list can switch to EuroSL, and its name suggestions come from
+  EuroSL.
 * Vignettes: `vignette("taxonomy")` is rewritten for the backbone;
   `vignette("RESY")` and `vignette("EUNIS")` check names with
   `resy_check_taxonomy()` and classify the names as given.
 
-## Deprecated
+## Removed
 
-* `resy_resolve_taxa()`, `resy_read_synonyms()`, `resy_canonical_species()`
-  (name matching through the synonym layer) and `resy_clean_names()`
-  (backbone matching removes author citations); to be removed in RESY 0.4.
-* `resy_classify(resolve_taxa, synonyms)` and
-  `resy_harmonize_eunis(run_taxonomy, species_data, parsed)`; check names with
-  `resy_check_taxonomy()` or read `taxon_resolution` of the result.
+* The synonym layer (`esy_synonym_layer.csv.xz`) and the functions that used
+  it: `resy_resolve_taxa()`, `resy_read_synonyms()`,
+  `resy_canonical_species()` and `resy_clean_names()`, together with
+  `resy_classify(resolve_taxa, synonyms)` and
+  `resy_harmonize_eunis(run_taxonomy, species_data, parsed)`. Check names
+  with `resy_check_taxonomy()` or read `taxon_resolution` of the result.
 
 ## Breaking changes — function renames
 
@@ -159,7 +159,19 @@
   `resy_read_synonyms()` returns the synonym table of an expert system or reads
   your own crosswalk, `resy_canonical_species()` returns the canonical ESy names, and
   `resy_resolve_taxa()` maps a name column to them. A name that resolves to
-  nothing stays `NA` and is flagged, never replaced by a guess.
+  nothing stays `NA` and is flagged.
+* `resy_resolve_taxa()` matches misspelled names (`fuzzy = TRUE`, the
+  default). A name that matches no reference name exactly, as a synonym or
+  without authors is compared in spelling with the reference names, allowing
+  for typos, Latin gender endings, Greek and Latin spelling variants, a
+  misspelled genus, a missing or different infraspecific rank word, a missing
+  hybrid sign and autonyms. A model fitted on misspelled names of the European
+  Vegetation Archive gives the closest name a probability, which is reported
+  in `fuzzy_p`; the name is accepted (`"fuzzy"`) at 0.9 or more and otherwise
+  shown in `possible`. On 10,354 archive names the exact steps leave
+  unresolved, fitted and scored in two halves, it accepted 6,605 correct and
+  197 wrong names against the EUNIS expert system. `context = TRUE` also uses
+  the other records of the data: 6,831 correct and 133 wrong.
   `resy_classify(resolve_taxa = TRUE)` runs the resolution before classifying;
   the default `FALSE` classifies the names as given. See `vignette("taxonomy")`.
 * `resy_clean_names()` removes author citations from taxon names.

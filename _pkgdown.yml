@@ -36,6 +36,7 @@ reference:
       - resy_harmonize_eunis
       - resy_check_taxonomy
       - resy_backbone
+      - resy_download_backbone
       - resy_available_classifications
       - resy_load_expert
       - resy_read_expert
@@ -55,12 +56,3 @@ reference:
       - resy_view_expert
       - resy_write_expert
       - resy_write_expert_html
-  - title: Deprecated
-    desc: >
-      Name matching through the synonym layer, replaced by the taxonomic
-      backbone. To be removed in RESY 0.4.
-    contents:
-      - resy_resolve_taxa
-      - resy_read_synonyms
-      - resy_canonical_species
-      - resy_clean_names

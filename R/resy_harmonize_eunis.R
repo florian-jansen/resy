@@ -22,9 +22,6 @@
 #'   Ignored when `data` is an `sf` object, which carries its own CRS.
 #'   The optional package `sf` is required for `sf` input and CRS codes other
 #'   than 4326, 4258 and 25832.
-#' @param run_taxonomy,species_data,parsed `r lifecycle::badge("deprecated")`
-#'   Check the species names with [resy_check_taxonomy()] instead, or read the
-#'   `taxon_resolution` of the [resy_classify()] result.
 #' @param run_coast_dunes Logical; if `TRUE`, assigns `Coast_EEA` and
 #'   `Dunes_Bohn` flags via spatial intersection.
 #' @param coast_buffer Numeric buffer in metres for coastline proximity
@@ -36,9 +33,8 @@
 #'     \item{`sites`}{Tibble of harmonised plot data, geometry dropped,
 #'       WGS84 `Longitude` and `Latitude` added, and the same values as
 #'       `DEG_LON` and `DEG_LAT`, the header fields EUNIS-ESy reads.}
-#'     \item{`species_checked`}{Output from [resy_check_taxonomy()] with the
-#'       deprecated `run_taxonomy = TRUE`, otherwise `NULL`.}
 #'   }
+#'   Species names are checked with [resy_check_taxonomy()].
 #' @seealso [resy_check_eunis()], [resy_check_taxonomy()], [resy_classify()]
 #' @examples
 #' plots <- data.frame(
@@ -58,9 +54,6 @@
 resy_harmonize_eunis <- function(
     data,
     source_crs      = NULL,
-    run_taxonomy    = lifecycle::deprecated(),
-    species_data    = lifecycle::deprecated(),
-    parsed          = lifecycle::deprecated(),
     run_coast_dunes = FALSE,
     coast_buffer    = 5000,
     verbose = interactive()
@@ -97,34 +90,11 @@ resy_harmonize_eunis <- function(
     
   }
 
-  # ---- 5. Taxonomy ----
-  
-  taxonomy_checked <- NULL
-  if (lifecycle::is_present(run_taxonomy) || lifecycle::is_present(species_data) ||
-      lifecycle::is_present(parsed)) {
-    lifecycle::deprecate_warn("0.3.0", "resy_harmonize_eunis(run_taxonomy)",
-                              "resy_check_taxonomy()")
-  }
-  if (!lifecycle::is_present(species_data)) species_data <- NULL
-  if (!lifecycle::is_present(parsed)) parsed <- NULL
-  if (lifecycle::is_present(run_taxonomy) && isTRUE(run_taxonomy)) {
-    
-    if (is.null(species_data))
-      stop("'species_data' must be provided when run_taxonomy = TRUE.")
-    if (is.null(parsed))
-      stop("'parsed' must be provided when run_taxonomy = TRUE.")
-    if (!rlang::has_name(species_data, "scientificName"))
-      stop("Column 'scientificName' not found in `species_data`.")
-    
-    taxonomy_checked <- resy_check_taxonomy(species_data, parsed, col = "scientificName")
-    
-  }
-
-  # ---- 6. Column order ----
+  # ---- 5. Column order ----
   
   data_sf <- .resy_order_eunis_cols(data_sf)
 
-  # ---- 7. Re-export WGS84 coordinates, drop geometry ----
+  # ---- 6. Re-export WGS84 coordinates, drop geometry ----
   
   coords_mat         <- .resy_project(.resy_coordinates(data_sf), inverse = TRUE)
   data_sf$Longitude  <- coords_mat[, 1]
@@ -141,6 +111,6 @@ resy_harmonize_eunis <- function(
   attr(data_sf, "resy_crs") <- NULL
   sites_output <- tibble::as_tibble(data_sf[, setdiff(names(data_sf), "...1"), drop = FALSE])
   
-  list(sites = sites_output, species_checked = taxonomy_checked)
+  list(sites = sites_output)
   
 }

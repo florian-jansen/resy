@@ -13,8 +13,7 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>",
-  eval = requireNamespace("vegdata", quietly = TRUE)
+  comment = "#>"
 )
 ```
 
@@ -113,23 +112,16 @@ SECTION 1: End
 
 or, in a JSON expert file, a `backbone` object with the same three fields.
 
-RESY reads the backbone with the
-[vegdata](https://cran.r-project.org/package=vegdata) package. Install EuroSL
-once with
+RESY ships the EuroSL release its expert systems declare, so nothing needs to
+be installed. A newer release is downloaded with
 
 ```{r install, eval = FALSE}
-vegdata::taxref_download_eurosl()
+resy_download_backbone("EuroSL")
 ```
 
-and RESY finds it by itself. A list in another place is named with
-`options(resy.backbone = <path>)`, either an SQLite file or a CSV file.
-This vignette uses the part of EuroSL that ships with RESY and covers the
-example data:
-
-```{r backbone}
-options(resy.backbone = system.file("extdata", "eurosl_example.csv.xz",
-                                    package = "RESY"))
-```
+and RESY uses it from then on. A list in another place is named with
+`options(resy.backbone = <path>)`, either an SQLite file (read with the
+RSQLite package) or a CSV file.
 
 `resy_backbone()` returns the list itself:
 
@@ -146,8 +138,8 @@ the `TaxonConceptID` of their accepted name.
 ## How names are matched
 
 `resy_check_taxonomy()` matches the names of a species table and reports, for
-each name, how it was matched and which expert taxon it counts for. The
-following names show the cases:
+each name, how it was matched and which expert taxon it counts for.
+The following names show the cases:
 
 ```{r examples}
 names <- data.frame(TaxonName = c(
@@ -156,6 +148,7 @@ names <- data.frame(TaxonName = c(
   "Abies pectinata",          # synonym
   "Senecio fuchsii",          # synonym of a species in an aggregate
   "Festuca rubra agg.",       # an aggregate
+  "Betula pendula/pubescens", # two species the recorder could not tell apart
   "Quercus cf. robur",        # uncertain determination
   "Quercus sp.",              # genus only, however, EUNIS uses the genus
   "Planta inventa"            # not in the backbone
@@ -190,8 +183,10 @@ spelling variant, `fuzzy` for a typo, `none`), and `status` whether it counts fo
 (`matched`), is a name the expert system does not use (`not_used`), or why it
 cannot be used (see [Names that cannot be used](#names-that-cannot-be-used)).
 
-RESY uses the matching of vegdata (`vegdata::taxname.match()`), restricted to
-steps that keep the taxon concept:
+RESY uses the matching of vegdata (`vegdata::taxname.match()`, version 2.0.0
+or later), restricted to steps that keep the taxon concept. Without vegdata,
+RESY matches names as written, without author and as aggregate, with no
+correction of spelling.
 
 | Name in the data | Matched? |
 |---|---|
@@ -200,8 +195,9 @@ steps that keep the taxon concept:
 | a typo, e.g. `Fagus sylvatca` | yes, if it is one letter from a name of the same genus, and no other taxon of the genus is as close |
 | a name close to another one, e.g. `Knautia ceretanica` (two letters from `Knautia ceretana`) | no: it is often the correct name of another taxon. It is reported as `spelling_unclear`, with the name it came near |
 | a synonym, e.g. `Abies pectinata` | yes, to the accepted taxon |
-| an aggregate, `agg.`, `aggr.`, `s. l.` | only to an aggregate (or section) of the backbone, never to the species of the same name |
+| an aggregate, `agg.`, `aggr.`, `s. l.`, `sens. lat.` | only to an aggregate (or section) of the backbone, never to the species of the same name |
 | `s. str.`, e.g. `Quercus robur s. str.` | no: authors draw the narrow sense differently, so RESY cannot tell whether it is the same taxon as the backbone species of that name. The name is reported as `concept unclear`; if you know that it is, remove `s. str.` from the name in your data |
+| a planted taxon, e.g. `Fagus sylvatica (cult.)` | no: it counts only for an expert taxon written the same way |
 | a misapplied name (`auct.`) | no: it does not name the concept of the plain name |
 | an uncertain determination (`cf.`, `?`) | no: what it represents is unknown, so it is ignored |
 | a related taxon (`aff.`), e.g. `Festuca aff. rubra` | to the taxon above the named one, here `Festuca rubra aggr.` |
@@ -256,7 +252,7 @@ Matching the names as strings would give each of the three records a
 different answer, depending on whether the tool keeps the subspecies, cuts the
 name to the binomial *Festuca rubra*, or looks up the synonym.
 
-The classification of the example plots shows the matching in
+The classification of the example plots (Calbi et al. in prep.) shows the matching in
 `res$taxon_resolution`:
 
 ```{r classify, message=FALSE, warning=FALSE}
@@ -381,6 +377,13 @@ they might, in two parts:
 summary(res$taxon_resolution)
 ```
 
+The names the backbone does not hold at all have the status `not_found`:
+
+```{r not-found}
+tr <- res$taxon_resolution
+tr[tr$status == "not_found", c("scientificName", "reason")]
+```
+
 **Potentially important** names may change a classification:
 
 - `not found` with a genus the expert system uses: check the spelling, or
@@ -420,6 +423,8 @@ differently a year later.
 Berendsohn WG ([1995](https://doi.org/10.2307/1222443)) The concept of "potential taxa" in databases. &ndash; _Taxon_ 44, 207&ndash;212. [https://doi.org/10.2307/1222443](https://doi.org/10.2307/1222443)
 
 Boyle B, Hopkins N, Lu Z, Raygoza Garay JA, Mozzherin D, Rees T, Matasci N, Narro ML, Piel WH, Mckay SJ, Lowry S, Freeland C, Peet RK, Enquist BJ ([2013](https://doi.org/10.1186/1471-2105-14-16)) The taxonomic name resolution service: an online tool for automated standardization of plant names. &ndash; _BMC Bioinformatics_ 14, 16. [https://doi.org/10.1186/1471-2105-14-16](https://doi.org/10.1186/1471-2105-14-16)
+
+Calbi M, Tordoni E, Viciani D, Muganai M (in prep.) Protection status and habitat type drive species pool completeness in a Mediterranean biodiversity hotspot.
 
 Chamberlain S, Szöcs E ([2013](https://f1000research.com/articles/2-191/v2)) taxize: taxonomic search and retrieval in R. &ndash; _F1000Research_ 2, 191. [https://f1000research.com/articles/2-191/v2](https://f1000research.com/articles/2-191/v2)
 

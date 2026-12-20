@@ -58,7 +58,6 @@ test_that("Section 1 can declare a taxonomic backbone (txt and JSON)", {
 })
 
 test_that("plot taxa count for the expert taxa above them in the backbone", {
-  skip_if_not_installed("vegdata")
   withr::local_options(resy.backbone = mini_backbone())
   path <- backbone_expert_file(
     list(`### Fescues` = list("Festuca ovina agg."), `### Beech` = list("Fagus sylvatica")),
@@ -116,8 +115,7 @@ test_that("an aff. record counts for the taxon above the named one", {
 })
 
 test_that("spelling variants and typos match, names near another one do not", {
-  skip_if_not_installed("vegdata")
-  skip_if_not("keep.concept" %in% names(formals(vegdata::taxname.match)))
+  skip_if_not_installed("vegdata", minimum_version = "2.0.0")
   withr::local_options(resy.backbone = mini_backbone(), resy.backbone_match = NULL)
   bb <- RESY:::.resy_backbone_get("EuroSL")
   bb$memo <- new.env()
@@ -128,8 +126,7 @@ test_that("spelling variants and typos match, names near another one do not", {
     "Fagus orientalica",     # two letters from F. orientalis: not a typo
     "Fagum"),                # a genus name with another ending: not a variant
     bb)
-  expect_equal(m$match, c("simplify", "simplify", "fuzzy", "fuzzy (too far)",
-                          "simplify (other genus)"))
+  expect_equal(m$match, c("simplify", "simplify", "fuzzy", "none", "none"))
   expect_equal(m$accepted, c("Festuca rupicola", "Fagus sylvatica", "Fagus sylvatica", NA, NA))
   expect_equal(m$issue, c(NA, NA, NA, "spelling_unclear", "spelling_unclear"))
   expect_equal(m$near[4:5], c("Fagus orientalis", "Fagus"))
@@ -145,8 +142,7 @@ test_that("spelling variants and typos match, names near another one do not", {
 })
 
 test_that("names of several taxa count as the lowest taxon containing them", {
-  skip_if_not_installed("vegdata")
-  skip_if_not("combination" %in% eval(formals(vegdata::taxname.match)$steps))
+  skip_if_not_installed("vegdata", minimum_version = "2.0.0")
   withr::local_options(resy.backbone = mini_backbone(), resy.backbone_match = NULL)
   path <- backbone_expert_file(list(`### Fescues` = list("Festuca ovina agg."),
                                     `### Beech` = list("Fagus sylvatica")),
@@ -162,7 +158,6 @@ test_that("names of several taxa count as the lowest taxon containing them", {
 })
 
 test_that("names that cannot be used are split by importance", {
-  skip_if_not_installed("vegdata")
   withr::local_options(resy.backbone = mini_backbone())
   path <- backbone_expert_file(
     list(`### Grasses` = list("Festuca ovina", "Festuca valesiaca aggr.")),
@@ -186,13 +181,37 @@ test_that("names that cannot be used are split by importance", {
   expect_output(print(s), "Potentially important \\(3\\)")
 })
 
-test_that("the synonym layer refuses expert systems with a backbone", {
-  local_legacy()
-  path <- backbone_expert_file(list(`### G` = list("Fagus sylvatica")),
-                               data.frame(code = "G", priority = "1",
-                                          expression = "<#TC G GR 10>"))
-  expect_error(resy_read_synonyms(expert = resy_load_expert(expertfile = path)),
-               "taxonomic backbone")
+test_that("spelling variants and typos match, other names near a backbone name do not", {
+  skip_if_not_installed("vegdata", minimum_version = "2.0.0")
+  extras <- data.frame(
+    TaxonUsageID = c("c", "j", "a", "k", "ks", "r", "rs"),
+    TaxonName = c("Cistus ladanifer", "Juncus gerardi", "Atropa belladonna",
+                  "Knautia purpurea", "Knautia ceretana", "Rosa sherardii", "Rosa umbelliflora"),
+    status = c(rep("Accepted", 4L), "Synonym", "Accepted", "Synonym"),
+    TaxonConceptID = c("c", "j", "a", "k", "k", "r", "r"),
+    TaxonRank = "Species", parentTaxonID = NA_character_)
+  withr::local_options(resy.backbone = rbind(mini_backbone(), extras), resy.backbone_match = NULL)
+  bb <- RESY:::.resy_backbone_get("EuroSL")
+  m <- RESY:::.resy_backbone_match(
+    c("Festuca rupicolla", "Cistus ladanifera L.", "Juncus gerardii", "Atropa bella-donna",
+      "Fagus sylvaticus", "Festuca sulcatta", "Festuca rupicoal", "Festuca rupicla",
+      "Knautia ceretanica", "Rosa umbellifera"), bb)
+  expect_equal(m$match, c(rep("simplify", 6L), "fuzzy", "fuzzy", "none", "none"))
+  expect_equal(m$accepted, c("Festuca rupicola", "Cistus ladanifer", "Juncus gerardi",
+                             "Atropa belladonna", "Fagus sylvatica", rep("Festuca rupicola", 3L),
+                             NA, NA))
+  expect_equal(m$near, c(rep(NA_character_, 8L), "Knautia ceretana", "Rosa umbelliflora"))
+  expect_equal(m$issue, c(rep(NA_character_, 8L), rep("spelling_unclear", 2L)))
+
+  path <- backbone_expert_file(
+    list(`### Herbs` = list("Knautia purpurea")),
+    data.frame(code = "G", priority = "1", expression = "<#TC Herbs GR 10>"))
+  tr <- resy_check_taxonomy(data.frame(TaxonName = "Knautia ceretanica"),
+                            resy_load_expert(expertfile = path))
+  expect_equal(tr$status, "spelling_unclear")
+  expect_true(is.na(tr$TaxonConcept))
+  expect_equal(tr$importance, "important")
+  expect_match(tr$reason, "close to Knautia ceretana")
 })
 
 test_that("a diff reports the backbone replacing Section 1", {
@@ -205,49 +224,111 @@ test_that("a diff reports the backbone replacing Section 1", {
   expect_false(any(d$section == "aggregate" & d$change != "removed"))
 })
 
-test_that("RESY's own matching works without vegdata's", {
-  skip_if_not_installed("vegdata")
+test_that("names are matched as written, without authors and as aggregates", {
   withr::local_options(resy.backbone = mini_backbone(), resy.backbone_match = "light")
   bb <- RESY:::.resy_backbone_get("EuroSL")
-  bb$memo <- new.env()
   m <- RESY:::.resy_backbone_match(c(
     "Festuca ovina L.",                 # author citation
     "Festuca ovina aggr.",              # aggregate
+    "Poa annua sens.lat.",              # broad name, unknown species
     "Festuca rubra agg.",               # no aggregate in the backbone
     "Festuca sulcata (Hack.) Nyman",    # synonym with author
     "Fagus sp.",                        # genus
     "Fagus sylvatica auct.",            # misapplied name
-    "Fagus sylvatca"), bb)              # no spelling correction
-  expect_equal(m$accepted, c("Festuca ovina", "Festuca ovina agg.", NA, "Festuca rupicola",
-                             "Fagus", NA, NA))
-  expect_equal(m$issue, c(NA, NA, "concept_unclear", NA, NA, "misapplied_name", "not_found"))
+    "Fagus sylvatica (cult.)",          # planted: counts only as written
+    "Fagus sylvatca"), bb)              # no spelling correction without vegdata
+  expect_equal(m$accepted, c("Festuca ovina", "Festuca ovina agg.", NA, NA, "Festuca rupicola",
+                             "Fagus", NA, NA, NA))
+  expect_equal(m$issue, c(NA, NA, "not_found", "concept_unclear", NA, NA, "misapplied_name",
+                          "not_found", "not_found"))
 })
 
-test_that("a prepared backbone restricted to an expert system classifies alike", {
-  skip_if_not_installed("vegdata")
+test_that("without vegdata, a record of several species stands for their lowest common taxon", {
   withr::local_options(resy.backbone = mini_backbone(), resy.backbone_match = "light")
+  bb <- RESY:::.resy_backbone_get("EuroSL")
+  bb$memo <- new.env()
+  m <- RESY:::.resy_backbone_match(c(
+    "Festuca ovina/rupicola",           # both in Festuca ovina agg.
+    "Festuca ovina/F. rubra",           # only the genus in common
+    "Fagus sylvatica/orientalis",       # only the genus in common
+    "Festuca ovina/inventa"), bb)       # one alternative unknown
+  expect_equal(m$accepted, c("Festuca ovina agg.", "Festuca", "Fagus", NA))
+  expect_equal(m$match, c(rep("alternatives", 3L), "none"))
+  expect_equal(RESY:::.resy_slash_alternatives("Rumex crispus / R. obtusifolius"),
+               c("Rumex crispus", "Rumex obtusifolius"))
+
+  path <- backbone_expert_file(
+    list(`### Fescues` = list("Festuca ovina agg."), `### Genus` = list("Fagus")),
+    data.frame(code = c("F", "G"), priority = c("1", "2"),
+               expression = c("<#TC Fescues GR 50>", "<#TC Genus GR 50>")))
+  tr <- resy_check_taxonomy(
+    data.frame(TaxonName = c("Festuca ovina/rupicola", "Festuca ovina/F. rubra",
+                             "Fagus sylvatica/orientalis")),
+    resy_load_expert(expertfile = path))
+  expect_equal(tr$TaxonConcept, c("Festuca ovina agg.", NA, "Fagus"))
+  expect_equal(tr$status, c("matched", "coarse_rank", "matched"))
+})
+
+test_that("an expert autonym the backbone lacks counts as written", {
+  extras <- data.frame(TaxonUsageID = "pm", TaxonName = "Pinus mugo", status = "Accepted",
+                       TaxonConceptID = "pm", TaxonRank = "Species", parentTaxonID = NA_character_)
+  withr::local_options(resy.backbone = rbind(mini_backbone(), extras))
+  bb <- RESY:::.resy_backbone_get("EuroSL")
+  ex <- RESY:::.resy_backbone_expert_resolve(c("Pinus mugo subsp. mugo", "Fagus sylvatica"), bb)
+  expect_true(is.na(ex$concept[1]))
+  expect_equal(ex$concept[2], "s4")
+})
+
+test_that("backbones in the EuroSL layout and standardised by vegdata read alike", {
+  eurosl <- RESY:::.resy_backbone_standardise(mini_backbone())
+  vegdata <- data.frame(
+    TaxonUsageID = eurosl$TaxonUsageID, TaxonName = eurosl$TaxonName,
+    TaxonConceptID = eurosl$TaxonConceptID, SYNONYM = eurosl$SYNONYM,
+    taxonRank = eurosl$TaxonRank, parentTaxonConceptID = eurosl$parentTaxonConceptID)
+  a <- RESY:::.resy_backbone_from(eurosl)
+  b <- RESY:::.resy_backbone_from(RESY:::.resy_backbone_standardise(vegdata))
+  expect_identical(a$parent, b$parent)
+  expect_identical(a$concept_of, b$concept_of)
+  expect_equal(a$parent[["s2"]], "a1")
+  expect_true(is.na(eurosl$parentTaxonConceptID[eurosl$TaxonUsageID == "s3"]))
+})
+
+test_that("the EuroSL release the expert systems declare ships with RESY", {
+  withr::local_options(resy.backbone = NULL)
+  withr::local_envvar(R_USER_DATA_DIR = withr::local_tempdir())
+  p <- resy_load_expert(scheme = "EUNIS")
+  expect_equal(p$backbone$name, "EuroSL")
+  f <- RESY:::.resy_backbone_locate("EuroSL", p$backbone$version)
+  expect_match(basename(f), paste0("^EuroSL_", p$backbone$version, "\\.csv\\.xz$"))
+  expect_message(RESY:::.resy_backbone_locate("EuroSL", "1999-01-01"), "declares EuroSL 1999-01-01")
+  expect_error(RESY:::.resy_backbone_locate("NoSuchList"), "resy_download_backbone")
+})
+
+test_that("a prepared backbone classifies and reports names as the plain one", {
+  withr::local_options(resy.backbone = mini_backbone())
   path <- backbone_expert_file(
     list(`### Fescues` = list("Festuca ovina agg.")),
     data.frame(code = "F", priority = "1", expression = "<#TC Fescues GR 50>"))
   p <- resy_load_expert(expertfile = path)
-  obs <- data.frame(PlotObservationID = c("p1", "p2", "p3"),
-                    TaxonName = c("Festuca sulcata", "Fagus sylvatica", "Festuca rubra"),
+  obs <- data.frame(PlotObservationID = c("p1", "p2", "p3", "p4"),
+                    TaxonName = c("Festuca sulcata", "Fagus sylvatica", "Festuca rubra",
+                                  "Fagus sylvaticus"),
                     Cover_Perc = 60)
   header <- data.frame(PlotObservationID = obs$PlotObservationID)
   full <- suppressMessages(resy_classify(obs, header, expert = p, mc = 1L))
 
   prepared <- RESY:::.resy_backbone_prepare(RESY:::.resy_backbone_get("EuroSL"), list(p))
-  expect_true(prepared$subset)
-  expect_false("Fagus sylvatica" %in% prepared$list$TaxonName)
+  expect_true("Fagus sylvatica" %in% prepared$list$TaxonName)
+  expect_false(is.null(prepared$expert))
   rds <- withr::local_tempfile(fileext = ".rds")
   saveRDS(prepared, rds)
   withr::local_options(resy.backbone = rds)
-  sub <- suppressMessages(resy_classify(obs, header, expert = p, mc = 1L))
-  expect_identical(sub$result.classification, full$result.classification)
-  tr <- sub$taxon_resolution
-  # outside the restricted list a name is not a mismatch that matters
-  expect_equal(tr$status[tr$scientificName == "Fagus sylvatica"], "outside_expert_taxa")
-  expect_equal(tr$importance[tr$scientificName == "Fagus sylvatica"], "unimportant")
+  pre <- suppressMessages(resy_classify(obs, header, expert = p, mc = 1L))
+  expect_identical(pre$result.classification, full$result.classification)
+  cols <- c("scientificName", "TaxonName", "status")
+  for (col in cols)
+    expect_identical(as.vector(pre$taxon_resolution[[col]]),
+                     as.vector(full$taxon_resolution[[col]]))
 })
 
 test_that("an expert aggregate the backbone lacks is anchored at its species", {

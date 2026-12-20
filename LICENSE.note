@@ -7,14 +7,21 @@ attribution the provider asks for.
 Expert system
 -------------
 
-inst/extdata/classifications/EUNIS/2025-10-03/expert.json.xz
-  EUNIS-ESy expert system, version 2025-10-03 (Zenodo,
-  https://zenodo.org/records/16895007), in RESY's JSON format.
+inst/extdata/classifications/EUNIS/2020-06-08/expert.txt.xz
+inst/extdata/classifications/EUNIS/2021-06-01/expert.txt.xz
+inst/extdata/classifications/EUNIS/2025-10-03/expert.txt.xz
+  EUNIS-ESy expert system, versions 2020-06-08, 2021-06-01 and 2025-10-03
+  (Zenodo, concept record https://doi.org/10.5281/zenodo.3841728), the
+  published .txt files, xz-compressed.
+inst/extdata/classifications/EUNIS/2025-10-03-EuroSL/expert.txt.xz
+  EUNIS-ESy version 2025-10-03 with Section 1 replaced by the EuroSL
+  backbone and the species names of Sections 2 and 3 renamed to EuroSL names
+  (data-raw/build_eurosl_experts.R).
   Licence: Creative Commons Attribution 4.0 International (CC BY 4.0).
   Cite: Chytrý, M. et al. (2020) EUNIS Habitat Classification: expert system,
   characteristic species combinations and distribution maps of European
   habitats. Applied Vegetation Science. https://doi.org/10.1111/avsc.12519,
-  version 2025-10-03.
+  with the version used.
 
 
 Geographic data (data/)
@@ -31,7 +38,8 @@ data/coastline_regions_epsg25832.rda
   Regional seas around Europe (Marine Strategy Framework Directive regions),
   European Environment Agency, reprojected to EPSG:25832.
   Licence: CC BY 4.0, EEA reuse policy (https://www.eea.europa.eu/en/legal-notice).
-  Source: European Environment Agency (EEA).
+  Source: European Environment Agency (EEA), Europe's Seas, version 1,
+  December 2018, https://www.eea.europa.eu/en/datahub/datahubitem-view/7144675c-5c84-456f-92e0-8f832239d880
 
 data/europe_resolution_1_epsg25832.rda
 data/europe_resolution_60_epsg25832.rda
@@ -78,33 +86,23 @@ inst/extdata/eunis_2021_names.csv
   Licence: <not found>
 
 
-Species-name synonym table (inst/extdata/)
-------------------------------------------
+Taxonomic backbone (inst/extdata/backbone/)
+-------------------------------------------
 
-inst/extdata/esy_synonym_layer.csv.xz
-  Built by data-raw/build_synonyms.R from the synonym lists of the taxonomic
-  backbones below (versions in inst/extdata/esy_synonym_layer_backbones.csv).
-
-  Euro+Med PlantBase (https://europlusmed.org).
-    Licence: CC BY-SA 3.0 Unported (notice on the Euro+Med taxon pages,
-    https://ww2.bgbm.org/EuroPlusMed/).
+inst/extdata/backbone/EuroSL_2026-11-24.csv.xz
+  EuroSL, the European standard list for biological observation data,
+  release 2026-11-24 (columns TaxonUsageID, TaxonName, status,
+  TaxonConceptID, TaxonRank, parentTaxonID, EditStatus of the published
+  SQLite file). Built by data-raw/build_backbone.R.
+  Source: https://eurosl.infinitenature.org/downloads/, maintained by Florian
+  Jansen (University of Rostock), the author of this package.
+  Licence: <not found> (none stated on the EuroSL downloads, metadata and
+  references pages).
+  Vascular plants and bryophytes come from Euro+Med PlantBase
+  (https://europlusmed.org; licence CC BY-SA 3.0 Unported, notice on the
+  Euro+Med taxon pages, https://ww2.bgbm.org/EuroPlusMed/).
     Cite: Euro+Med 2006+ [continuously updated]: Euro+Med PlantBase - the
     information resource for Euro-Mediterranean plant diversity. Published at
     http://www.europlusmed.org
-  World Flora Online (WFO) taxonomic backbone.
-    Licence: CC0 1.0 (https://www.worldfloraonline.org/downloadData).
-    Cite: WFO (2026): World Flora Online. Version 2026.06. Published on the
-    Internet; http://www.worldfloraonline.org.
-  GBIF Backbone Taxonomy.
-    Licence: CC BY 4.0.
-    Cite: GBIF Secretariat (2023). GBIF Backbone Taxonomy. Checklist dataset
-    https://doi.org/10.15468/39omei
-  Catalogue of Life (COL).
-    Licence: CC BY (https://api.checklistbank.org/dataset/3LR).
-    Cite: Catalogue of Life checklist, version 2026.09.
-  Integrated Taxonomic Information System (ITIS).
-    Licence: CC0 (https://www.itis.gov/citation.html).
-    Retrieved from the Integrated Taxonomic Information System (ITIS) on-line
-    database, www.itis.gov, CC0. https://doi.org/10.5066/F7KH0KBK
-  NCBI Taxonomy.
-    National Library of Medicine (NLM) is acknowledged as the source.
+  Lichens, charophytes and marine algae come from the checklists listed on
+  https://eurosl.infinitenature.org/references/.

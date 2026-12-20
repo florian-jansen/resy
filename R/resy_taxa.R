@@ -1,6 +1,6 @@
 # A resy_taxa table holds taxon names with the result of matching them against a
-# reference vocabulary: resy_check_taxonomy() gives one row per distinct name,
-# resy_resolve_taxa() one row per observation. Both carry a logical `matched`
+# reference vocabulary: resy_check_taxonomy() and the `taxon_resolution` of
+# resy_classify() give one row per distinct name, with a logical `matched`
 # column; `name_col` names the column with the names as submitted and `columns`
 # describes the taxonomy columns shown by print().
 .resy_taxa <- function(df, input_col, name_col, columns, reference) {

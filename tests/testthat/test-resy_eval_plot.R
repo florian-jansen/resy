@@ -123,7 +123,9 @@ test_that("each code competes at the priority of its highest matching rule", {
                     Cover_Perc = c(5, 20, 60, 30))
   res <- suppressMessages(resy_classify(obs, obs["PlotObservationID"], expertfile = path, mc = 1L))
 
-  expect_equal(unname(res$result.classification[ids]), c("X", "Y", "X", "X"))
+  # "priority-tie": Y and Z tie at 5, the highest matched priority, so the plot
+  # is "+" and does not fall to X at 1.
+  expect_equal(unname(res$result.classification[ids]), c("X", "Y", "X", "+"))
   expect_equal(res$types[["overlap"]], c("X", "Y"))
   expect_equal(as.character(res$candidates[plot_id == "other" & type == "X", priority]), "1")
   ev <- .resy_plot_evidence(res, "overlap", lower = FALSE, type = "X")

@@ -38,7 +38,10 @@
 #'   describing plot id, the species name (see `species_col`), and the cover
 #'   `Cover_Perc`. Darwin Core names are accepted: `eventID` for the plot id,
 #'   `scientificName` for the species, and `organismQuantity` for the cover when
-#'   `organismQuantityType` is a percent cover such as `"\% cover"`.
+#'   `organismQuantityType` is a percent cover such as `"\% cover"`. Rows of
+#'   the same plot and species name, such as one species recorded in several
+#'   layers, are merged into one record whose cover combines the layer covers
+#'   assuming random overlap (Fischer 2015, \doi{10.1111/avsc.12130}).
 #' @param header Plot header data frame with one row per plot; required for
 #'   evaluating $$C/$$N. Darwin Core `country` is accepted for `Country`, and
 #'   `Altitude` or Darwin Core
@@ -57,10 +60,6 @@
 #'   `obs$TaxonConcept`, with a taxonomic backbone its ID in the backbone to
 #'   `obs$TaxonConceptID` (`NA` when it counts for none). `TaxonConcept` and
 #'   `TaxonConceptID` columns of `obs` are replaced.
-#' @param resolve_taxa,synonyms `r lifecycle::badge("deprecated")` Resolution
-#'   of names through the synonym layer ([resy_resolve_taxa()]) for expert
-#'   systems with Section 1 aggregations. Expert systems with a taxonomic
-#'   backbone always match names along the backbone.
 #' @param mc Number of CPU cores to use.
 #' @param expert An expert system already read with [resy_load_expert()]. When
 #'   given, `expertfile`, `scheme`, `version` and `location` are not used, so
@@ -72,11 +71,8 @@
 #'   matched against the backbone (as from [resy_check_taxonomy()]); its
 #'   `summary()` lists the names not matched, split into potentially important
 #'   and probably unimportant ones, and `backbone_version` is the version of the
-#'   backbone used. With the deprecated `resolve_taxa = TRUE`,
-#'   `taxon_resolution` is the `summary()` of the [resy_resolve_taxa()] result;
-#'   otherwise it is `NULL`. The
-#'   expert-system release and, when the bundled synonym layer was used, its
-#'   build are reported by [resy_provenance()].
+#'   backbone used; otherwise both are `NULL`. The expert-system release is
+#'   reported by [resy_provenance()].
 #' @seealso [resy_check_taxonomy()], [resy_backbone()], [resy_provenance()]
 #' @examples
 #' \donttest{
@@ -101,8 +97,6 @@ resy_classify <- function(obs,
                           location = c("user", "package"),
                           id_col = NULL,
                           species_col = NULL,
-                          resolve_taxa = lifecycle::deprecated(),
-                          synonyms = lifecycle::deprecated(),
                           mc = max(1L, floor(parallel::detectCores() * 0.75)),
                           expert = NULL) {
   if (!inherits(obs, "data.table")) obs <- data.table::as.data.table(obs)
@@ -113,38 +107,19 @@ resy_classify <- function(obs,
   parsed <- expert %||% resy_load_expert(expertfile = expertfile, scheme = scheme,
                                          version = version, location = location)
 
-  # Deprecated: resolution through the synonym layer, for expert systems with
-  # Section 1 aggregations. Unresolved taxa keep their original value.
-  if (lifecycle::is_present(synonyms)) {
-    lifecycle::deprecate_warn("0.3.0", "resy_classify(synonyms)",
-                              details = .resy_backbone_hint)
-  } else {
-    synonyms <- NULL
-  }
-  if (lifecycle::is_present(resolve_taxa)) {
-    lifecycle::deprecate_warn("0.3.0", "resy_classify(resolve_taxa)",
-                              details = .resy_backbone_hint)
-    resolve_taxa <- isTRUE(resolve_taxa) && is.null(parsed$backbone)
-  } else {
-    resolve_taxa <- FALSE
-  }
-  taxon_resolution <- NULL
   # The names as recorded go to TaxonName, whatever column held them; the
   # concepts they count for are set below.
   obs$TaxonConcept <- NA_character_
   obs$TaxonConceptID <- NA_character_
-  if (resolve_taxa) {
-    resolved <- resy_resolve_taxa(obs, species_col = species_col,
-                                  synonyms = synonyms, expert = parsed)
-    taxon_resolution <- summary(resolved)
-    obs <- data.table::as.data.table(resolved)
-    obs$TaxonConcept <- as.character(obs$canonical)
-  }
   if (species_col != "TaxonName") obs$TaxonName <- as.character(obs[[species_col]])
 
   tmp <- .resy_standardize_plot_id(obs, header, id_col = id_col)
   obs <- tmp$obs
   header <- tmp$header
+
+  # A species recorded in several layers counts once, with the layer covers
+  # combined.
+  obs <- .resy_merge_layers(obs)
 
   # Numeric header conditions ($$N) on a column the header lacks or on a
   # missing value are evaluated as 0 by the solver; categorical ones ($$C) as
@@ -186,7 +161,7 @@ resy_classify <- function(obs,
     .resy_backbone_message(bb$taxa)
   } else {
     obs2 <- .resy_aggregate_taxa(obs, .resy_section1_lookup(parsed))
-    backbone_version <- NULL
+    taxon_resolution <- backbone_version <- NULL
   }
   plot.cond <- .resy_init_plot_conditions(obs2, parsed$conditions)
   
@@ -224,9 +199,7 @@ resy_classify <- function(obs,
     c(list(obs = obs2, header = header, expertfile = expertfile,
            scheme = src$scheme %||% scheme, version = src$version %||% version,
            prefer = location, candidates = cand, taxon_resolution = taxon_resolution,
-           backbone_version = backbone_version,
-           synonym_layer = if (resolve_taxa && is.null(synonyms))
-             .resy_synonym_layer_build() else NULL),
+           backbone_version = backbone_version),
       res,
       list(parsed = parsed)),
     class = "resy_result"

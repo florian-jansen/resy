@@ -282,3 +282,39 @@ test_that(".total_cover with identical repeating values", {
   expected <- (1 - 0.5^4) * 100
   expect_equal(result, expected)
 })
+
+# +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+# .resy_merge_layers() #########################################################
+# +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+test_that(".resy_merge_layers merges the layers of one species in a plot", {
+  obs <- data.table::data.table(
+    PlotObservationID = c("p1", "p1", "p1", "p2"),
+    TaxonName = c("Fagus sylvatica", "Fagus sylvatica", "Hedera helix", "Fagus sylvatica"),
+    Cover_Perc = c(50, 30, 10, 5),
+    Layer = c("tree", "shrub", "herb", "tree"))
+  m <- .resy_merge_layers(obs)
+  expect_equal(nrow(m), 3L)
+  expect_equal(m$Cover_Perc, c(65, 10, 5))
+  expect_equal(m$Layer, c("tree", "herb", "tree"))
+  expect_identical(.resy_merge_layers(m), m)
+  na <- data.table::data.table(PlotObservationID = "p1", TaxonName = c("A", "A", "B", "B"),
+                               Cover_Perc = c(20, NA, NA, NA))
+  expect_equal(.resy_merge_layers(na)$Cover_Perc, c(20, NA))
+})
+
+test_that("resy_classify counts a species recorded in several layers once", {
+  sp <- utils::read.csv(system.file("extdata", "data_example_species.csv", package = "RESY"))
+  sp <- sp[sp$PlotObservationID %in% unique(sp$PlotObservationID)[1:20], ]
+  header <- data.frame(PlotObservationID = unique(sp$PlotObservationID))
+  split <- sp
+  split$Cover_Perc <- 100 * (1 - sqrt(1 - sp$Cover_Perc / 100))
+  layered <- rbind(split, split)
+  run <- function(o) suppressMessages(suppressWarnings(
+    resy_classify(o, header, scheme = "EUNIS", mc = 1L)))
+  a <- run(sp)
+  b <- run(layered)
+  expect_identical(b$result.classification[names(a$result.classification)],
+                   a$result.classification)
+  expect_identical(b$types[names(a$types)], a$types)
+})

@@ -100,7 +100,7 @@ resolve <- function(names) {
   r <- .resy_backbone_match(names, bbk)
   # candidate concept of a name with an unclear level, for the hint
   cand <- unname(concept_of[r$usage])
-  hint <- fifelse(r$issue %in% "level_unclear",
+  hint <- fifelse(r$issue %in% "concept_unclear",
                   fifelse(is.na(cand),
                           paste("species node would be",
                                 label(concept_of[sp$TaxonUsageID[match(
@@ -108,7 +108,9 @@ resolve <- function(names) {
                           paste("candidate", label(cand))), NA_character_)
   data.table(Name = r$name, TaxonUsageID = r$usage, cid = r$concept, match = r$match,
              synonym = r$usage %in% sp$TaxonUsageID[sp$SYNONYM],
-             issue = fifelse(r$issue %in% c("not_found", "spelling_unclear"), NA_character_, r$issue),
+             # reported as "level_unclear", as in the earlier reports
+             issue = fcase(r$issue %in% c("not_found", "spelling_unclear"), NA_character_,
+                           r$issue %in% "concept_unclear", "level_unclear", default = r$issue),
              hint = hint)
 }
 
