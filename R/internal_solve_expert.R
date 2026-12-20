@@ -470,7 +470,10 @@
   # One code per value across all categorical columns, so that a value on the
   # right-hand side (a condition column of its own, shared by every comparison
   # with that value) has the same code whichever column it is compared with.
-  # An empty field is -1, which no value has.
+  # An empty field is -1, which no value has; so is a column the header lacks.
+  # A value that no plot has keeps 0, so it must not be the code of a missing
+  # column, or every plot without the column would equal every such value.
+  plot.cond[, which(is_cat)] <- -1
   categorical.header <- intersect(names(header), body(w))
   values <- lapply(stats::setNames(nm = categorical.header), function(i) as.character(header[[i]]))
   dictionary <- sort(unique(unlist(values, use.names = FALSE)))

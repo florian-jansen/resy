@@ -138,6 +138,24 @@ test_that("a value compared with two site columns is read against each column", 
   expect_equal(unname(res$result.classification[c("p1", "p3")]), c("ZON", "REG"))
 })
 
+test_that("a categorical condition on a column the header lacks holds for no plot", {
+  obs <- data.frame(PlotObservationID = c("p1", "p2"),
+                    TaxonName = "Fagus sylvatica", Cover_Perc = 50)
+  expert <- test_path("fixtures", "shared-category-value.json")
+  # No categorical column at all: neither the column nor the value has a code.
+  res <- suppressWarnings(suppressMessages(resy_classify(
+    obs, data.frame(PlotObservationID = c("p1", "p2")), expertfile = expert, mc = 1L)))
+  expect_false(any(res$logi2$REG))
+  expect_false(any(res$logi2$ZON))
+  # Only Zone present: Region EQ Wet must not hold because Region is missing.
+  res <- suppressWarnings(suppressMessages(resy_classify(
+    obs, data.frame(PlotObservationID = c("p1", "p2"), Zone = c("Wet", "Z")),
+    expertfile = expert, mc = 1L)))
+  i <- match(c("p1", "p2"), names(res$types))
+  expect_equal(res$logi2$REG[i], c(FALSE, FALSE))
+  expect_equal(res$logi2$ZON[i], c(TRUE, FALSE))
+})
+
 test_that(".resy_membership_parts removes the repeated condition code from every part", {
   expect_equal(.resy_membership_parts("Trees|### Shrubs"), c("Trees", "Shrubs"))
   expect_equal(.resy_membership_parts("#TC Trees|#TC Shrubs", prefix = "#TC"),
