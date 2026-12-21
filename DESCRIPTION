@@ -1,7 +1,7 @@
 Package: RESY
 Type: Package
 Title: Vegetation Type Expert Classification System
-Version: 0.3
+Version: 1.0
 Description: Classify vegetation relevés with formalised, rule-based
    "expert systems". The ideas for such rule-based assignments of plant species 
    co-occurrence matrices go back to the 1990s, but the
@@ -71,7 +71,6 @@ Suggests:
     terra,
     tidyr,
     tidyterra,
-    rmapshaper,
     testthat (>= 3.0.0),
     vegdata (>= 2.0.0),
     withr
