@@ -48,5 +48,5 @@ resy_provenance(resy_load_expert(scheme = "EUNIS", version = "2025-10-03-EuroSL"
 #>   release_doi identical_to_release backbone                      backbone_url
 #> 1        <NA>                   NA   EuroSL https://eurosl.infinitenature.org
 #>   backbone_version backbone_version_used resy_version
-#> 1       2026-11-24                  <NA>          0.3
+#> 1       2026-11-24                  <NA>          1.0
 ```
